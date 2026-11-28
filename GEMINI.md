@@ -1,3 +1,33 @@
+## Ajuste de colores del tutorial (Noviembre 2026)
+
+- **Saltar:** texto en `Colors.amber.shade200` y peso `w700`.
+- **Textos:** título `#F8FAFC`, descripción `#E2E8F0`, hint `#CBD5E1`.
+- **Icono:** ámbar 200 para combinar con “Saltar”.
+- **Verificación:** `flutter analyze --no-pub` limpio; `flutter test --no-pub` 501/501.
+- **Regla `main`/`lite`:** cambio visual compartido; sincronizar con `lite` mediante `git merge main`.
+
+## Tutorial de inicio y recorrido por módulos (Noviembre 2026)
+
+- **Alcance:** tutorial manual de `Home` en `lib/src/tools/tutorials/home/`; recorre la sucursal activa, la búsqueda rápida, la cuenta del usuario y los diez módulos raíz disponibles según la sucursal y los permisos.
+- **UI:** `HomeScreen` es dueño de `HomeTutorialKeys`; las llaves se conectan en móvil, tablet y escritorio (tarjetas, grilla y sidebar). El acceso está en el end drawer con “Ver tutorial” y en un botón de ayuda del AppBar en escritorio.
+- **Scroll:** `TutorialLauncher` acepta `beforeFocus`; `scrollTutorialTargetIntoView` desplaza listas/grillas antes de enfocar. Se amplió `scrollCacheExtent` en Home para montar los ítems fuera de pantalla.
+- **UX:** `buildTutorialTarget` activa `enableOverlayTab` y muestra el hint “Toca para avanzar”; el contenido ignora punteros para que el tap avance.
+- **Tests:** `test/home_tutorial_test.dart` (3) y `test/tutorial_infrastructure_test.dart` (5, incluye el scroll).
+- **Verificación:** `flutter analyze --no-pub` limpio; `flutter test --no-pub` 501/501.
+- **Documentación:** `wiki/tutorials.md` y `wiki/conventions.md` actualizados con `beforeFocus`, `scrollCacheExtent` y el piloto de Home.
+- **Regla `main`/`lite`:** cambio de UI compartida; sincronizar con `lite` mediante `git merge main` cuando corresponda.
+
+## Infraestructura de tutoriales guiados (Noviembre 2026)
+
+- **Dependencia:** `tutorial_coach_mark: ^1.3.4` agregado a `pubspec.yaml`.
+- **Estructura:** nueva carpeta `lib/src/tools/tutorials/` con `core/` (contrato `AppTutorial`, `TutorialLauncher`, `buildTutorialTarget`, `TutorialContentCard` y `TutorialHelpButton`) y una subcarpeta por vista. `tutorials.dart` es el barrel de exports.
+- **Alcance:** solo infraestructura; no se conectó ninguna vista ni se agregó ningún botón a pantallas existentes. La apertura es manual con `TutorialLauncher.show` o `TutorialHelpButton`, sin auto-show y sin persistencia de “ya visto”.
+- **Comportamiento:** el lanzador filtra los targets cuyas `GlobalKey` no estén montadas, evita overlays duplicados y aplica el estilo de la app (sombra `ColourPalette.primary`, “Saltar”, safe area y bloqueo del botón atrás). `buildTutorialTarget` devuelve `null` para objetivos no montados, lo que permite un mismo tutorial responsive.
+- **Tests:** `test/tutorial_infrastructure_test.dart` cubre el filtrado de targets, la construcción de pasos y la apertura/cierre del overlay con `material_ui`.
+- **Documentación:** nueva `wiki/tutorials.md` con estructura, contrato, reglas y ejemplo completo; enlaces agregados en `wiki/INDEX.md` y `wiki/conventions.md`.
+- **Verificación:** `flutter pub get`; `flutter analyze --no-pub` limpio; `flutter test --no-pub test/tutorial_infrastructure_test.dart` 4/4; `flutter test --no-pub` 496/496 (suite completa previa a la cuarta prueba dirigida).
+- **Regla `main`/`lite`:** infraestructura compartida de UI; entra por `main` y se sincroniza a `lite` con `git merge main` cuando corresponda.
+
 ## Cotizaciones unificadas en una sola entrada (Noviembre 2026)
 
 - **Objetivo:** eliminar la duplicidad entre `Cotizaciones (Historial)` y `Buscador de Cotizaciones/Órdenes`, dejando una sola entrada visible llamada **Cotizaciones**.

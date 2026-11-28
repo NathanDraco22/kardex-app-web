@@ -12,6 +12,8 @@ class DesktopModuleSidebar extends StatelessWidget {
   final HomeModuleId? selectedModuleId;
   final ValueChanged<HomeModuleId?> onSelect;
   final BranchInDb? currentBranch;
+  final GlobalKey? branchHeaderKey;
+  final Map<String, GlobalKey> moduleKeys;
 
   const DesktopModuleSidebar({
     super.key,
@@ -19,6 +21,8 @@ class DesktopModuleSidebar extends StatelessWidget {
     required this.selectedModuleId,
     required this.onSelect,
     this.currentBranch,
+    this.branchHeaderKey,
+    this.moduleKeys = const {},
   });
 
   @override
@@ -99,6 +103,7 @@ class DesktopModuleSidebar extends StatelessWidget {
                     ),
                   )
                 : ListView.separated(
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     itemCount: categories.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 4),
@@ -106,6 +111,7 @@ class DesktopModuleSidebar extends StatelessWidget {
                       final category = categories[index];
                       final isSelected = category.id == selectedModuleId;
                       return _SidebarItem(
+                        key: moduleKeys[category.id.name],
                         category: category,
                         isSelected: isSelected,
                         onTap: () => onSelect(category.id),
@@ -123,6 +129,7 @@ class DesktopModuleSidebar extends StatelessWidget {
     final isCommerce = branch.isCommerce;
 
     return Container(
+      key: branchHeaderKey,
       margin: const EdgeInsets.fromLTRB(12, 14, 12, 4),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -205,6 +212,7 @@ class _SidebarItem extends StatefulWidget {
   final VoidCallback onTap;
 
   const _SidebarItem({
+    super.key,
     required this.category,
     required this.isSelected,
     required this.onTap,

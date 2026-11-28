@@ -3,10 +3,12 @@ part of '../home_screen.dart';
 class _HomeTabletBody extends StatelessWidget {
   final String firstName;
   final BranchInDb? currentBranch;
+  final HomeTutorialKeys tutorialKeys;
 
   const _HomeTabletBody({
     required this.firstName,
     this.currentBranch,
+    required this.tutorialKeys,
   });
 
   @override
@@ -18,10 +20,12 @@ class _HomeTabletBody extends StatelessWidget {
     }).toList();
 
     return ListView(
+      scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       children: [
         if (currentBranch != null) ...[
           Container(
+            key: tutorialKeys.branchKey,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -103,6 +107,7 @@ class _HomeTabletBody extends StatelessWidget {
         const SizedBox(height: 8),
         GridView.builder(
           shrinkWrap: true,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
           physics: const NeverScrollableScrollPhysics(),
           itemCount: allowedOptions.length,
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -114,6 +119,7 @@ class _HomeTabletBody extends StatelessWidget {
           itemBuilder: (context, index) {
             final option = allowedOptions[index];
             return HomeDesktopOptionCard(
+              key: tutorialKeys.moduleKeys[option.moduleId.name],
               title: option.title,
               subtitle: option.subtitle,
               icon: option.icon,

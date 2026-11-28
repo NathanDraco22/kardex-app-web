@@ -100,6 +100,7 @@ La arquitectura es **Onion + BLoC/Cubit**: la UI consume cubits, los cubits cons
 | Un cubit global | `lib/cubits/<nombre>/` |
 | Una pantalla | `lib/src/modules/<modulo>/.../<nombre>_screen.dart` |
 | Un widget reutilizable | `lib/widgets/` |
+| Un tutorial guiado | `lib/src/tools/tutorials/<vista>/` ([`tutorials.md`](./tutorials.md)) |
 | Tokens y tema | `lib/config/app_theme.dart` y `lib/widgets/design_system/app_theme_tokens.dart` |
 | Rutas y guards | `lib/config/app_router.dart` + `lib/constants/route_names.dart` |
 | Inyección de dependencias | `lib/config/get_it_config.dart` y `lib/provider_container.dart` |
@@ -130,6 +131,7 @@ La arquitectura es **Onion + BLoC/Cubit**: la UI consume cubits, los cubits cons
 | Enlace | Qué encontrarás |
 | :--- | :--- |
 | [`conventions.md`](./conventions.md) | Capas, naming, modelos, reactividad, reglas de UI, atajos, lints y tests. |
+| [`tutorials.md`](./tutorials.md) | Tutoriales guiados: estructura, contrato y guía para agregar uno por vista. |
 | [`policy_object.md`](./policy_object.md) | Patrón `Policy Object`: decisiones de negocio centralizadas con retornos tipados. |
 | [`security.md`](./security.md) | Autenticación, sesión, permisos (`AccessManager`, `Gate` / `RolePermissionGateFilter`), guards de router y `isCommerce`. |
 | [`sistema_gates.md`](./sistema_gates.md) | Sistema unificado `Gate` + `GateFilter` componibles, reactividad, combinadores y guía para nuevos filtros. |
@@ -198,6 +200,7 @@ La arquitectura es **Onion + BLoC/Cubit**: la UI consume cubits, los cubits cons
 | Home / navegación / atajos | Ambas (menú distinto) | `lib/src/modules/home/`, [`sistema_navegacion.md`](./sistema_navegacion.md) |
 | Estadísticas / proyecciones | `main` | `lib/src/modules/advanced_tools/`, [`modules/advanced_tools.md`](./modules/advanced_tools.md) |
 | Estilos y fondos | Ambas | [`diseno_e_identidad_visual.md`](./diseno_e_identidad_visual.md), `lib/config/app_theme.dart` |
+| Tutoriales guiados | Ambas | `lib/src/tools/tutorials/`, [`tutorials.md`](./tutorials.md) |
 | Impresión / PDF | Ambas | [`sistema_impresion_termica.md`](./sistema_impresion_termica.md), `lib/src/tools/printers/`, `lib/widgets/pdf/` |
 
 ---

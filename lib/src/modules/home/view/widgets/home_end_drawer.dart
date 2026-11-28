@@ -14,10 +14,12 @@ class HomeEndDrawer extends StatelessWidget {
     super.key,
     required this.user,
     this.onOpenLocalPrinterSettings,
+    this.onShowTutorial,
   });
 
   final UserInDbWithRole user;
   final VoidCallback? onOpenLocalPrinterSettings;
+  final VoidCallback? onShowTutorial;
 
   @override
   Widget build(BuildContext context) {
@@ -131,6 +133,27 @@ class HomeEndDrawer extends StatelessWidget {
               onTap: () {
                 Navigator.of(context).pop();
                 onOpenLocalPrinterSettings?.call();
+              },
+            ),
+
+            ListTile(
+              leading: const Icon(
+                Icons.school_outlined,
+                color: Colors.blue,
+              ),
+              title: const Text(
+                "Ver tutorial",
+                style: TextStyle(fontSize: 16),
+              ),
+              subtitle: const Text(
+                "Recorrido por los módulos de inicio",
+              ),
+              onTap: () {
+                Navigator.of(context).pop();
+                Future<void>.delayed(
+                  const Duration(milliseconds: 250),
+                  () => onShowTutorial?.call(),
+                );
               },
             ),
 

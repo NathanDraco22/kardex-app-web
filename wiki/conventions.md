@@ -139,6 +139,16 @@ Ver [`policy_object.md`](./policy_object.md).
   - Filtros colapsados por defecto.
   - Creación con `FloatingActionButton.extended`, **no** en `AppBar.actions`.
 
+### 7.1 Tutoriales guiados
+
+- Las definiciones viven en `lib/src/tools/tutorials/<vista>/`, no dentro del módulo.
+- Se abren manualmente con `TutorialLauncher.show` o `TutorialHelpButton`; no hay auto-show ni persistencia.
+- Las `GlobalKey` se crean en el `State` de la vista, no como `static final`.
+- Usa `buildTutorialTarget` para que el tutorial se adapte a las plataformas y a los widgets condicionales.
+- Si el tutorial recorre listas, usa `beforeFocus` con `scrollTutorialTargetIntoView`.
+
+Guía completa: [`tutorials.md`](./tutorials.md).
+
 ---
 
 ## 8. Identidad visual

@@ -3,19 +3,23 @@ part of '../home_screen.dart';
 class _HomeMobileBody extends StatelessWidget {
   final String firstName;
   final BranchInDb? currentBranch;
+  final HomeTutorialKeys tutorialKeys;
 
   const _HomeMobileBody({
     required this.firstName,
     this.currentBranch,
+    required this.tutorialKeys,
   });
 
   @override
   Widget build(BuildContext context) {
     return ListView(
+      scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       children: [
         if (currentBranch != null) ...[
           Row(
+            key: tutorialKeys.branchKey,
             children: [
               Container(
                 width: 42,
@@ -103,6 +107,7 @@ class _HomeMobileBody extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: HomeMobileOptionCard(
+                key: tutorialKeys.moduleKeys[option.moduleId.name],
                 title: option.title,
                 subtitle: option.subtitle,
                 icon: option.icon,

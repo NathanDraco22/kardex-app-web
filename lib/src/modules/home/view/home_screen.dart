@@ -11,6 +11,7 @@ import 'package:kardex_app_front/config/get_it_config.dart';
 import 'package:kardex_app_front/src/core/access_manager.dart';
 import 'package:kardex_app_front/src/modules/settings/view/local_printer_settings_dialog.dart';
 import 'package:kardex_app_front/src/tools/extensiones.dart';
+import 'package:kardex_app_front/src/tools/tutorials/tutorials.dart';
 import 'package:kardex_business/kardex_business.dart';
 
 import 'package:kardex_app_front/widgets/design_system/design_system.dart';
@@ -41,8 +42,24 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _RootScaffold extends StatelessWidget {
+class _RootScaffold extends StatefulWidget {
   const _RootScaffold();
+
+  @override
+  State<_RootScaffold> createState() => _RootScaffoldState();
+}
+
+class _RootScaffoldState extends State<_RootScaffold> {
+  late final HomeTutorialKeys _tutorialKeys = HomeTutorialKeys();
+  late final HomeTutorial _tutorial = HomeTutorial(_tutorialKeys);
+
+  void _showTutorial() {
+    TutorialLauncher.show(
+      context,
+      _tutorial,
+      beforeFocus: _tutorial.beforeFocus,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,6 +126,7 @@ class _RootScaffold extends StatelessWidget {
           child: Scaffold(
             floatingActionButton: showShortcutsFab
                 ? FloatingActionButton(
+                    key: _tutorialKeys.shortcutsKey,
                     heroTag: null,
                     onPressed: () => context.pushNamed(RouteNames.shortcuts),
                     child: const Icon(FluentIcons.bookmark_multiple_24_filled),
@@ -122,6 +140,7 @@ class _RootScaffold extends StatelessWidget {
             endDrawer: HomeEndDrawer(
               user: user,
               onOpenLocalPrinterSettings: () => showLocalPrinterSettingsDialog(context),
+              onShowTutorial: _showTutorial,
             ),
             appBar: AppBar(
               title: CompanyLogo(
@@ -142,6 +161,13 @@ class _RootScaffold extends StatelessWidget {
                 ),
               ),
               actions: [
+                if (context.isDesktop()) ...[
+                  TutorialHelpButton(
+                    tutorial: _tutorial,
+                    beforeFocus: _tutorial.beforeFocus,
+                  ),
+                  const SizedBox(width: 4),
+                ],
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: ExchangeRateStatusButton(compact: !context.isDesktop()),
@@ -154,16 +180,18 @@ class _RootScaffold extends StatelessWidget {
                 const SizedBox(width: 4),
                 if (context.isMobileOrTablet() && canShowHomeQuickSearch(context))
                   IconButton(
+                    key: _tutorialKeys.quickSearchKey,
                     tooltip: "Búsqueda rápida",
                     onPressed: () => showHomeQuickSearchDialog(context),
                     icon: const Icon(Icons.search),
                   ),
-                const AvatarButton(),
+
+                AvatarButton(key: _tutorialKeys.avatarKey),
                 const SizedBox(width: 12),
               ],
             ),
             backgroundColor: Colors.white,
-            body: const _Body(),
+            body: _Body(tutorialKeys: _tutorialKeys),
           ),
         );
       },
@@ -230,7 +258,9 @@ class _AvatarButtonState extends State<AvatarButton> {
 }
 
 class _Body extends StatelessWidget {
-  const _Body();
+  const _Body({required this.tutorialKeys});
+
+  final HomeTutorialKeys tutorialKeys;
 
   @override
   Widget build(BuildContext context) {
@@ -258,6 +288,7 @@ class _Body extends StatelessWidget {
       return _HomeMobileBody(
         firstName: firstName,
         currentBranch: currentBranch,
+        tutorialKeys: tutorialKeys,
       );
     }
 
@@ -265,18 +296,21 @@ class _Body extends StatelessWidget {
       return _HomeTabletBody(
         firstName: firstName,
         currentBranch: currentBranch,
+        tutorialKeys: tutorialKeys,
       );
     }
 
     return _HomeDesktopBody(
       firstName: firstName,
       currentBranch: currentBranch,
+      tutorialKeys: tutorialKeys,
     );
   }
 }
 
 class HomeOption {
   final List<Modules> permissions;
+  final HomeModuleId moduleId;
   final String title;
   final String? subtitle;
   final Color? accentColor;
@@ -285,6 +319,7 @@ class HomeOption {
 
   const HomeOption({
     required this.permissions,
+    required this.moduleId,
     required this.title,
     this.subtitle,
     this.accentColor,
@@ -300,6 +335,7 @@ List<HomeOption> getHomeOptions(BuildContext context, [BranchInDb? branch]) {
   return [
     HomeOption(
       permissions: const [Modules.clients],
+      moduleId: HomeModuleId.clients,
       title: "Lista de Clientes",
       subtitle: "Directorio, saldos y grupos de clientes",
       accentColor: const Color(0xFF2563EB),
@@ -308,6 +344,7 @@ List<HomeOption> getHomeOptions(BuildContext context, [BranchInDb? branch]) {
     ),
     HomeOption(
       permissions: const [Modules.suppliers],
+      moduleId: HomeModuleId.suppliers,
       title: "Lista de Proveedores",
       subtitle: "Directorio de proveedores y compras",
       accentColor: const Color(0xFF0D9488),
@@ -316,6 +353,7 @@ List<HomeOption> getHomeOptions(BuildContext context, [BranchInDb? branch]) {
     ),
     HomeOption(
       permissions: const [Modules.products],
+      moduleId: HomeModuleId.products,
       title: "Catálogo de Productos",
       subtitle: "Inventario, precios, categorías, unidades y escalas",
       accentColor: const Color(0xFF7C3AED),
@@ -325,6 +363,7 @@ List<HomeOption> getHomeOptions(BuildContext context, [BranchInDb? branch]) {
     if (isCommerce)
       HomeOption(
         permissions: const [Modules.commercial],
+        moduleId: HomeModuleId.commercial,
         title: "Comercio",
         subtitle: "Terminal de venta, facturación y pedidos",
         accentColor: const Color(0xFF059669),
@@ -334,6 +373,7 @@ List<HomeOption> getHomeOptions(BuildContext context, [BranchInDb? branch]) {
     if (isCommerce)
       HomeOption(
         permissions: const [Modules.pendingInvoices],
+        moduleId: HomeModuleId.pendingAccounts,
         title: "Cuentas por Cobrar",
         subtitle: "Abonos, facturas pendientes y saldos",
         accentColor: const Color(0xFFD97706),
@@ -342,6 +382,7 @@ List<HomeOption> getHomeOptions(BuildContext context, [BranchInDb? branch]) {
       ),
     HomeOption(
       permissions: const [Modules.inventory],
+      moduleId: HomeModuleId.inventory,
       title: "Inventario",
       subtitle: "Entradas, salidas, ajustes y traslados",
       accentColor: const Color(0xFFEA580C),
@@ -350,6 +391,7 @@ List<HomeOption> getHomeOptions(BuildContext context, [BranchInDb? branch]) {
     ),
     HomeOption(
       permissions: const [Modules.expenses],
+      moduleId: HomeModuleId.expenses,
       title: "Gastos",
       subtitle: "Gastos operativos, proveedores y reportes",
       accentColor: const Color(0xFFE11D48),
@@ -358,6 +400,7 @@ List<HomeOption> getHomeOptions(BuildContext context, [BranchInDb? branch]) {
     ),
     HomeOption(
       permissions: const [Modules.finance],
+      moduleId: HomeModuleId.finance,
       title: "Finanzas",
       subtitle: "Flujo de caja, resúmenes y reportes",
       accentColor: const Color(0xFF4F46E5),
@@ -366,6 +409,7 @@ List<HomeOption> getHomeOptions(BuildContext context, [BranchInDb? branch]) {
     ),
     HomeOption(
       permissions: const [Modules.advancedTools],
+      moduleId: HomeModuleId.advancedTools,
       title: "Herramientas Avanzadas",
       subtitle: "Estadísticas y proyecciones de venta",
       accentColor: const Color(0xFF9333EA),
@@ -374,6 +418,7 @@ List<HomeOption> getHomeOptions(BuildContext context, [BranchInDb? branch]) {
     ),
     HomeOption(
       permissions: const [Modules.settings],
+      moduleId: HomeModuleId.settings,
       title: "Configuraciones",
       subtitle: "Usuarios, sucursales e integraciones",
       accentColor: const Color(0xFF475569),

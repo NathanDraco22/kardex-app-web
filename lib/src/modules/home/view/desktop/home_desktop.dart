@@ -3,10 +3,12 @@ part of '../home_screen.dart';
 class _HomeDesktopBody extends StatefulWidget {
   final String firstName;
   final BranchInDb? currentBranch;
+  final HomeTutorialKeys tutorialKeys;
 
   const _HomeDesktopBody({
     required this.firstName,
     this.currentBranch,
+    required this.tutorialKeys,
   });
 
   @override
@@ -38,6 +40,8 @@ class _HomeDesktopBodyState extends State<_HomeDesktopBody> {
           selectedModuleId: selectedCategory?.id,
           onSelect: (id) => setState(() => _selectedModuleId = id),
           currentBranch: widget.currentBranch,
+          branchHeaderKey: widget.tutorialKeys.branchKey,
+          moduleKeys: widget.tutorialKeys.moduleKeys,
         ),
         Expanded(
           child: selectedCategory == null
