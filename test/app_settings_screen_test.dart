@@ -26,10 +26,10 @@ class _FakeAppSettingsRepository implements AppSettingsRepository {
   ) async {
     lastUpdate = body;
     _settings = _settings.copyWith(
-      allowCancellationsOutsideShift: body.allowCancellationsOutsideShift ??
-          _settings.allowCancellationsOutsideShift,
-      roundUpInvoiceTotals:
-          body.roundUpInvoiceTotals ?? _settings.roundUpInvoiceTotals,
+      allowCancellationsOutsideShift: body.allowCancellationsOutsideShift ?? _settings.allowCancellationsOutsideShift,
+      roundUpInvoiceTotals: body.roundUpInvoiceTotals ?? _settings.roundUpInvoiceTotals,
+      useAbonoReceivedAmount: body.useAbonoReceivedAmount ?? _settings.useAbonoReceivedAmount,
+      useClientPreferredPrices: body.useClientPreferredPrices ?? _settings.useClientPreferredPrices,
     );
     return _settings;
   }
@@ -49,11 +49,6 @@ class _FakeBranchesRepository implements BranchesRepository {
 }
 
 class _FakeServinRepository implements ServinRepository {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _FakeClientGroupsRepository implements ClientGroupsRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -85,7 +80,6 @@ void main() {
           authRepository: _FakeAuthRepository(),
           branchesRepository: _FakeBranchesRepository(),
           servinRepository: _FakeServinRepository(),
-          clientGroupRepository: _FakeClientGroupsRepository(),
         ),
       );
 
@@ -143,6 +137,56 @@ void main() {
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
       expect(repository.lastUpdate!.roundUpInvoiceTotals, isTrue);
+
+      final abonoReceivedTitle = find.text(
+        'Capturar dinero recibido y cambio en abonos',
+      );
+      await tester.scrollUntilVisible(
+        abonoReceivedTitle,
+        500,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final abonoReceivedTile = find.ancestor(
+        of: abonoReceivedTitle,
+        matching: find.byType(SwitchListTile),
+      );
+      expect(abonoReceivedTile, findsOneWidget);
+      expect(
+        tester.widget<SwitchListTile>(abonoReceivedTile).value,
+        isFalse,
+      );
+
+      await tester.tap(abonoReceivedTitle);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<SwitchListTile>(abonoReceivedTile).value,
+        isTrue,
+      );
+
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+      expect(repository.lastUpdate!.useAbonoReceivedAmount, isTrue);
+
+      final preferredTitle = find.text('Precios Preferenciales para Clientes');
+      await tester.scrollUntilVisible(
+        preferredTitle,
+        500,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final preferredTile = find.ancestor(
+        of: preferredTitle,
+        matching: find.byType(SwitchListTile),
+      );
+      expect(preferredTile, findsOneWidget);
+      expect(tester.widget<SwitchListTile>(preferredTile).value, isTrue);
+
+      await tester.tap(preferredTitle);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(preferredTile).value, isFalse);
+
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+      expect(repository.lastUpdate!.useClientPreferredPrices, isFalse);
     },
   );
 }

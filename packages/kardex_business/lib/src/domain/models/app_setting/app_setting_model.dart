@@ -29,11 +29,13 @@ class AppSettingModel {
   final bool allowCancellationsOutsideShift;
   final bool useDiscounts;
   final bool roundUpInvoiceTotals;
+  final bool useClientPreferredPrices;
   final AppCurrency currency;
   final AppCurrency secondaryCurrency;
   final double exchangeRate;
   final bool showInvoiceTotalInSecondaryCurrency;
   final bool allowSecondaryCurrencyPayment;
+  final bool useAbonoReceivedAmount;
   final bool showInvoiceItemsSummary;
   final bool showInvoiceOrderCreator;
   final String? companyLogoUrl;
@@ -61,11 +63,13 @@ class AppSettingModel {
     this.allowCancellationsOutsideShift = false,
     this.useDiscounts = false,
     this.roundUpInvoiceTotals = false,
+    this.useClientPreferredPrices = true,
     this.currency = AppCurrency.nio,
     this.secondaryCurrency = AppCurrency.usd,
     this.exchangeRate = 0.0,
     this.showInvoiceTotalInSecondaryCurrency = false,
     this.allowSecondaryCurrencyPayment = false,
+    this.useAbonoReceivedAmount = false,
     this.showInvoiceItemsSummary = false,
     this.showInvoiceOrderCreator = false,
     this.companyLogoUrl,
@@ -101,6 +105,8 @@ class AppSettingModel {
           json['allowCancellationsOutsideShift'] as bool? ?? false,
       useDiscounts: json['useDiscounts'] as bool? ?? false,
       roundUpInvoiceTotals: json['roundUpInvoiceTotals'] as bool? ?? false,
+      useClientPreferredPrices:
+          json['useClientPreferredPrices'] as bool? ?? true,
       currency: AppCurrency.fromCode(json['currency'] as String?),
       secondaryCurrency: AppCurrency.fromCode(
         json['secondaryCurrency'] as String?,
@@ -111,6 +117,7 @@ class AppSettingModel {
           json['showInvoiceTotalInSecondaryCurrency'] as bool? ?? false,
       allowSecondaryCurrencyPayment:
           json['allowSecondaryCurrencyPayment'] as bool? ?? false,
+      useAbonoReceivedAmount: json['useAbonoReceivedAmount'] as bool? ?? false,
       showInvoiceItemsSummary:
           json['showInvoiceItemsSummary'] as bool? ?? false,
       showInvoiceOrderCreator:
@@ -143,12 +150,14 @@ class AppSettingModel {
       'allowCancellationsOutsideShift': allowCancellationsOutsideShift,
       'useDiscounts': useDiscounts,
       'roundUpInvoiceTotals': roundUpInvoiceTotals,
+      'useClientPreferredPrices': useClientPreferredPrices,
       'currency': currency.code,
       'secondaryCurrency': secondaryCurrency.code,
       'exchangeRate': exchangeRate,
       'showInvoiceTotalInSecondaryCurrency':
           showInvoiceTotalInSecondaryCurrency,
       'allowSecondaryCurrencyPayment': allowSecondaryCurrencyPayment,
+      'useAbonoReceivedAmount': useAbonoReceivedAmount,
       'showInvoiceItemsSummary': showInvoiceItemsSummary,
       'showInvoiceOrderCreator': showInvoiceOrderCreator,
       'companyLogoUrl': companyLogoUrl,
@@ -178,11 +187,13 @@ class AppSettingModel {
     bool? allowCancellationsOutsideShift,
     bool? useDiscounts,
     bool? roundUpInvoiceTotals,
+    bool? useClientPreferredPrices,
     AppCurrency? currency,
     AppCurrency? secondaryCurrency,
     double? exchangeRate,
     bool? showInvoiceTotalInSecondaryCurrency,
     bool? allowSecondaryCurrencyPayment,
+    bool? useAbonoReceivedAmount,
     bool? showInvoiceItemsSummary,
     bool? showInvoiceOrderCreator,
     String? companyLogoUrl,
@@ -217,8 +228,9 @@ class AppSettingModel {
       allowCancellationsOutsideShift:
           allowCancellationsOutsideShift ?? this.allowCancellationsOutsideShift,
       useDiscounts: useDiscounts ?? this.useDiscounts,
-      roundUpInvoiceTotals:
-          roundUpInvoiceTotals ?? this.roundUpInvoiceTotals,
+      roundUpInvoiceTotals: roundUpInvoiceTotals ?? this.roundUpInvoiceTotals,
+      useClientPreferredPrices:
+          useClientPreferredPrices ?? this.useClientPreferredPrices,
       currency: currency ?? this.currency,
       secondaryCurrency: secondaryCurrency ?? this.secondaryCurrency,
       exchangeRate: exchangeRate ?? this.exchangeRate,
@@ -226,8 +238,9 @@ class AppSettingModel {
           showInvoiceTotalInSecondaryCurrency ??
           this.showInvoiceTotalInSecondaryCurrency,
       allowSecondaryCurrencyPayment:
-          allowSecondaryCurrencyPayment ??
-          this.allowSecondaryCurrencyPayment,
+          allowSecondaryCurrencyPayment ?? this.allowSecondaryCurrencyPayment,
+      useAbonoReceivedAmount:
+          useAbonoReceivedAmount ?? this.useAbonoReceivedAmount,
       showInvoiceItemsSummary:
           showInvoiceItemsSummary ?? this.showInvoiceItemsSummary,
       showInvoiceOrderCreator:
@@ -259,11 +272,13 @@ class UpdateAppSetting {
   final bool? allowCancellationsOutsideShift;
   final bool? useDiscounts;
   final bool? roundUpInvoiceTotals;
+  final bool? useClientPreferredPrices;
   final AppCurrency? currency;
   final AppCurrency? secondaryCurrency;
   final double? exchangeRate;
   final bool? showInvoiceTotalInSecondaryCurrency;
   final bool? allowSecondaryCurrencyPayment;
+  final bool? useAbonoReceivedAmount;
   final bool? showInvoiceItemsSummary;
   final bool? showInvoiceOrderCreator;
   final String? companyLogoUrl;
@@ -288,11 +303,13 @@ class UpdateAppSetting {
     this.allowCancellationsOutsideShift,
     this.useDiscounts,
     this.roundUpInvoiceTotals,
+    this.useClientPreferredPrices,
     this.currency,
     this.secondaryCurrency,
     this.exchangeRate,
     this.showInvoiceTotalInSecondaryCurrency,
     this.allowSecondaryCurrencyPayment,
+    this.useAbonoReceivedAmount,
     this.showInvoiceItemsSummary,
     this.showInvoiceOrderCreator,
     this.companyLogoUrl,
@@ -355,6 +372,9 @@ class UpdateAppSetting {
     if (roundUpInvoiceTotals != null) {
       data['roundUpInvoiceTotals'] = roundUpInvoiceTotals;
     }
+    if (useClientPreferredPrices != null) {
+      data['useClientPreferredPrices'] = useClientPreferredPrices;
+    }
     if (currency != null) {
       data['currency'] = currency!.code;
     }
@@ -370,6 +390,9 @@ class UpdateAppSetting {
     }
     if (allowSecondaryCurrencyPayment != null) {
       data['allowSecondaryCurrencyPayment'] = allowSecondaryCurrencyPayment;
+    }
+    if (useAbonoReceivedAmount != null) {
+      data['useAbonoReceivedAmount'] = useAbonoReceivedAmount;
     }
     if (showInvoiceItemsSummary != null) {
       data['showInvoiceItemsSummary'] = showInvoiceItemsSummary;

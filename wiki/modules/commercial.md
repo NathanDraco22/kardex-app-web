@@ -21,7 +21,7 @@ lib/src/modules/commercial/
 ├── daily_anon_invoinces/                # Facturas anónimas del día
 ├── daily_receipt/ & receipt_history/    # Recibos diarios e historial global de recibos
 ├── invoice_history/                     # Historial maestro de facturas emitidas
-├── invoice_by_product/                  # Auditoría de ventas por producto
+├── invoice_by_product/                  # Ventas de un Producto: facturas y detalle por artículo
 ├── devolutions/ & client_devolution/    # Creación y emisión de notas de devolución
 ├── current_devolutions/ & devolution_history/ # Historial y estado de devoluciones
 ├── credit_notes/                        # Gestión y emisión reactiva de notas de crédito
@@ -50,6 +50,10 @@ lib/src/modules/commercial/
 - **Acciones Clave:**
   - Emisión de factura / ticket mediante `InvoiceRepository` y `ReceiptRepository`.
   - Integración con impresión directa mediante `InvoicePrinter` y `ReceiptPrinter`.
+- **Precios preferenciales del cliente:**
+  - Al seleccionar un cliente, `SaleTerminalViewController` resuelve `AppSettingsPolicy.clientPricePreferenceFor(...)` y asigna `selectedPriceLevel` solo si el cliente tiene `usePreferredPrice = true`, un nivel `1..4` y `useClientPreferredPrices` está activo.
+  - Con “Sin Preferencia” (`usePreferredPrice = false`, nivel `1`) no se toca `selectedPriceLevel` ni se reprecia el carrito. Mientras `AppSettingsCubit.currentSettings` no esté cargado tampoco se aplica ninguna preferencia.
+  - Los productos nuevos usan el `selectedPriceLevel` vigente al abrir el buscador.
 
 ### 2.2. Facturación de Clientes y Anónimos (`client_invoices` y `anon_invoices`)
 - **Propósito:** Flujos dedicados para registrar ventas nominativas (con cliente registrado, límite de crédito y NIT/RNC) o ventas al consumidor final.
@@ -57,12 +61,16 @@ lib/src/modules/commercial/
 - **Integraciones:**
   - Validación de stock disponible (`currentStock - promiseStock`).
   - Verificación del estado de crédito del cliente mediante `ClientRepository`.
+- **Precios preferenciales del cliente (`ClientInvoiceViewController`):**
+  - Mantiene `selectedPriceLevel` (inicial `1`) como nivel vigente del documento. Al seleccionar un cliente con `usePreferredPrice = true` y nivel `1..4`, actualiza el nivel y reprecia los ítems existentes con el `priceMap` de `salePrice..salePrice4`, invocando `onPricesChanged` si hay ítems.
+  - Con “Sin Preferencia” (`usePreferredPrice = false`) no modifica los ítems ni el nivel; los productos nuevos conservan el `selectedPriceLevel` vigente. Con ajustes aún no cargados tampoco reprecia. `clear()` reinicia el nivel a `1`.
+  - La tabla web y la pantalla móvil usan `controller.selectedPriceLevel` para abrir el buscador de productos; no leen `selectedClient.defaultPriceLevel` directamente. El mismo controlador se reutiliza en cotizaciones (`proforma`).
 
 ### 2.3. Cotizaciones y Proformas (`proforma` y `current_proforma`)
 - **Propósito:** Permite generar propuestas comerciales y presupuestos sin descontar stock físico del inventario.
-- **Vistas:** `ProformaScreen`, `CurrentProformaScreen`.
+- **Vistas:** `ProformaScreen`. La ruta heredada `proforma-history` (`CurrentProformaScreen`) permanece oculta, sin accesos en Home ni en el menú Comercial.
 - **Flujo de Conversión:**
-  - Una proforma puede buscarse desde `QuotationOrderSearchScreen` y cargarse directamente en la pantalla de facturación o terminal de ventas para convertirse en venta final.
+  - La entrada visible **Cotizaciones** abre `QuotationOrderSearchScreen`, que concentra historial, filtros y conversión. Una proforma puede buscarse allí y cargarse directamente en la pantalla de facturación o terminal de ventas para convertirse en venta final.
   - **Turnos:** la conversión de una orden o cotización a factura resuelve la decisión con `AppSettingsPolicy.convertedOrderShiftPolicy` (`never` / `optional` / `required`). Solo se carga al turno si `useShifts` y `chargeConvertedOrdersToShift` están activos; con `requireShiftForConvertedOrders` se exige un turno abierto en la sucursal y la conversión se cancela si no existe. Ver [`settings.md`](./settings.md) y [`policy_object.md`](../policy_object.md).
 
 ### 2.4. Devoluciones (`devolutions`, `client_devolution`, `devolution_history`)
@@ -81,7 +89,7 @@ lib/src/modules/commercial/
 
 ### 2.6. Historiales y Auditorías
 - **`invoice_history` / `receipt_history`:** Pantallas para consultar, reimprimir o filtrar facturas y recibos con `HistoryParams` (rango de fechas, cliente, sucursal, estado).
-- **`invoice_by_product`:** Permite saber con precisión qué facturas incluyeron determinado producto.
+- **`invoice_by_product`:** **Ventas de un Producto**. Consulta las facturas que incluyen un artículo específico con rango de fechas, filtro de cliente y usuario, resumen de facturas/unidades/monto y visor de factura al tocar. Excluye facturas anuladas.
 - **`user_operations_results`:** Muestra el desglose de ventas, cobros y anulaciones agrupados por usuario para el cierre de turno y arqueo de caja.
 
 ---
@@ -119,6 +127,7 @@ lib/src/modules/commercial/
 - `/commercial/client-invoices`: Facturación nominativa.
 - `/commercial/anon-invoices`: Facturas a consumidor final.
 - `/commercial/invoice-history`: Historial maestro de facturación.
+- `/commercial/invoices-by-product`: Ventas de un Producto (facturas y detalle de ventas por artículo).
 - `/commercial/receipt-history`: Historial de recibos.
 - `/commercial/devolutions`: Registro de devoluciones.
 - `/commercial/devolution-history`: Historial de devoluciones.
@@ -136,7 +145,7 @@ El módulo Comercial interactúa de forma directa y reactiva con la configuraci�
 | Bandera en `AppSettings` | Filtro Asociado | Herramientas y Submódulos Afectados | Comportamiento si está Deshabilitado |
 | :--- | :--- | :--- | :--- |
 | `useOrders` | `OrdersGateFilter` | Órdenes de Compra (`current-orders`), Crear Orden (`sale-order`), Crear Orden Mayorista (`sale-order-wholesale`), Productos en Órdenes (`daily-product-in-orders`). | Oculta automáticamente las tarjetas y opciones en Desktop y Móvil. |
-| `useQuotations` | `QuotationsGateFilter` | Historial de Cotizaciones (`proforma-history`), Crear Cotización (`proforma`), Crear Cotización Mayorista (`proforma-wholesale`), Cotizaciones vs Existencias (`product-demand-vs-stock`). | Oculta las opciones y el separador completo de sección de cotizaciones. |
-| `useOrders` o `useQuotations` | `AnyGateFilter([QuotationsGateFilter(), OrdersGateFilter()])` | Buscador de Cotizaciones / Órdenes (`quotation-order-search`). | Solo se muestra si al menos una de las dos modalidades está activa en la configuración. |
+| `useQuotations` | `QuotationsGateFilter` | Crear Cotización (`proforma`), Crear Cotización Mayorista (`proforma-wholesale`), Cotizaciones vs Existencias (`product-demand-vs-stock`). | Oculta las opciones y el separador completo de sección de cotizaciones. |
+| `useOrders` o `useQuotations` | `AnyGateFilter([QuotationsGateFilter(), OrdersGateFilter()])` | Cotizaciones (`quotation-order-search`): historial, filtros y conversión de cotizaciones y órdenes. | Solo se muestra si al menos una de las dos modalidades está activa en la configuración. |
 | `useExpirationDates` | `ExpirationDateGateFilter` | Bitácora de Vencimientos (`expiration-logs`), columnas de lotes y fechas de caducidad. | Oculta la herramienta si la sucursal o las configuraciones globales tienen apagado el control de caducidad. |
 

@@ -77,12 +77,12 @@ class ShortcutRouteRegistry {
       color: Color(0xFF43A047),
     ),
     RouteNames.invoicesByProduct: const ShortcutInfo(
-      title: "Buscar facturas por producto",
+      title: "Ventas de un Producto",
       icon: Icons.find_in_page_rounded,
       color: Color(0xFF2E7D32),
     ),
     RouteNames.dailyProductSales: const ShortcutInfo(
-      title: "Ventas diarias por Producto",
+      title: "Ventas por Producto",
       icon: FluentIcons.building_retail_money_24_filled,
       color: Color(0xFFFB8C00),
     ),
@@ -101,11 +101,6 @@ class ShortcutRouteRegistry {
       icon: Icons.analytics_outlined,
       color: Color(0xFF1565C0),
     ),
-    RouteNames.proformaHistory: const ShortcutInfo(
-      title: "Cotizaciones",
-      icon: FluentIcons.clipboard_search_24_filled,
-      color: Color(0xFF1E88E5),
-    ),
     RouteNames.proforma: const ShortcutInfo(
       title: "Crear Cotización",
       icon: FluentIcons.document_text_24_filled,
@@ -122,7 +117,7 @@ class ShortcutRouteRegistry {
       color: Color(0xFFFB8C00),
     ),
     RouteNames.quotationOrderSearch: const ShortcutInfo(
-      title: "Buscador de Cotizaciones/Órdenes",
+      title: "Cotizaciones",
       icon: Icons.manage_search,
       color: Color(0xFF3F51B5),
     ),

@@ -1,3 +1,73 @@
+## Sincronización completa `main` → `lite` (Noviembre 2026)
+
+- **Alcance:** merge único de `main` (`486456ee`) en `lite`, integrando los 5 commits pendientes: policy de abono con recibido/cambio, grupos de clientes reactivos, niveles de precio de cliente, categorías de producto reactivas, ventas por producto, configuración de impresora y la unificación de **Cotizaciones**.
+- **Resultado:** merge sin conflictos textuales; 97 archivos integrados (+4,812 / −1,148).
+- **Ajuste semántico:** en `lib/widgets/dialogs/create_product_with_data_dialog.dart` (exclusivo de lite) se eliminó el bloque de precarga con `productCateRepo`, porque `main` migró la selección de categorías al `ProductCategorySelectorField` global. El auto-merge había dejado referencias sin declaración.
+- **Invariantes de lite preservadas:** `applicationId` lite, `product-inventory-catalog` activo; `product-movements`, `product-price-catalog` y `advanced-tools` siguen comentados/no expuestos; el Home conserva sus 8 módulos.
+- **Verificación:** `flutter analyze --no-pub` limpio; `dart analyze packages/kardex_business` limpio; `flutter test --no-pub` 512/512 aprobados.
+- **Alcance Git:** merge local únicamente; sin push a `origin/lite`.
+
+## Cotizaciones unificadas en una sola entrada (Noviembre 2026)
+
+- **Objetivo:** eliminar la duplicidad entre `Cotizaciones (Historial)` y `Buscador de Cotizaciones/Órdenes`, dejando una sola entrada visible llamada **Cotizaciones**.
+- **Home:** se retiró el `HomeSubmoduleItem` de `proforma-history`; el ítem `quotation-order-search` ahora se muestra como **Cotizaciones**, en primer lugar de la sección, con el subtítulo "Consulta y búsqueda por cliente o fecha".
+- **Menú Comercial:** se retiró la tarjeta de historial (`RouteNames.proformaHistory`) y se renombró el buscador a **Cotizaciones**, ubicándolo antes de "Crear Cotización".
+- **Pantallas:** AppBar web/móvil, encabezado móvil y título del PDF del módulo `quotation_order_search` ahora dicen **Cotizaciones**.
+- **Atajos:** se eliminó `RouteNames.proformaHistory` de `shortcut_registry.dart` y se renombró el atajo de `quotation-order-search` a **Cotizaciones**.
+- **Legado:** la ruta `proforma-history` y `CurrentProformaScreen` se conservan ocultas; no se modificó el filtro inicial del buscador, que sigue abriendo con la fecha de hoy.
+- **Documentación:** actualizados `wiki/modules/commercial.md` y `wiki/sistema_gates.md`.
+- **Verificación:** `flutter analyze --no-pub` sin issues; `flutter test test/gate_test.dart --no-pub` 7/7 aprobados.
+- **Regla `main`/`lite`:** cambio de UI/navegación compartido; la sincronización con `lite` queda pendiente.
+
+## Categorías de Producto Reactivas y Selector Global (Noviembre 2026)
+
+- **Repositorio:** `ProductCategoriesRepository` usa `ReactiveRepository<ProductCategoryInDb>` y elimina su caché interna, el getter `productCategories` y `searchProductCategoryByKeywordLocal`; `createProductCategory`, `updateProductCategoryById` y `deleteProductCategoryById` notifican por `eventStream`. Se conserva la búsqueda remota `searchProductCategoryByKeyword`.
+- **Cubits:** `ReadProductCategoryCubit` y `WriteProductCategoryCubit` se movieron a `lib/src/cubits/product_category_cubit/` (se borró la carpeta antigua del módulo) y son globales en `GlobalCubitProvider` (registrados en `getIt` y con `RepositoryProvider.dispose` para el stream). El read cubit escucha eventos, ordena A-Z, expone `ensureLoaded`/`clear`, descarta cargas viejas con contador de generación y emite `HighlightedProductCategory` para conservar el resaltado de creados/actualizados. `AuthCubit` carga categorías al inicializar sesión y las limpia en logout/exit.
+- **UI:** nuevo selector `lib/widgets/dialogs/selectors/product_category_selection_dialog.dart` con filtrado local por nombre, opción "Sin categoría", reintento y botón "Crear Categoría de Producto" (crea y selecciona). Nuevo `product_category_selector_field.dart` reutilizable, exportado desde `widgets.dart`; reemplaza los autocompletados de categoría en `create_product_dialog.dart` y `create_product_with_data_dialog.dart`.
+- **Listado de productos:** `ReadProductCubit` ya no recibe ni carga categorías; la pantalla de categorías usa los cubits globales y solo llama `ensureLoaded()`, y las acciones de crear/editar dependen del evento del repositorio (se eliminaron `putProductCategoryFirst`, `markProductCategoryUpdated` y `refreshProductCategory`).
+- **Tests:** nuevo `product_category_reactive_test.dart` (carga única, alta por evento sin reconsultar); `product_list_visual_test.dart` ajustado al `ReadProductCubit` sin repositorio de categorías.
+- **Verificación:** `flutter analyze --no-pub` y `dart analyze packages/kardex_business` sin issues; tests dirigidos 24/24 aprobados. Sin commit.
+- **Documentación:** actualizados `wiki/modules/product_catalog.md`, `packages/kardex_business/README.md` y `README_ES.md`.
+- **Regla `main`/`lite`:** cambio de código compartido; la sincronización con `lite` queda pendiente.
+
+## Grupos de Clientes Reactivos y Selector Global (Noviembre 2026)
+
+- **Repositorio:** `ClientGroupsRepository` usa `ReactiveRepository<ClientGroupInDb>` y elimina su caché interna; `createClientGroup`, `updateClientGroupById` y `deleteClientGroupById` notifican por `eventStream`.
+- **Cubits:** `ReadClientGroupCubit` y `WriteClientGroupCubit` se movieron a `lib/src/cubits/client_group_cubit/` y son globales en `GlobalCubitProvider` (registrados en `getIt`). El read cubit escucha eventos, ordena alfabéticamente y expone `ensureLoaded`/`clear`; `AuthCubit` carga los grupos en la inicialización de sesión y los limpia en logout/exit.
+- **UI:** nuevo selector `lib/widgets/dialogs/selectors/client_group_selection_dialog.dart` con búsqueda local, opción "Sin grupo" y botón "Crear Grupo de Clientes"; reemplaza el autocompletado en `create_client_dialog.dart`. La pantalla de grupos y el formulario usan los cubits globales y la lista se refresca por eventos.
+- **Listado de clientes:** `ReadClientCubit` ya no carga grupos; solo clientes.
+- **Tests:** nuevo `client_group_reactive_test.dart` (carga única y actualización por evento); `gate_test`, `invoice_cancellation_requests_test`, `role_capabilities_test` y `app_settings_screen_test` se ajustaron al `AuthCubit` sin repositorio de grupos.
+- **Verificación:** `flutter analyze --no-pub` y `dart analyze packages/kardex_business` limpios; tests dirigidos 22/22 aprobados. Sin commit.
+- **Regla `main`/`lite`:** cambio de código compartido; la sincronización con `lite` queda pendiente.
+
+## Abono Rápido con Dinero Recibido y Cambio (Noviembre 2026)
+
+- **Objetivo:** permitir que el abono rápido capture por separado el monto a abonar y el dinero recibido, y que el recibo muestre `Recibido` y `Cambio` contra el abono (no contra la deuda total).
+- **Policy:** nueva `AbonoPaymentPolicy` en `packages/kardex_business/lib/src/core/policies/receipts/abono_payment_policy.dart`, con `AbonoCaptureMode`, `AbonoPaymentError` y `AbonoPaymentDecision`. Decide el modo, valida los montos, convierte moneda secundaria, calcula el cambio y construye el `PaymentDetail`. `AppSettingsPolicy.abonoPaymentPolicy` la expone.
+- **Bandera:** `useAbonoReceivedAmount` (bool, `false` por defecto) en `AppSettingModel`/`UpdateAppSetting` y `AppSettingsPolicy`; switch "Capturar dinero recibido y cambio en abonos" en `AppSettingsScreen`.
+- **Comportamiento:** con la bandera apagada, `FastPaymentModal` conserva el flujo histórico de un solo monto y el sobrepago sobre la deuda; con la bandera activa, muestra "Monto a Abonar" y "Dinero Recibido", exige recibido ≥ abono y calcula el cambio. Tarjeta/transferencia no cambian.
+- **Recibo:** sin cambios; `receipt_viewer`, `receipt_printer` y `single_receipt_template` ya muestran `Recibido`/`Cambio` cuando existe `paymentDetail`.
+- **Tests:** `abono_payment_policy_test.dart` (tabla completa), `fast_payment_modal_test.dart` (ambos modos, 360 px), `app_settings_policy_test.dart` y `app_settings_screen_test.dart`.
+- **Verificación:** `dart analyze packages/kardex_business` y `flutter analyze --no-pub` limpios; `flutter test --no-pub` 465/465.
+- **Regla `main`/`lite`:** la bandera, la policy y el modal son código compartido; la sincronización con `lite` queda pendiente por los cambios locales sin commit en `main`.
+
+## Convención transversal de policies (Noviembre 2026)
+
+- **Regla documentada:** toda policy vive en `packages/kardex_business/lib/src/core/policies/<dominio>/`, con una subcarpeta por dominio. El backend replica la estructura en `packages/kardex-business/src/kardex/core/policies/<dominio>/`.
+- **Alcance:** no se crean policies en `lib/`, `lib/src/modules/` ni fuera del paquete de negocio. Las decisiones compartidas van en la subcarpeta común equivalente.
+- **Documentación:** actualizados `wiki/policy_object.md`, `AGENTS.md` del workspace, `wiki/conventions.md` del servidor y el OKF (`AGENTS.md`, `README.md`, `policy_object.md` front/back y `log.md`).
+- **Regla `main`/`lite`:** cambio de documentación compartida; no modifica código ni requiere sincronización de código.
+
+## Acceso a configuración de impresora desde el drawer (Noviembre 2026)
+
+- **Alcance:** agregado un acceso directo a la configuración de impresora local en el drawer del usuario, disponible para cualquier usuario autenticado y sin exigir el permiso `Modules.settings` (`main`; sincronización con `lite` pendiente por instrucción del usuario).
+- **UI:** `home_screen.dart` pasa el callback `onOpenLocalPrinterSettings` a `HomeEndDrawer`; el drawer muestra el ítem **"Impresora de este equipo"** con el subtítulo "Ajustes compartidos por todos los usuarios". El diálogo existente se reutiliza sin cambios de persistencia.
+- **Alcance del ajuste:** se agregó al diálogo la nota "Estos ajustes se guardan en este equipo y aplican a todos los usuarios".
+- **Persistencia:** sin cambios; se conserva la caja Hive `LocalPrintSettings` y sus claves, por lo que no hay migración.
+- **Verificación:** `flutter analyze --no-pub` limpio y `flutter test --no-pub` con 439 pruebas aprobadas.
+- **Documentación:** actualizados `wiki/sistema_impresion_termica.md` y `wiki/modules/settings.md`.
+- **Regla `main`/`lite`:** cambios solo en `main`; la sincronización con `lite` queda pendiente por instrucción del usuario.
+
 ## Fix del test de devoluciones (Noviembre 2026)
 
 - **Problema:** `devolutions_selection_test.dart` fallaba porque `DevolutionsScreenWeb._openDevolutionSelection` lee `CreditNotesRepository` del contexto y el test solo proveía `InvoicesRepository`.
@@ -738,4 +808,14 @@ Esta estructura se ha seguido para módulos como 'Historial de Facturas', 'Histo
 - **UI:** el diálogo de cobro usa `SingleChildScrollView` y teclado decimal; `CustomSlider` escala la etiqueta; el modal rápido usa scroll; la barra inferior de Abonar usa `Wrap` y los títulos largos usan ellipsis para pantallas de 360 px.
 - **Tests:** `fast_payment_modal_test.dart`, `payment_confirmation_dialog_test.dart` (incluye 360×640), `partial_payment_modal_test.dart` (incluye 360×640 con notas), `receipt_allocation_test.dart` (incluye efectivo + nota y listas duplicadas), `receipt_builder_test.dart`, `pending_invoice_mediator_test.dart` (incluye recarga con el mismo `id`) y `payment_detail_test.dart`.
 - **Verificación:** `flutter analyze --no-pub` sin issues; `dart analyze packages/kardex_business` sin issues; suite frontend **402 passed** con el fallo preexistente de `devolutions_selection_test.dart`; backend **188 passed** con la nueva validación de pagos (incluye moneda secundaria deshabilitada) y sin regresiones.
+- **Sin commit.** La sincronización `main` → `lite` queda pendiente para el lote final por decisión del usuario.
+
+## Precios Preferenciales de Cliente Opcionales (Noviembre 2026)
+- **Objetivo:** permitir que el nivel de precio del cliente (`1..4`) se aplique al vender solo cuando el ajuste global `useClientPreferredPrices` esté activo; el cliente decide con la bandera `usePreferredPrice`.
+- **Dominio:** `AppSettingModel`/`UpdateAppSetting` exponen `useClientPreferredPrices` (`true` por defecto, sin migración). `BaseClient` usa `usePreferredPrice = true` y nivel `1` por defecto; `CreateClient` nace en `false` + nivel `1`; `ClientInDb` y los documentos persistidos/legacy sin el campo se leen como `true` + su nivel (o `1` si falta). `UpdateClient` expone `bool? usePreferredPrice` e `int? defaultPriceLevel` y conserva `false` al serializar.
+- **Policy:** `ClientPricePreferencePolicy` (`core/policies/clients/`) pura, con `client: ClientInDb?` y `enabled: bool`; `preferredPriceLevel` devuelve `1..4` solo si la bandera global está activa, existe cliente, `client.usePreferredPrice` es `true` y el nivel es válido. `AppSettingsPolicy.clientPricePreferenceFor(client)` la construye.
+- **UI:** `ClientPriceLevelDropdown` compartido entre los diálogos del catálogo y de finanzas; “Sin Preferencia” guarda `false` + `1`, “Precio N” guarda `true` + `N`. Los formularios envían siempre ambos campos, normalizan `true` + nivel inválido a `false` + `1` y solo muestran el selector con el ajuste global activo. `AppSettingsScreen` agrega el switch “Precios Preferenciales para Clientes”.
+- **Ventas:** `SaleTerminalViewController` aplica el nivel al seleccionar cliente y `ClientInvoiceViewController` mantiene `selectedPriceLevel`, reprecia los ítems y lo conserva para productos nuevos cuando no hay preferencia; con `usePreferredPrice = false` o bandera global apagada no se toca el carrito. La preferencia solo se resuelve cuando `AppSettingsCubit.currentSettings` está cargado; mientras no lo esté, no se reprecia. La tabla web y la pantalla móvil de facturación usan `selectedPriceLevel` en lugar de leer `defaultPriceLevel` directamente.
+- **Tests:** `client_price_preference_policy_test.dart` (tabla completa con `usePreferredPrice`, defaults de modelo y `UpdateClient`), ampliación de `app_settings_policy_test.dart`, `client_preferred_price_controller_test.dart` (terminal y facturación con cubit falso de AppSettings, incluido el caso “settings sin cargar”) y widget test del nuevo switch.
+- **Verificación:** `dart format` sobre archivos tocados; `flutter analyze` sin issues; `dart analyze packages/kardex_business` sin issues; `flutter test` completo **493 passed**; backend `ruff`/`ty` OK y `pytest` **473 passed**; hot restart de la app Windows con DTD sin errores de runtime.
 - **Sin commit.** La sincronización `main` → `lite` queda pendiente para el lote final por decisión del usuario.

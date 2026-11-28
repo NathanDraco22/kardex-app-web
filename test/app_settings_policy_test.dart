@@ -7,11 +7,13 @@ AppSettingsPolicy _policy({
   bool requireShiftForConvertedOrders = false,
   bool allowSecondaryCurrencyPayment = false,
   bool showInvoiceTotalInSecondaryCurrency = false,
+  bool useAbonoReceivedAmount = false,
   AppCurrency currency = AppCurrency.nio,
   AppCurrency secondaryCurrency = AppCurrency.usd,
   double exchangeRate = 0.0,
   bool useDefaultProfitMargin = false,
   double defaultProfitMargin = 20.0,
+  bool useClientPreferredPrices = true,
   String taxIdLabel = 'RUC',
   String? companyLogoUrl,
 }) {
@@ -24,11 +26,13 @@ AppSettingsPolicy _policy({
       requireShiftForConvertedOrders: requireShiftForConvertedOrders,
       allowSecondaryCurrencyPayment: allowSecondaryCurrencyPayment,
       showInvoiceTotalInSecondaryCurrency: showInvoiceTotalInSecondaryCurrency,
+      useAbonoReceivedAmount: useAbonoReceivedAmount,
       currency: currency,
       secondaryCurrency: secondaryCurrency,
       exchangeRate: exchangeRate,
       useDefaultProfitMargin: useDefaultProfitMargin,
       defaultProfitMargin: defaultProfitMargin,
+      useClientPreferredPrices: useClientPreferredPrices,
       taxIdLabel: taxIdLabel,
       companyLogoUrl: companyLogoUrl,
     ),
@@ -45,6 +49,11 @@ void main() {
       expect(policy.exchangeRate, 0);
       expect(policy.defaultPaymentTermDays, 30);
       expect(policy.useShifts, isFalse);
+      expect(policy.useAbonoReceivedAmount, isFalse);
+      expect(
+        policy.abonoPaymentPolicy.mode,
+        AbonoCaptureMode.singleAmount,
+      );
       expect(policy.hasExchangeRate, isFalse);
       expect(policy.hasCompanyLogo, isFalse);
       expect(policy.taxIdLabel, 'RUC');
@@ -53,6 +62,44 @@ void main() {
       expect(policy.secondaryCurrencyPaymentTerms, isNull);
       expect(policy.invoiceSecondaryCurrencyDisplay, isNull);
       expect(policy.suggestedPriceFor(costInCents: 1000), isNull);
+    });
+  });
+
+  group('captura de abonos', () {
+    test('AppSettingModel y UpdateAppSetting serializan la bandera', () {
+      final legacy = AppSettingModel.fromJson({});
+      expect(legacy.useAbonoReceivedAmount, isFalse);
+
+      final loaded = AppSettingModel.fromJson({
+        'useAbonoReceivedAmount': true,
+      });
+      expect(loaded.useAbonoReceivedAmount, isTrue);
+      expect(loaded.toJson()['useAbonoReceivedAmount'], isTrue);
+
+      expect(
+        const UpdateAppSetting(useAbonoReceivedAmount: true).toJson(),
+        {'useAbonoReceivedAmount': true},
+      );
+    });
+
+    test('la bandera construye la policy de dos montos', () {
+      final policy = _policy(useAbonoReceivedAmount: true);
+
+      expect(policy.useAbonoReceivedAmount, isTrue);
+      expect(
+        policy.abonoPaymentPolicy.mode,
+        AbonoCaptureMode.appliedAndReceived,
+      );
+    });
+
+    test('sin bandera conserva el modo de un solo monto', () {
+      final policy = _policy();
+
+      expect(policy.useAbonoReceivedAmount, isFalse);
+      expect(
+        policy.abonoPaymentPolicy.mode,
+        AbonoCaptureMode.singleAmount,
+      );
     });
   });
 
@@ -323,6 +370,49 @@ void main() {
 
       expect(policy.invoiceDisplayConfig.showItemsSummary, isTrue);
       expect(policy.invoiceDisplayConfig.showOrderCreator, isTrue);
+    });
+  });
+
+  group('precios preferenciales de clientes', () {
+    test('la bandera está activa por defecto', () {
+      const policy = AppSettingsPolicy();
+
+      expect(policy.useClientPreferredPrices, isTrue);
+      expect(AppSettingModel.defaults.useClientPreferredPrices, isTrue);
+      expect(
+        AppSettingModel.fromJson({'id': 'legacy', 'createdAt': 0}).useClientPreferredPrices,
+        isTrue,
+      );
+    });
+
+    test('AppSettingModel serializa la bandera', () {
+      const settings = AppSettingModel(
+        id: 'test',
+        createdAt: 0,
+        useClientPreferredPrices: false,
+      );
+
+      expect(settings.toJson()['useClientPreferredPrices'], isFalse);
+      expect(
+        settings.copyWith(useClientPreferredPrices: true).useClientPreferredPrices,
+        isTrue,
+      );
+    });
+
+    test('UpdateAppSetting envía la bandera solo cuando cambia', () {
+      expect(const UpdateAppSetting().toJson(), isEmpty);
+      expect(
+        const UpdateAppSetting(useClientPreferredPrices: false).toJson(),
+        {'useClientPreferredPrices': false},
+      );
+    });
+
+    test('la policy expone la preferencia según la bandera', () {
+      final active = _policy(useClientPreferredPrices: true);
+      final inactive = _policy(useClientPreferredPrices: false);
+
+      expect(active.useClientPreferredPrices, isTrue);
+      expect(inactive.useClientPreferredPrices, isFalse);
     });
   });
 

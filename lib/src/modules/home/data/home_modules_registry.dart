@@ -340,8 +340,8 @@ List<HomeModuleCategory> getHomeModuleCategories(
           ),
           const HomeSubmoduleItem(
             section: "Punto de Venta y Facturación",
-            title: "Buscar Facturas por Producto",
-            subtitle: "Localización de transacciones por artículo",
+            title: "Ventas de un Producto",
+            subtitle: "Facturas y detalle de ventas por artículo",
             icon: Icons.find_in_page_rounded,
             accentColor: Color(0xFF15803D),
             routeName: "invoices-by-product",
@@ -418,13 +418,13 @@ List<HomeModuleCategory> getHomeModuleCategories(
           // Sección 3: Cotizaciones y Proformas
           const HomeSubmoduleItem(
             section: "Cotizaciones y Proformas",
-            title: "Cotizaciones (Historial)",
-            subtitle: "Consulta y gestión de proformas emitidas",
-            icon: FluentIcons.clipboard_search_24_filled,
-            accentColor: Color(0xFF2563EB),
-            routeName: "proforma-history",
+            title: "Cotizaciones",
+            subtitle: "Consulta y búsqueda por cliente o fecha",
+            icon: Icons.manage_search,
+            accentColor: Color(0xFF4F46E5),
+            routeName: "quotation-order-search",
             gates: [
-              QuotationsGateFilter(),
+              AnyGateFilter([QuotationsGateFilter(), OrdersGateFilter()]),
               RolePermissionGateFilter(
                 permissions: [CommercialSubModules.orders],
               ),
@@ -455,20 +455,6 @@ List<HomeModuleCategory> getHomeModuleCategories(
               QuotationsGateFilter(),
               RolePermissionGateFilter(
                 permissions: [CommercialSubModules.createOrder],
-              ),
-            ],
-          ),
-          const HomeSubmoduleItem(
-            section: "Cotizaciones y Proformas",
-            title: "Buscador de Cotizaciones/Órdenes",
-            subtitle: "Localización avanzada por cliente o fecha",
-            icon: Icons.manage_search,
-            accentColor: Color(0xFF4F46E5),
-            routeName: "quotation-order-search",
-            gates: [
-              AnyGateFilter([QuotationsGateFilter(), OrdersGateFilter()]),
-              RolePermissionGateFilter(
-                permissions: [CommercialSubModules.orders],
               ),
             ],
           ),
