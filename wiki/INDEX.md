@@ -185,7 +185,7 @@ La arquitectura es **Onion + BLoC/Cubit**: la UI consume cubits, los cubits cons
 | Tarea | Edición | Archivos a abrir |
 | :--- | :--- | :--- |
 | POS / venta rápida | Ambas | `lib/src/modules/commercial/sale_terminal/`, [`modules/commercial.md`](./modules/commercial.md) |
-| Vencimiento/Lote y UID | `main` | [`modules/commercial.md`](./modules/commercial.md#28-seguimiento-de-vencimientolote-y-uid-transversal), [`modules/settings.md`](./modules/settings.md), [`observaciones_vencimiento_lote_uid.md`](./observaciones_vencimiento_lote_uid.md) |
+| Vencimiento/Lote y UID | Ambas | [`modules/commercial.md`](./modules/commercial.md#28-seguimiento-de-vencimientolote-y-uid-transversal), [`modules/settings.md`](./modules/settings.md), [`observaciones_vencimiento_lote_uid.md`](./observaciones_vencimiento_lote_uid.md) |
 | Facturación / proformas | Ambas | `lib/src/modules/commercial/client_invoices/`, `proforma/`, `current_proforma/` |
 | Notas de crédito | Ambas | `lib/src/modules/commercial/credit_notes/`, [`modules/credit_notes.md`](./modules/credit_notes.md) |
 | Cobros / recibos | Ambas | `lib/src/modules/commercial/receipt_history/`, `lib/src/modules/pending_accounts/` |
