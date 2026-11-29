@@ -192,19 +192,27 @@ class _QuantityFieldState extends State<QuantityField> {
     }
 
     // Sincroniza cambios externos de initialValue (por ejemplo, al forzar
-    // "1 unidad base" desde las reglas de UID). No interfiere con la escritura
-    // normal porque el valor parseado coincide con el nuevo initialValue.
+    // "1 unidad base" desde las reglas de UID). Se difiere al post-frame
+    // porque mutar `_controller.text` en `didUpdateWidget` notifica a `Form`
+    // durante la fase de build.
     if (widget.controller == null &&
         widget.initialValue != null &&
         widget.initialValue != oldWidget.initialValue) {
       final currentValue = _parseCurrentValue();
-      if ((currentValue - widget.initialValue!).abs() > _comparisonTolerance) {
-        _controller.text = widget.initialValue == 0.0
+      final targetValue = widget.initialValue!;
+      if ((currentValue - targetValue).abs() > _comparisonTolerance) {
+        final formatted = targetValue == 0.0
             ? ''
             : UnitConversionTool.formatQuantity(
-                widget.initialValue!,
+                targetValue,
                 maxDecimals: _maxDecimals,
               );
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || widget.controller != null) return;
+          if (_controller.text != formatted) {
+            _controller.text = formatted;
+          }
+        });
       }
     }
   }

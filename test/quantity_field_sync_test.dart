@@ -12,14 +12,16 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: StatefulBuilder(
-              builder: (context, setState) {
-                rebuild = setState;
-                return QuantityField(
-                  initialValue: initialValue,
-                  onChanged: (_) {},
-                );
-              },
+            body: Form(
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  rebuild = setState;
+                  return QuantityField(
+                    initialValue: initialValue,
+                    onChanged: (_) {},
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -28,7 +30,7 @@ void main() {
       expect(find.text('3'), findsOneWidget);
 
       rebuild(() => initialValue = 1.0);
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(find.text('1'), findsOneWidget);
     },
