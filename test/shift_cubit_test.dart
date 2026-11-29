@@ -91,6 +91,18 @@ void main() {
       expect(json['expenseCategory'], 'Papelería');
     });
 
+    test('CreateShiftCashMovement omite shiftId cuando no hay turno', () {
+      const movement = CreateShiftCashMovement(
+        branchId: 'branch-a',
+        type: CashMovementType.inMovement,
+        amount: 10000,
+        reason: 'Fondo adicional',
+        createdBy: UserInfo(id: 'u1', name: 'Ana Lopez'),
+      );
+
+      expect(movement.toJson().containsKey('shiftId'), isFalse);
+    });
+
     test('CreateInvoice incluye shiftId solo cuando no es nulo', () {
       final withoutShift = CreateInvoice(
         branchId: 'b1',

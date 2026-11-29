@@ -6,7 +6,7 @@ import 'package:kardex_app_front/src/tools/printers/print_manager.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-/// Imprime el comprobante térmico de un movimiento de caja en turno.
+/// Imprime el comprobante térmico de un movimiento de caja.
 Future<bool> printCashMovementTicket(
   ShiftCashMovementInDb movement,
   BranchInDb branch, {
@@ -28,7 +28,7 @@ Future<bool> printCashMovementTicket(
   );
 }
 
-/// Genera el PDF en formato ticket térmico para un movimiento de caja en turno.
+/// Genera el PDF en formato ticket térmico para un movimiento de caja.
 Future<Uint8List> generateCashMovementTicketPdf(
   ShiftCashMovementInDb movement,
   BranchInDb branch, {
@@ -54,6 +54,7 @@ Future<Uint8List> generateCashMovementTicketPdf(
   final shiftLabel = (shiftDocNumber != null && shiftDocNumber.isNotEmpty)
       ? '#$shiftDocNumber'
       : movement.shiftId;
+  final hasShiftLabel = shiftLabel != null && shiftLabel.isNotEmpty;
 
   pdf.addPage(
     pw.Page(
@@ -104,23 +105,25 @@ Future<Uint8List> generateCashMovementTicketPdf(
             ),
           ),
           pw.Divider(),
-          pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [
-              pw.Text(
-                'Turno:',
-                style: pw.TextStyle(
-                  fontSize: contentSize,
-                  fontWeight: pw.FontWeight.bold,
+          if (hasShiftLabel) ...[
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text(
+                  'Turno:',
+                  style: pw.TextStyle(
+                    fontSize: contentSize,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
                 ),
-              ),
-              pw.Text(
-                shiftLabel,
-                style: pw.TextStyle(fontSize: contentSize),
-              ),
-            ],
-          ),
-          pw.SizedBox(height: 2),
+                pw.Text(
+                  shiftLabel,
+                  style: pw.TextStyle(fontSize: contentSize),
+                ),
+              ],
+            ),
+            pw.SizedBox(height: 2),
+          ],
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [

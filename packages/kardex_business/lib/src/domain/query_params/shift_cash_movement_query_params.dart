@@ -5,6 +5,7 @@ class ShiftCashMovementQueryParams {
   int limit;
   String? shiftId;
   String? branchId;
+  String? createdBy;
   CashMovementType? type;
   int? startDate;
   int? endDate;
@@ -14,6 +15,7 @@ class ShiftCashMovementQueryParams {
     this.limit = 100,
     this.shiftId,
     this.branchId,
+    this.createdBy,
     this.type,
     this.startDate,
     this.endDate,
@@ -25,6 +27,7 @@ class ShiftCashMovementQueryParams {
       'limit': limit.toString(),
       'shiftId': ?shiftId,
       'branchId': ?branchId,
+      'createdBy': ?createdBy,
       'type': ?(type?.apiValue),
       'startDate': ?startDate?.toString(),
       'endDate': ?endDate?.toString(),

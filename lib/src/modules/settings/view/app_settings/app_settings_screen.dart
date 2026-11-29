@@ -1251,7 +1251,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           subtitle: const Text(
-                            "Requiere abrir turno de caja por cajero para facturar, cobrar y registrar movimientos de efectivo",
+                            "Al activarlo, facturar, cobrar y registrar movimientos exige un turno abierto. Apagado, los movimientos de caja operan sin turno, anclados a la sucursal y al usuario.",
                             style: TextStyle(fontSize: 13, color: Colors.black54),
                           ),
                           value: _useShifts,

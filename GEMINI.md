@@ -792,3 +792,92 @@ Esta estructura se ha seguido para módulos como 'Historial de Facturas', 'Histo
 - **Tests:** `client_price_preference_policy_test.dart` (tabla completa con `usePreferredPrice`, defaults de modelo y `UpdateClient`), ampliación de `app_settings_policy_test.dart`, `client_preferred_price_controller_test.dart` (terminal y facturación con cubit falso de AppSettings, incluido el caso “settings sin cargar”) y widget test del nuevo switch.
 - **Verificación:** `dart format` sobre archivos tocados; `flutter analyze` sin issues; `dart analyze packages/kardex_business` sin issues; `flutter test` completo **493 passed**; backend `ruff`/`ty` OK y `pytest` **473 passed**; hot restart de la app Windows con DTD sin errores de runtime.
 - **Sin commit.** La sincronización `main` → `lite` queda pendiente para el lote final por decisión del usuario.
+
+## Movimientos de Caja sin Turnos (Noviembre 2026)
+- **Objetivo:** permitir entradas/salidas de caja cuando `useShifts = false`, sin turno, ancladas a sucursal + creador, y conservar el flujo con turnos.
+- **Modelo/query:** `BaseShiftCashMovement` y `CreateShiftCashMovement` usan `String? shiftId`; `toJson` omite el campo nulo y `fromJson` preserva `null`. `ShiftCashMovementQueryParams` agrega `createdBy`.
+- **Lectura:** `ReadShiftCashMovementsCubit` acepta `shiftId`, `branchId`, `createdBy`, `startDate` y `endDate`, consulta con esos filtros y descarta eventos del repositorio que no coincidan.
+- **Creación:** `showCreateCashMovementDialog` acepta `shift` opcional + `branchId`; sin turno oculta el efectivo esperado y ajusta textos. `showCashMovementsListDialog` opera en modo turno o standalone; agrega `showStandaloneCashMovements(context)` y `canDelete` por creador/root/Admin.
+- **POS/Home/Comercio:** el botón de movimientos del POS ya no depende de `ShiftsGateFilter`; con turnos apagados abre standalone. Nuevo `CashMovementsGateFilter` expone "Movimientos de Caja" en el Home y en el menú Comercial.
+- **Turnos apagados:** `ShiftViewerDialog` oculta "Nuevo Movimiento" salvo que el turno esté abierto y `useShifts = true`.
+- **Impresión/etiquetas:** el ticket omite la fila "Turno" sin `shiftDocNumber` ni `shiftId`; se retiró "(Turnos)" de las tarjetas de flujo de caja y del PDF de arqueo.
+- **Tests:** `cash_movement_and_arqueo_test.dart` (serialización/deserialización sin turno y PDF sin fila de turno), `shift_cubit_test.dart` y `gate_test.dart` con `CashMovementsGateFilter`; **21 passed**. `flutter analyze` sin issues.
+- **Sincronización `main` → `lite`:** lo compartido (`kardex_business` modelo/query, cubit, diálogos, printer y gate) entra por `main` y se sincroniza con `git merge main`. En `lite` debe replicarse la exposición de UI en su propio `home_modules_registry.dart` y menú Comercial, y el botón del POS si su AppBar difiere. No se hizo merge.
+- **Sin commit.**
+
+### Corrección de auditoría (2026-11-28)
+- **Standalone real:** `ShiftCashMovementQueryParams` agrega `standaloneOnly` y `ReadShiftCashMovementsCubit` lo activa cuando no hay `shiftId`; filtra tanto la carga como los eventos para aceptar únicamente movimientos con `shiftId` nulo o vacío.
+- **Policy Object:** nuevo `CashMovementPolicy` (`packages/kardex_business/lib/src/core/policies/cash_movements/`) exportado en `core.dart`. `deletionDecision` recibe `authUserId`, `authUserRole`, `createdById`, `shiftId` e `isShiftOpen` y refleja la regla del backend.
+- **Anulación por movimiento:** `cash_movements_list_dialog.dart` decide con la policy según `movement.shiftId` (turno abierto/misma sucursal vs. creador/root/Admin), y los textos de confirmación ya no asumen “sin turno”.
+- **Admin/root:** `showStandaloneCashMovements` omite el filtro `createdBy` para `Admin`/`root`, por lo que ven y pueden anular movimientos ajenos de la sucursal; el resto se limita a los propios.
+- **Settings cargados:** `CashMovementsGateFilter`, `ShiftCashMovementsIconButton` y `openShiftCashMovementsModal` deniegan/omiten la acción mientras `currentSettings == null`; ya no asumen `useShifts=false` por defecto.
+- **Caminos cerrados:** `ShiftManagementDialog` oculta “Movimientos de Efectivo” con turnos apagados y `ShiftViewerDialog` usa `BlocBuilder` para que “Nuevo Movimiento” reaccione a los settings.
+- **Menores:** normalización de `shiftId` vacío en el modelo Dart, subtítulo del switch de turnos actualizado, comentarios del printer corregidos y `CashMovementsGateFilter` catalogado en `wiki/sistema_gates.md`. El Home móvil/tablet solo renderiza categorías de módulo (`getHomeOptions`), no submodules; por eso la entrada standalone vive en el menú Comercial de esas plataformas.
+- **Tests:** cubit standalone (carga y eventos), policy de anulación, gate sin settings, normalización de `shiftId` vacío y reporte backend con/sin turno. Dirigidos: **27 passed** en frontend y **58 passed** en backend; `flutter analyze`, `dart analyze packages/kardex_business`, `ruff check` y `ty check` sin issues.
+- **Sin commit.**
+
+### Ajuste de requisito: lista por usuario (2026-11-28)
+- **Se eliminó `standaloneOnly`** de `ShiftCashMovementQueryParams` y del cubit. Con `shiftId == null` la lista ya no filtra por turno: acepta movimientos con y sin `shiftId`; con `shiftId` definido sigue filtrando por ese turno. Se conservan los filtros por `branchId`, `createdBy`, `startDate`, `endDate` y el filtrado de eventos.
+- **Renombres de lista:** `showStandaloneCashMovements` pasó a `showUserCashMovements`; comentarios y textos hablan de “Movimientos de Caja” o “por usuario”, no de modo standalone. La creación sin turno conserva el lenguaje “sin turno”.
+- **Indicador visual:** cada movimiento muestra `CON TURNO` o `SIN TURNO`; la anulación sigue decidiéndose por `movement.shiftId`, con las mismas reglas y textos.
+- **Se mantienen:** Admin/root ven todos los usuarios, el resto solo el suyo; gate/icono esperan settings cargados; confirmaciones, toast e impresión usan `movement.shiftId`.
+- **Tests:** se reemplazó el test que exigía excluir movimientos con turno por uno que confirma que, sin `shiftId` y con `createdBy`, se aceptan movimientos con y sin turno; se conserva el test de filtro por turno y el de anulación por `movement.shiftId`. Dirigidos: **28 passed**; `flutter analyze` y `dart analyze packages/kardex_business` sin issues.
+- **Sin commit.**
+
+### Corrección final: turno real y reactividad del icono (2026-11-28)
+- **Resolución de turnos en la lista:** `_CashMovementsListDialogState` resuelve cada `shiftId` con `ShiftsRepository.getShiftById`, cachea en `Map<String, ShiftInDb>` y evita fetches repetidos con `_requestedShiftIds`. La resolución se dispara con `BlocListener` cuando el cubit emite `ReadShiftCashMovementsLoaded`, no en cada build.
+- **Anulación:** se usa el estado real del turno resuelto (`open`). En la lista por usuario no se exige que el turno sea de la sucursal actual, igual que el backend; en el diálogo de un turno concreto se conserva la restricción de sucursal. Mientras el turno no esté resuelto, “Anular” no se muestra.
+- **Impresión:** el `shiftDocNumber` se toma del turno resuelto cuando la lista no se abrió desde un turno concreto, evitando imprimir el UUID.
+- **Icono del POS:** todo el build queda dentro de `BlocBuilder<AppSettingsCubit>`; se suscribe incluso en estado inicial, oculta el botón sin settings, y con turnos activos encadena `AuthCubit` + `ShiftCubit` para reaccionar al cambio de sucursal. Se mantienen las guardas `getIt.isRegistered`.
+- **Tests:** nuevos casos del icono para carga inicial de settings y cambio de sucursal; **30 passed**. `flutter analyze` y `dart analyze packages/kardex_business` sin issues.
+- **Nota de vigencia:** las menciones históricas a “standalone”/“standaloneOnly” quedan obsoletas. El comportamiento actual es filtro por usuario/sucursal/fechas; solo se filtra por `shiftId` cuando la lista se abre desde un turno concreto.
+- **Sin commit.**
+
+## Arqueo de Usuarios (Noviembre 2026)
+- **Objetivo:** nueva pantalla “Arqueo de Usuarios”, separada de “Arqueo y Resultados por Usuario”, para consultar el efectivo neto de varios usuarios en un solo día.
+- **Modelo:** `TotalsResult` agrega `devolutionTotal`, `devolutionCount`, `creditNoteTotal` y `creditNoteCount` con defaults `0`, parseo tolerante y serialización.
+- **Policy:** `UserCashArqueoPolicy` (`packages/kardex_business/lib/src/core/policies/cash_arqueo/`) calcula `UserCashArqueoSummary.netCash = facturas contado + abonos contado + entradas - salidas - devoluciones confirmadas`. Las notas de crédito de monto se mantienen en el summary como dato informativo y **no restan** del efectivo. Ignora movimientos eliminados, ventas a crédito y abonos que no sean efectivo; exportada en `core.dart`.
+- **Cubit:** `ReadUsersArqueoCubit` mantiene `selectedUsers`, `date` y `branchId`; lanza un `TotalsQueryParams` por usuario en paralelo con `Future.wait`, captura errores por usuario y expone `setUsers`, `setDate`, `clearSelection` y `retryUser`. Estado inicial/loading/loaded (entradas con summary o error)/error global. Un guard `_isLoading` bloquea cargas y acciones concurrentes, y el filtro deshabilita sus controles mientras carga.
+- **Selector:** `ReadActiveUsersCubit.loadActiveUsers({branchId})` filtra por sucursal. `MultiUserSelectionDialog` permite búsqueda por nombre/rol, checkboxes, “Seleccionar todos”, “Limpiar” y “Aplicar (N)”; recibe `lockedUser` para que un vendedor solo vea y aplique su propio usuario.
+- **UI:** `UsersArqueoScreen` con filtro de fecha única, botón “Usuarios (N)”, refresco y estado vacío “Selecciona uno o más usuarios para ver su arqueo”. `UserCashArqueoCard` muestra avatar/rol, “Dinero en Efectivo” expandible, entradas/salidas y el desglose de facturas, abonos, movimientos, devoluciones y notas informativas; tarjeta de error con reintento por usuario.
+- **Rutas/menús:** `RouteNames.usersArqueo = 'users-arqueo'`, ruta bajo `/commercial`, tarjeta en Home y opción en el menú Comercial con el mismo gate `CommercialSubModules.createInvoice`; también se registró en `ShortcutRegistry`. No se agregó a Finanzas.
+- **Tests:** `user_cash_arqueo_policy_test.dart` (fórmula, notas informativas, cero y exclusiones), `users_arqueo_cubit_test.dart` (dos usuarios, selección vacía, error parcial, reintento, limpieza, bloqueo de cargas concurrentes y controles deshabilitados), `user_cash_arqueo_card_test.dart` (expansión, nota informativa sin signo negativo, tarjeta de error y ancho de 360 px) y `multi_user_selection_dialog_test.dart` (búsqueda, selección múltiple y aplicar). **15 passed** en arqueo; **30 passed** incluyendo `cash_movement_and_arqueo_test.dart`; `flutter analyze --no-pub` sin issues.
+- **Sincronización `main` → `lite`:** `TotalsResult`, policy y selector son compartidos y entran por `main`; en `lite` deben replicarse la ruta y la exposición en su `home_modules_registry.dart` y menú Comercial mediante `git merge main`. No se hizo merge.
+- **Sin commit.**
+
+### Ajustes de precisión (2026-11-28)
+- **Carrera bloqueada:** `ReadUsersArqueoCubit` expone `isBusy`, retorna sin operar en `loadReports`, `setUsers`, `setDate`, `clearSelection` y `retryUser` mientras hay una operación en curso, y libera el flag en `finally`. El reintento también activa `isBusy`; `UsersArqueoFilterBar` deshabilita “Usuarios”, “Limpiar selección”, el selector de fecha y el refresco mientras `isBusy` es true o el estado es `ReadUsersArqueoLoading`, y se rehabilita con el emit final del reintento.
+- **Movimientos de Caja del día:** `showUserCashMovements` consulta hoy de 00:00:00.000 a 23:59:59.999 mediante `todayCashMovementRange()`; `resolveCashMovementDateRange()` completa fechas faltantes y no aplica rango en modo turno. El encabezado sin turno muestra el chip “Hoy” solo si el rango coincide con el día actual; con un rango personalizado muestra `dd/MM/yy` o `dd/MM/yy - dd/MM/yy`.
+- **Notas de crédito informativas:** `UserCashArqueoPolicy.netCash` ya no resta notas; la tarjeta muestra “Notas de crédito (informativo)” sin signo negativo. Se conservan monto y cantidad en el summary.
+- **Reporte autenticado:** `reports_router` exige `auth_middleware`; sin restricción de rol ni de `userId`.
+- **AppBar:** `UsersArqueoScreen` usa el `AppBar` estándar del tema global (azul oscuro) en lugar de forzar fondo blanco, para mantener congruencia con los demás módulos.
+- **Header/filtros:** `UsersArqueoFilterBar` se alineó al patrón de **Ventas por Producto** y **Ventas por Factura**: `Card` + `Padding(8)`, `DatePickerListTile`, selector de usuarios con `OutlinedButton` estilo `UserDropdownSelector`, `PrimaryMenuButton` “Filtrar” y `SecondaryMenuButton` “Limpiar”. El cuerpo usa el padding estándar de 4 px. “Limpiar” resetea fecha a hoy y limpia la selección mediante `clearFilters()`.
+- **Verificación:** frontend **34 passed** en los archivos indicados con `flutter analyze --no-pub` sin issues. Backend sin cambios en este ajuste.
+- **Sin commit.**
+
+### Total consolidado e impresión por usuario (2026-11-28)
+- **Policy:** `UserCashArqueoPolicy.aggregate(...)` suma todos los campos de una colección de summaries (montos, conteos y notas informativas) y devuelve ceros con la lista vacía.
+- **Estado:** `ReadUsersArqueoLoaded` expone `successfulEntries`, `successCount`, `errorCount` y `totalSummary` (este último `null` sin usuarios exitosos).
+- **Total consolidado:** `UsersCashArqueoTotalCard` se inserta como primer ítem de la lista, muestra “Total de N usuarios”, neto, entradas, salidas, “N con error” cuando aplica y el mismo desglose expandible de las tarjetas individuales. No incluye impresión.
+- **Impresión por usuario:** `UserCashArqueoCard` agrega `onPrintTicket`/`onPrintPdf`, un menú `Icons.print_rounded` con “Ticket térmico” y “PDF A4”, spinner local mientras imprime y toast de error. Solo se ofrece con `summary` y `result` disponibles.
+- **PDF/ticket:** `UserCashArqueoPdfTemplate` genera A4 con encabezado de sucursal, KPIs, resumen de caja física, movimientos no eliminados y firmas. `user_cash_arqueo_printer.dart` expone `printUserCashArqueoPdf`, `printUserCashArqueoTicket` y `generateUserCashArqueoTicketPdf` (ticket 58/80 mm), con nombre `arqueo_usuario_<usuario>_<yyyyMMdd>.pdf`.
+- **Pantalla:** obtiene sucursal y fecha del cubit; sin sucursal muestra toast y no imprime. Pasa callbacks solo a tarjetas con datos completos y conserva los `ValueKey` por usuario.
+- **Tests:** policy con agregación y vacío, getters del estado, menú de impresión, tarjeta consolidada (incluido 360 px), PDF A4 y tickets 80/58 mm. **43 passed** en los siete archivos indicados; `flutter analyze --no-pub` sin issues.
+- **Sin commit.**
+
+### Correcciones B3 + B1 (2026-11-28)
+- **PDF Unicode:** `PdfTheme.newDocumentWithUnicodeBaseFont()` carga Noto Sans con caché estática y crea el documento con `base`, `bold` y `fontFallback` en la misma fuente. `UserCashArqueoPdfTemplate` lo usa; `PdfTheme.newDocument()` queda intacto para las demás plantillas.
+- **Conteo del consolidado:** `ReadUsersArqueoLoaded` agrega `loadingCount`. `UsersCashArqueoTotalCard` pluraliza (“Total de 1 usuario” / “Total de N usuarios”), muestra “N con error”, “N recalculando” y usa `Wrap` + `Flexible` para no desbordar a 360 px.
+- **Tests:** PDF A4 con usuario y sucursal acentuados (“Ana Muñoz”, “Sucursal Núñez”), getters con success/error/loading y tarjeta consolidada en singular, plural y estados mixtos. **29 passed** en los cinco archivos indicados; `flutter analyze --no-pub` sin issues.
+- **Sin commit.**
+
+### Total consolidado imprimible (2026-11-28)
+- **Color sólido:** el encabezado de `UsersCashArqueoTotalCard` usa `AppThemeTokens.info` al 8 % sin degradado y expone `Key('users_cash_arqueo_total_header')` para tests.
+- **Menú reutilizable:** nuevo `UserCashArqueoPrintMenu` con spinner, menú deshabilitado, opciones “Ticket térmico”/“PDF A4” y toast de error. Lo comparten la tarjeta individual y la consolidada.
+- **Modelo de impresión:** `UserCashArqueoPrintEntry` (`user` + `summary`) vive en `tools` y evita dependencias del cubit. La pantalla mapea `successfulEntries`.
+- **Consolidado A4:** `UsersCashArqueoPdfTemplate` incluye encabezado, KPIs, resumen consolidado, tabla por usuario (facturas, abonos, entradas, salidas, devoluciones, efectivo), firmas y footer; usa Noto base.
+- **Consolidado térmico:** `printUsersCashArqueoTicket` / `generateUsersCashArqueoTicketPdf` generan 58/80 mm con resumen, una entrada por usuario y firmas. `printUsersCashArqueoPdf` usa `Printing.layoutPdf`; nombre `arqueo_usuarios_<yyyyMMdd>.pdf`.
+- **Pantalla:** pasa `onPrintTotalTicket`/`onPrintTotalPdf` solo con `totalSummary` y sucursal disponibles; sin sucursal no se ofrece impresión.
+- **Tests:** encabezado sin gradiente, menú del total, 360 px, PDF consolidado con 2 usuarios acentuados y ticket consolidado. **34 passed** en los seis archivos indicados; `flutter analyze --no-pub` sin issues.
+- **Sin commit.**
+

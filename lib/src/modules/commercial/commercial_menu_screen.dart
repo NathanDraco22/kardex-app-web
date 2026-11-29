@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/constants/route_names.dart';
 import 'package:kardex_app_front/src/core/access_manager.dart';
+import 'package:kardex_app_front/src/modules/commercial/shifts/dialogs/cash_movements_list_dialog.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
 import 'package:kardex_app_front/widgets/menu_app_bar.dart';
 import 'package:kardex_app_front/widgets/dialogs/search_products/commercial/search_product_commercial_delegate.dart';
@@ -103,6 +104,33 @@ class _Body extends StatelessWidget {
                 subtitle: "Corte de caja y auditoría por cajero",
                 onTap: () => context.pushNamed("user-operations-results"),
               ),
+            ),
+          ),
+          Gate(
+            filters: const [
+              RolePermissionGateFilter(
+                permissions: [CommercialSubModules.createInvoice],
+              ),
+            ],
+            child: ShortcutAddableListTile(
+              routeName: RouteNames.usersArqueo,
+              child: MenuOptionCard(
+                icon: Icons.groups_2_outlined,
+                accentColor: Colors.lightBlue.shade700,
+                title: "Arqueo de Usuarios",
+                subtitle: "Efectivo neto diario por vendedor o cajero",
+                onTap: () => context.pushNamed(RouteNames.usersArqueo),
+              ),
+            ),
+          ),
+          Gate(
+            filters: const [CashMovementsGateFilter()],
+            child: MenuOptionCard(
+              icon: Icons.swap_vert_rounded,
+              accentColor: Colors.cyan.shade700,
+              title: "Movimientos de Caja",
+              subtitle: "Entradas y salidas de efectivo por usuario",
+              onTap: () => showUserCashMovements(context),
             ),
           ),
           Gate(

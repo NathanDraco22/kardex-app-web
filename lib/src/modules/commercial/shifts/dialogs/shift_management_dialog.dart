@@ -1,4 +1,8 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_state.dart';
 import 'package:kardex_app_front/src/modules/commercial/shifts/dialogs/cash_movements_list_dialog.dart';
 import 'package:kardex_app_front/src/modules/commercial/shifts/dialogs/close_shift_dialog.dart';
 import 'package:kardex_app_front/src/modules/commercial/shifts/dialogs/shift_viewer_dialog.dart';
@@ -58,14 +62,25 @@ class ShiftManagementDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _ActionTile(
-              icon: Icons.swap_vert_rounded,
-              color: AppThemeTokens.indigo,
-              title: 'Movimientos de Efectivo',
-              subtitle: 'Visualiza, registra o anula entradas y salidas de caja',
-              onTap: () async {
-                Navigator.of(context).pop();
-                await showCashMovementsListDialog(context, shift: shift);
+            BlocBuilder<AppSettingsCubit, AppSettingsState>(
+              bloc: getIt<AppSettingsCubit>(),
+              builder: (context, _) {
+                final settingsCubit = getIt<AppSettingsCubit>();
+                final canUseShifts = settingsCubit.currentSettings != null &&
+                    settingsCubit.policy.useShifts;
+                if (!canUseShifts) return const SizedBox.shrink();
+
+                return _ActionTile(
+                  icon: Icons.swap_vert_rounded,
+                  color: AppThemeTokens.indigo,
+                  title: 'Movimientos de Efectivo',
+                  subtitle:
+                      'Visualiza, registra o anula entradas y salidas de caja',
+                  onTap: () async {
+                    Navigator.of(context).pop();
+                    await showCashMovementsListDialog(context, shift: shift);
+                  },
+                );
               },
             ),
             const SizedBox(height: 10),

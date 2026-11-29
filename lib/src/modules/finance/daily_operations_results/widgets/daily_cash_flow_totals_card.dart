@@ -45,7 +45,7 @@ class DailyCashFlowTotalsCard extends StatelessWidget {
     final totalAbonosContado = cashReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
     final countAbonosContado = cashReceipts.length;
 
-    // 5. Movimientos de Caja en Turnos (Entradas y Salidas de Efectivo)
+    // 5. Movimientos de Caja (Entradas y Salidas de Efectivo)
     final activeMovements = result.shiftCashMovements.where((m) => !m.isDeleted).toList();
     final cashInMovements = activeMovements.where((m) => m.type == CashMovementType.inMovement);
     final cashOutMovements = activeMovements.where((m) => m.type == CashMovementType.outMovement);
@@ -100,14 +100,14 @@ class DailyCashFlowTotalsCard extends StatelessWidget {
           ),
           SummaryRowItem(
             icon: Icons.move_to_inbox_rounded,
-            title: "Entradas de Caja (Turnos)",
+            title: "Entradas de Caja",
             subtitle: "${cashInMovements.length} movimientos",
             total: totalCashIn,
             totalColor: Colors.green.shade700,
           ),
           SummaryRowItem(
             icon: Icons.outbox_rounded,
-            title: "Salidas de Caja (Turnos)",
+            title: "Salidas de Caja",
             subtitle: "${cashOutMovements.length} movimientos",
             total: -totalCashOut,
             totalColor: totalCashOut > 0 ? Colors.red.shade700 : Colors.black87,

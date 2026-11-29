@@ -4,6 +4,8 @@ import 'package:kardex_app_front/constants/route_names.dart';
 import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/app_settings/app_settings_state.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
+import 'package:kardex_app_front/cubits/shift/shift_cubit.dart';
+import 'package:kardex_app_front/src/modules/commercial/shifts/widgets/shift_cash_movements_icon_button.dart';
 import 'package:kardex_app_front/src/modules/home/data/home_shortcut_resolver.dart';
 import 'package:kardex_app_front/widgets/gates/gates.dart';
 import 'package:kardex_business/kardex_business.dart';
@@ -33,6 +35,33 @@ class _FakeServinRepository implements ServinRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _FakeShiftsDataSource implements ShiftsDataSource {
+  @override
+  Future<Map<String, dynamic>?> getActiveShiftByUser(String userId) async =>
+      null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeShiftsRepository extends ShiftsRepository {
+  _FakeShiftsRepository() : super(_FakeShiftsDataSource());
+}
+
+class _FakeShiftCubit extends ShiftCubit {
+  _FakeShiftCubit({required super.shiftsRepository, this.openShiftBranchId});
+
+  String? openShiftBranchId;
+
+  @override
+  bool get isOpenInCurrentBranch {
+    if (openShiftBranchId == null || !getIt.isRegistered<AuthCubit>()) {
+      return false;
+    }
+    return openShiftBranchId == getIt<AuthCubit>().currentBranchId;
+  }
+}
+
 AuthCubit _createTestAuthCubit() {
   return AuthCubit(
     authRepository: _FakeAuthRepository(),
@@ -47,11 +76,12 @@ AppSettingsCubit _createTestAppSettingsCubit() {
 
 Authenticated _buildAuthenticated({
   String userId = 'user-1',
+  String branchId = 'branch-1',
   List<String> access = const [],
   bool isUsingExpirationDate = true,
 }) {
   final branch = BranchInDb(
-    id: 'branch-1',
+    id: branchId,
     name: 'Sucursal Central',
     idCard: 'J0310000000000',
     address: 'Managua',
@@ -68,7 +98,7 @@ Authenticated _buildAuthenticated({
         username: userId,
         password: '',
         role: 'Tester',
-        branches: const ['branch-1'],
+        branches: [branchId],
         createdAt: DateTime(2026),
         userRole: UserRole(name: 'Tester', access: access),
       ),
@@ -249,6 +279,10 @@ void main() {
                   filters: [ShiftsGateFilter()],
                   child: Text('Turnos'),
                 ),
+                Gate(
+                  filters: [CashMovementsGateFilter()],
+                  child: Text('Movimientos de caja'),
+                ),
               ],
             ),
           ),
@@ -258,6 +292,7 @@ void main() {
         expect(find.text('Cotizaciones'), findsOneWidget);
         expect(find.text('Cotizaciones u Órdenes'), findsOneWidget);
         expect(find.text('Turnos'), findsNothing);
+        expect(find.text('Movimientos de caja'), findsOneWidget);
 
         settingsCubit.emit(
           AppSettingsLoaded(
@@ -274,6 +309,50 @@ void main() {
         expect(find.text('Cotizaciones'), findsNothing);
         expect(find.text('Cotizaciones u Órdenes'), findsOneWidget);
         expect(find.text('Turnos'), findsOneWidget);
+        expect(find.text('Movimientos de caja'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'CashMovementsGateFilter deniega mientras los settings no están cargados',
+      (tester) async {
+        final settingsCubit = _createTestAppSettingsCubit();
+        addTearDown(settingsCubit.close);
+        getIt.registerSingleton<AppSettingsCubit>(settingsCubit);
+
+        late BuildContext builderContext;
+        await tester.pumpWidget(
+          _wrapWithApp(
+            Builder(
+              builder: (context) {
+                builderContext = context;
+                return const Gate(
+                  filters: [CashMovementsGateFilter()],
+                  child: Text('Movimientos sin turno'),
+                );
+              },
+            ),
+          ),
+        );
+
+        expect(find.text('Movimientos sin turno'), findsNothing);
+
+        settingsCubit.emit(
+          AppSettingsLoaded(_buildAppSettings(useShifts: false)),
+        );
+        await tester.pump();
+        expect(find.text('Movimientos sin turno'), findsOneWidget);
+
+        settingsCubit.emit(
+          AppSettingsLoaded(_buildAppSettings(useShifts: true)),
+        );
+        expect(settingsCubit.policy.useShifts, isTrue);
+        expect(
+          const CashMovementsGateFilter().isAllowed(builderContext),
+          isFalse,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Movimientos sin turno'), findsNothing);
       },
     );
 
@@ -429,5 +508,59 @@ void main() {
         expect(resolver.canAccess(RouteNames.imports), isFalse);
       },
     );
+  });
+
+  group('ShiftCashMovementsIconButton', () {
+    testWidgets('reaparece cuando cargan settings sin turnos', (tester) async {
+      final settingsCubit = _createTestAppSettingsCubit();
+      addTearDown(settingsCubit.close);
+      getIt.registerSingleton<AppSettingsCubit>(settingsCubit);
+
+      await tester.pumpWidget(
+        _wrapWithApp(ShiftCashMovementsIconButton(onPressed: () {})),
+      );
+      expect(find.byIcon(Icons.swap_vert_rounded), findsNothing);
+
+      settingsCubit.emit(
+        AppSettingsLoaded(_buildAppSettings(useShifts: false)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.swap_vert_rounded), findsOneWidget);
+    });
+
+    testWidgets('reacciona al cambio de sucursal con turnos activos', (
+      tester,
+    ) async {
+      final settingsCubit = _createTestAppSettingsCubit();
+      final authCubit = _createTestAuthCubit();
+      final shiftCubit = _FakeShiftCubit(
+        shiftsRepository: _FakeShiftsRepository(),
+        openShiftBranchId: 'branch-1',
+      );
+      addTearDown(settingsCubit.close);
+      addTearDown(authCubit.close);
+      addTearDown(shiftCubit.close);
+      getIt.registerSingleton<AppSettingsCubit>(settingsCubit);
+      getIt.registerSingleton<AuthCubit>(authCubit);
+      getIt.registerSingleton<ShiftCubit>(shiftCubit);
+
+      settingsCubit.emit(
+        AppSettingsLoaded(_buildAppSettings(useShifts: true)),
+      );
+      authCubit.emit(_buildAuthenticated());
+
+      await tester.pumpWidget(
+        _wrapWithApp(ShiftCashMovementsIconButton(onPressed: () {})),
+      );
+      expect(find.byIcon(Icons.swap_vert_rounded), findsOneWidget);
+
+      authCubit.emit(_buildAuthenticated(branchId: 'branch-2'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.swap_vert_rounded), findsNothing);
+
+      authCubit.emit(_buildAuthenticated(branchId: 'branch-1'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.swap_vert_rounded), findsOneWidget);
+    });
   });
 }

@@ -62,6 +62,7 @@ class RouteNames {
   static const productDemandVsStock = 'product-demand-vs-stock';
   static const quotationOrderSearch = 'quotation-order-search';
   static const userOperationsResults = 'user-operations-results';
+  static const usersArqueo = 'users-arqueo';
 
   static const pendingAccounts = 'pending-accounts';
   static const pendingInvoices = 'pending-invoices';

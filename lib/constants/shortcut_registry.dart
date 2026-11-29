@@ -161,6 +161,11 @@ class ShortcutRouteRegistry {
       icon: Icons.badge_outlined,
       color: Color(0xFF00897B),
     ),
+    RouteNames.usersArqueo: const ShortcutInfo(
+      title: "Arqueo de Usuarios",
+      icon: Icons.groups_2_outlined,
+      color: Color(0xFF0284C7),
+    ),
 
     // --- Inventario ---
     RouteNames.currentInventory: const ShortcutInfo(

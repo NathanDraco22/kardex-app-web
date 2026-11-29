@@ -6,6 +6,7 @@ import 'package:kardex_app_front/constants/feature_flags.dart';
 import 'package:kardex_app_front/constants/route_names.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/src/core/access_manager.dart';
+import 'package:kardex_app_front/src/modules/commercial/shifts/dialogs/cash_movements_list_dialog.dart';
 import 'package:kardex_app_front/src/modules/inventory/adjust_exit/adjust_exit_screen.dart';
 import 'package:kardex_app_front/src/modules/settings/view/local_printer_settings_dialog.dart';
 import 'package:kardex_app_front/src/tools/exports/pdf/templates/clients_catalog_template.dart';
@@ -281,6 +282,28 @@ List<HomeModuleCategory> getHomeModuleCategories(
                 permissions: [CommercialSubModules.createInvoice],
               ),
             ],
+          ),
+          const HomeSubmoduleItem(
+            section: "Punto de Venta y Facturación",
+            title: "Arqueo de Usuarios",
+            subtitle: "Efectivo neto diario por vendedor o cajero",
+            icon: Icons.groups_2_outlined,
+            accentColor: Color(0xFF0284C7),
+            routeName: RouteNames.usersArqueo,
+            gates: [
+              RolePermissionGateFilter(
+                permissions: [CommercialSubModules.createInvoice],
+              ),
+            ],
+          ),
+          HomeSubmoduleItem(
+            section: "Punto de Venta y Facturación",
+            title: "Movimientos de Caja",
+            subtitle: "Entradas y salidas de efectivo por usuario",
+            icon: Icons.swap_vert_rounded,
+            accentColor: const Color(0xFF0891B2),
+            gates: const [CashMovementsGateFilter()],
+            customAction: (ctx) => showUserCashMovements(ctx),
           ),
           const HomeSubmoduleItem(
             section: "Punto de Venta y Facturación",

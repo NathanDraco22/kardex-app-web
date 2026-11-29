@@ -2,11 +2,54 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/adapters.dart';
 import 'package:kardex_app_front/constants/route_names.dart';
+import 'package:kardex_app_front/src/modules/commercial/shifts/cubit/shift_cash_movement_cubit/read_shift_cash_movements_cubit.dart';
+import 'package:kardex_app_front/src/modules/commercial/shifts/cubit/shift_cash_movement_cubit/read_shift_cash_movements_state.dart';
+import 'package:kardex_app_front/src/modules/commercial/shifts/dialogs/cash_movements_list_dialog.dart';
 import 'package:kardex_app_front/src/modules/home/data/home_modules_registry.dart';
 import 'package:kardex_app_front/src/tools/printers/cash_movement_printer.dart';
 import 'package:kardex_app_front/src/tools/printers/paper_settings.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:material_ui/material_ui.dart';
+
+class _FakeShiftCashMovementsDataSource implements ShiftCashMovementsDataSource {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeShiftCashMovementsRepository extends ShiftCashMovementsRepository {
+  _FakeShiftCashMovementsRepository(this.movements) : super(_FakeShiftCashMovementsDataSource());
+
+  final List<ShiftCashMovementInDb> movements;
+
+  @override
+  Future<List<ShiftCashMovementInDb>> getAllShiftCashMovements([
+    ShiftCashMovementQueryParams? params,
+  ]) async => movements;
+}
+
+ShiftCashMovementInDb _movement({
+  required String id,
+  String? shiftId,
+  String branchId = 'branch-1',
+  String createdById = 'u-1',
+  int createdAt = 1700000000000,
+}) {
+  return ShiftCashMovementInDb(
+    id: id,
+    branchId: branchId,
+    shiftId: shiftId,
+    docNumber: id,
+    type: CashMovementType.inMovement,
+    amount: 1000,
+    reason: 'Fondo adicional',
+    createdBy: UserInfo(id: createdById, name: createdById),
+    createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt),
+  );
+}
+
+List<String> _movementIds(ReadShiftCashMovementsCubit cubit) {
+  return (cubit.state as ReadShiftCashMovementsLoaded).movements.map((movement) => movement.id).toList();
+}
 
 void main() {
   late Directory tempDir;
@@ -60,6 +103,176 @@ void main() {
       expect(withMovements.shiftCashMovements.first.type, CashMovementType.outMovement);
       expect(withMovements.shiftCashMovements.first.amount, 2500);
       expect(withMovements.shiftCashMovements.first.reason, 'Garrafón de agua');
+      expect(withMovements.shiftCashMovements.first.shiftId, 'shift-1');
+    });
+
+    test('deserializa movimientos sin turno con shiftId nulo', () {
+      final result = TotalsResult.fromJson({
+        'branchId': 'branch-1',
+        'receipts': [],
+        'detailReceipts': [],
+        'invoices': [],
+        'detailInvoices': [],
+        'shiftCashMovements': [
+          {
+            'id': 'mov-2',
+            'branchId': 'branch-1',
+            'docNumber': 'MOV-002',
+            'type': 'in',
+            'amount': 1200,
+            'reason': 'Fondo adicional',
+            'createdBy': {'id': 'u-1', 'name': 'Cajero 1'},
+            'createdAt': 1700000000000,
+          },
+        ],
+      });
+
+      final movement = result.shiftCashMovements.single;
+      expect(movement.shiftId, isNull);
+    });
+  });
+
+  group('CreateShiftCashMovement', () {
+    test('omite shiftId cuando es nulo y lo incluye cuando existe', () {
+      const withoutShift = CreateShiftCashMovement(
+        branchId: 'branch-1',
+        type: CashMovementType.inMovement,
+        amount: 1000,
+        reason: 'Fondo adicional',
+        createdBy: UserInfo(id: 'u-1', name: 'Carlos'),
+      );
+      const withShift = CreateShiftCashMovement(
+        branchId: 'branch-1',
+        shiftId: 'shift-1',
+        type: CashMovementType.outMovement,
+        amount: 500,
+        reason: 'Papelería',
+        createdBy: UserInfo(id: 'u-1', name: 'Carlos'),
+      );
+
+      expect(withoutShift.toJson().containsKey('shiftId'), isFalse);
+      expect(withShift.toJson()['shiftId'], 'shift-1');
+    });
+
+    test('normaliza shiftId vacío a null en serialización y deserialización', () {
+      const emptyShift = CreateShiftCashMovement(
+        branchId: 'branch-1',
+        shiftId: '',
+        type: CashMovementType.inMovement,
+        amount: 1000,
+        reason: 'Fondo adicional',
+        createdBy: UserInfo(id: 'u-1', name: 'Carlos'),
+      );
+      expect(emptyShift.toJson().containsKey('shiftId'), isFalse);
+
+      final parsed = BaseShiftCashMovement.fromJson({
+        'branchId': 'branch-1',
+        'shiftId': '',
+        'type': 'in',
+        'amount': 1000,
+        'reason': 'Fondo adicional',
+        'createdBy': {'id': 'u-1', 'name': 'Carlos'},
+      });
+      expect(parsed.shiftId, isNull);
+    });
+  });
+
+  group('CashMovementPolicy anulación', () {
+    const policy = CashMovementPolicy();
+
+    test('movimiento con turno abierto se permite aunque sea de otro usuario', () {
+      final decision = policy.deletionDecision(
+        authUserId: 'u-2',
+        authUserRole: 'Cajero',
+        createdById: 'u-1',
+        shiftId: 'shift-1',
+        isShiftOpen: true,
+      );
+
+      expect(decision.allowed, isTrue);
+    });
+
+    test('movimiento con turno cerrado se rechaza', () {
+      final decision = policy.deletionDecision(
+        authUserId: 'u-1',
+        authUserRole: 'Cajero',
+        createdById: 'u-1',
+        shiftId: 'shift-1',
+        isShiftOpen: false,
+      );
+
+      expect(decision.allowed, isFalse);
+      expect(decision.error, CashMovementDeletionError.shiftNotOpen);
+    });
+
+    test('sin turno solo permite creador, root o Admin', () {
+      bool allowed({
+        required String? authUserId,
+        required String? authUserRole,
+        String createdById = 'u-1',
+      }) {
+        return policy
+            .deletionDecision(
+              authUserId: authUserId,
+              authUserRole: authUserRole,
+              createdById: createdById,
+              shiftId: null,
+              isShiftOpen: false,
+            )
+            .allowed;
+      }
+
+      expect(allowed(authUserId: 'u-1', authUserRole: 'Cajero'), isTrue);
+      expect(allowed(authUserId: 'root', authUserRole: 'Cajero'), isTrue);
+      expect(allowed(authUserId: 'u-2', authUserRole: 'Admin'), isTrue);
+      expect(allowed(authUserId: 'u-2', authUserRole: 'Cajero'), isFalse);
+    });
+  });
+
+  group('ReadShiftCashMovementsCubit por usuario', () {
+    test('sin shiftId acepta movimientos con y sin turno del usuario', () async {
+      final repository = _FakeShiftCashMovementsRepository([
+        _movement(id: 'm-1', shiftId: 'shift-1'),
+        _movement(id: 'm-2'),
+        _movement(id: 'm-3', shiftId: 'shift-2', createdById: 'u-2'),
+      ]);
+      final cubit = ReadShiftCashMovementsCubit(
+        repository: repository,
+        branchId: 'branch-1',
+        createdBy: 'u-1',
+      );
+      addTearDown(cubit.close);
+
+      await cubit.loadMovements();
+      expect(_movementIds(cubit), ['m-1', 'm-2']);
+
+      repository.notifyItemCreated(_movement(id: 'm-4', shiftId: 'shift-3'));
+      await pumpEventQueue();
+      expect(_movementIds(cubit), ['m-4', 'm-1', 'm-2']);
+
+      repository.notifyItemCreated(_movement(id: 'm-5', createdById: 'u-2'));
+      await pumpEventQueue();
+      expect(_movementIds(cubit), ['m-4', 'm-1', 'm-2']);
+
+      repository.notifyItemCreated(_movement(id: 'm-6'));
+      await pumpEventQueue();
+      expect(_movementIds(cubit), ['m-6', 'm-4', 'm-1', 'm-2']);
+    });
+
+    test('con shiftId filtra solo los movimientos de ese turno', () async {
+      final repository = _FakeShiftCashMovementsRepository([
+        _movement(id: 'm-1', shiftId: 'shift-1'),
+        _movement(id: 'm-2', shiftId: 'shift-2'),
+        _movement(id: 'm-3'),
+      ]);
+      final cubit = ReadShiftCashMovementsCubit(
+        repository: repository,
+        shiftId: 'shift-1',
+      );
+      addTearDown(cubit.close);
+
+      await cubit.loadMovements();
+      expect(_movementIds(cubit), ['m-1']);
     });
   });
 
@@ -101,6 +314,37 @@ void main() {
 
       expect(bytes80, isNotEmpty);
       expect(bytes58, isNotEmpty);
+    });
+
+    test('genera PDF sin fila de turno cuando el movimiento no tiene turno', () async {
+      final branch = BranchInDb(
+        id: 'b-1',
+        name: 'Sucursal Central',
+        idCard: 'J0310000000001',
+        address: 'Av. Principal',
+        email: 'sucursal@example.com',
+        phone: '8888-8888',
+        createdAt: DateTime(2026, 1, 1),
+      );
+      final movement = ShiftCashMovementInDb(
+        id: 'm-2',
+        branchId: 'b-1',
+        docNumber: 'MOV-011',
+        type: CashMovementType.outMovement,
+        amount: 2500,
+        reason: 'Garrafón de agua',
+        createdBy: const UserInfo(id: 'u-1', name: 'Carlos'),
+        createdAt: DateTime(2026, 11, 24, 11),
+      );
+
+      final bytes = await generateCashMovementTicketPdf(
+        movement,
+        branch,
+        paperSize: PaperSize.mm80,
+      );
+
+      expect(movement.shiftId, isNull);
+      expect(bytes, isNotEmpty);
     });
   });
 
@@ -147,6 +391,143 @@ void main() {
         'Punto de Venta y Facturación',
       );
       expect(shiftsIndex, lessThan(6));
+    });
+  });
+
+  group('Rango de Movimientos de Caja por usuario', () {
+    test('todayCashMovementRange cubre el día completo', () {
+      final range = todayCashMovementRange(
+        now: DateTime(2026, 11, 28, 15, 45),
+      );
+
+      expect(
+        range.startDate,
+        DateTime(2026, 11, 28).millisecondsSinceEpoch,
+      );
+      expect(
+        range.endDate,
+        DateTime(2026, 11, 28, 23, 59, 59, 999).millisecondsSinceEpoch,
+      );
+    });
+
+    test('sin turno usa hoy y completa la fecha que falte', () {
+      final now = DateTime(2026, 11, 28, 10);
+      final onlyStart = DateTime(2026, 11, 27).millisecondsSinceEpoch;
+
+      final partial = resolveCashMovementDateRange(
+        hasShift: false,
+        startDate: onlyStart,
+        now: now,
+      );
+
+      expect(partial.startDate, onlyStart);
+      expect(
+        partial.endDate,
+        DateTime(2026, 11, 28, 23, 59, 59, 999).millisecondsSinceEpoch,
+      );
+
+      final defaultRange = resolveCashMovementDateRange(
+        hasShift: false,
+        now: now,
+      );
+
+      expect(
+        defaultRange.startDate,
+        DateTime(2026, 11, 28).millisecondsSinceEpoch,
+      );
+      expect(
+        defaultRange.endDate,
+        DateTime(2026, 11, 28, 23, 59, 59, 999).millisecondsSinceEpoch,
+      );
+    });
+
+    test('el modo turno no añade rango de fechas', () {
+      final resolved = resolveCashMovementDateRange(
+        hasShift: true,
+        startDate: DateTime(2026, 11, 27).millisecondsSinceEpoch,
+        endDate: DateTime(2026, 11, 29).millisecondsSinceEpoch,
+      );
+
+      expect(resolved.startDate, isNull);
+      expect(resolved.endDate, isNull);
+    });
+
+    testWidgets('el chip muestra Hoy cuando el rango es el día actual', (
+      tester,
+    ) async {
+      final now = DateTime(2026, 11, 28, 10);
+      final range = todayCashMovementRange(now: now);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CashMovementRangeChip(
+              startDate: range.startDate,
+              endDate: range.endDate,
+              now: now,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Hoy'), findsOneWidget);
+    });
+
+    testWidgets('el chip muestra fecha o rango cuando no es hoy', (
+      tester,
+    ) async {
+      final now = DateTime(2026, 11, 28, 10);
+      final customStart = DateTime(2026, 11, 27).millisecondsSinceEpoch;
+      final customEnd = DateTime(
+        2026,
+        11,
+        27,
+        23,
+        59,
+        59,
+        999,
+      ).millisecondsSinceEpoch;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CashMovementRangeChip(
+              startDate: customStart,
+              endDate: customEnd,
+              now: now,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('27/11/26'), findsOneWidget);
+      expect(find.text('Hoy'), findsNothing);
+
+      final multiStart = DateTime(2026, 11, 27).millisecondsSinceEpoch;
+      final multiEnd = DateTime(
+        2026,
+        11,
+        29,
+        23,
+        59,
+        59,
+        999,
+      ).millisecondsSinceEpoch;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CashMovementRangeChip(
+              startDate: multiStart,
+              endDate: multiEnd,
+              now: now,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('27/11/26 - 29/11/26'), findsOneWidget);
+      expect(find.text('Hoy'), findsNothing);
     });
   });
 }

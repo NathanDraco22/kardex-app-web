@@ -1,5 +1,10 @@
 import 'package:kardex_business/src/domain/models/common/user_info.dart';
 
+String? _normalizeShiftId(String? shiftId) {
+  if (shiftId == null || shiftId.trim().isEmpty) return null;
+  return shiftId;
+}
+
 enum CashMovementType {
   inMovement,
   outMovement;
@@ -35,7 +40,7 @@ enum CashMovementType {
 
 class BaseShiftCashMovement {
   final String branchId;
-  final String shiftId;
+  final String? shiftId;
   final String docNumber;
   final CashMovementType type;
   final int amount;
@@ -49,7 +54,7 @@ class BaseShiftCashMovement {
 
   const BaseShiftCashMovement({
     required this.branchId,
-    required this.shiftId,
+    this.shiftId,
     this.docNumber = '',
     required this.type,
     required this.amount,
@@ -65,7 +70,7 @@ class BaseShiftCashMovement {
   factory BaseShiftCashMovement.fromJson(Map<String, dynamic> json) =>
       BaseShiftCashMovement(
         branchId: json['branchId'] as String? ?? '',
-        shiftId: json['shiftId'] as String? ?? '',
+        shiftId: _normalizeShiftId(json['shiftId'] as String?),
         docNumber: json['docNumber'] as String? ?? '',
         type: CashMovementType.fromApi(json['type'] as String?),
         amount: (json['amount'] as num).toInt(),
@@ -80,7 +85,7 @@ class BaseShiftCashMovement {
 
   Map<String, dynamic> toJson() => {
         'branchId': branchId,
-        'shiftId': shiftId,
+        if (_normalizeShiftId(shiftId) != null) 'shiftId': shiftId,
         'docNumber': docNumber,
         'type': type.apiValue,
         'amount': amount,
@@ -96,7 +101,7 @@ class BaseShiftCashMovement {
 
 class CreateShiftCashMovement {
   final String branchId;
-  final String shiftId;
+  final String? shiftId;
   final CashMovementType type;
   final int amount;
   final String reason;
@@ -106,7 +111,7 @@ class CreateShiftCashMovement {
 
   const CreateShiftCashMovement({
     required this.branchId,
-    required this.shiftId,
+    this.shiftId,
     required this.type,
     required this.amount,
     required this.reason,
@@ -117,7 +122,7 @@ class CreateShiftCashMovement {
 
   Map<String, dynamic> toJson() => {
         'branchId': branchId,
-        'shiftId': shiftId,
+        if (_normalizeShiftId(shiftId) != null) 'shiftId': shiftId,
         'type': type.apiValue,
         'amount': amount,
         'reason': reason,
@@ -147,7 +152,7 @@ class ShiftCashMovementInDb extends BaseShiftCashMovement {
     required this.createdAt,
     this.updatedAt,
     required super.branchId,
-    required super.shiftId,
+    super.shiftId,
     super.docNumber,
     required super.type,
     required super.amount,

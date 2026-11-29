@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -14,11 +16,138 @@ import 'package:kardex_app_front/widgets/design_system/app_theme_tokens.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:toastification/toastification.dart';
 
-/// Muestra el visualizador y gestor de movimientos libres de efectivo de [shift].
+/// Rango de un solo día usado por el modo por usuario de Movimientos de Caja.
+class CashMovementDateRange {
+  const CashMovementDateRange({this.startDate, this.endDate});
+
+  final int? startDate;
+  final int? endDate;
+}
+
+/// Rango completo del día actual: 00:00:00.000 a 23:59:59.999.
+CashMovementDateRange todayCashMovementRange({DateTime? now}) {
+  final current = now ?? DateTime.now();
+  final start = DateTime(current.year, current.month, current.day);
+  final end = start.add(const Duration(days: 1)).subtract(const Duration(milliseconds: 1));
+
+  return CashMovementDateRange(
+    startDate: start.millisecondsSinceEpoch,
+    endDate: end.millisecondsSinceEpoch,
+  );
+}
+
+/// Resuelve el rango del diálogo.
+///
+/// En modo turno no se aplican fechas: la consulta sigue filtrando por turno.
+/// Sin turno se usa hoy como respaldo y se completa cualquier fecha faltante.
+CashMovementDateRange resolveCashMovementDateRange({
+  required bool hasShift,
+  int? startDate,
+  int? endDate,
+  DateTime? now,
+}) {
+  if (hasShift) return const CashMovementDateRange();
+
+  final today = todayCashMovementRange(now: now);
+  return CashMovementDateRange(
+    startDate: startDate ?? today.startDate,
+    endDate: endDate ?? today.endDate,
+  );
+}
+
+/// Etiqueta del rango mostrada en el encabezado sin turno.
+///
+/// Devuelve `null` cuando faltan fechas (por ejemplo, en modo turno), `Hoy`
+/// cuando coincide con el rango actual y una fecha o rango `dd/MM/yy` en el
+/// resto de los casos.
+String? cashMovementRangeChipLabel({
+  int? startDate,
+  int? endDate,
+  DateTime? now,
+}) {
+  if (startDate == null || endDate == null) return null;
+
+  final today = todayCashMovementRange(now: now);
+  if (startDate == today.startDate && endDate == today.endDate) {
+    return 'Hoy';
+  }
+
+  final start = DateTime.fromMillisecondsSinceEpoch(startDate);
+  final end = DateTime.fromMillisecondsSinceEpoch(endDate);
+  final format = DateFormat('dd/MM/yy');
+  final sameDay = start.year == end.year && start.month == end.month && start.day == end.day;
+
+  return sameDay ? format.format(start) : '${format.format(start)} - ${format.format(end)}';
+}
+
+/// Chip del rango de Movimientos de Caja en modo sin turno.
+class CashMovementRangeChip extends StatelessWidget {
+  const CashMovementRangeChip({
+    super.key,
+    this.startDate,
+    this.endDate,
+    this.now,
+  });
+
+  final int? startDate;
+  final int? endDate;
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = cashMovementRangeChipLabel(
+      startDate: startDate,
+      endDate: endDate,
+      now: now,
+    );
+
+    if (label == null) return const SizedBox.shrink();
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppThemeTokens.info.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppThemeTokens.info.withValues(alpha: 0.4)),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: AppThemeTokens.info,
+        ),
+      ),
+    );
+  }
+}
+
+/// Muestra el visualizador y gestor de movimientos de caja.
+///
+/// Con [shift] opera en modo turno; sin turno requiere [branchId] y consulta
+/// los movimientos de la sucursal, el usuario y el rango de fechas. La lista
+/// incluye movimientos con y sin turno; la anulación se decide por cada
+/// `shiftId`.
 Future<bool?> showCashMovementsListDialog(
   BuildContext context, {
-  required ShiftInDb shift,
+  ShiftInDb? shift,
+  String? branchId,
+  String? createdBy,
+  int? startDate,
+  int? endDate,
 }) {
+  if (shift == null && branchId == null) {
+    throw ArgumentError(
+      'showCashMovementsListDialog requires shift or branchId',
+    );
+  }
+  final targetBranchId = shift?.branchId ?? branchId!;
+  final range = resolveCashMovementDateRange(
+    hasShift: shift != null,
+    startDate: startDate,
+    endDate: endDate,
+  );
+
   return showDialog<bool>(
     context: context,
     barrierDismissible: true,
@@ -27,7 +156,11 @@ Future<bool?> showCashMovementsListDialog(
         BlocProvider(
           create: (_) => ReadShiftCashMovementsCubit(
             repository: ctx.read<ShiftCashMovementsRepository>(),
-            shiftId: shift.id,
+            shiftId: shift?.id,
+            branchId: shift == null ? targetBranchId : null,
+            createdBy: createdBy,
+            startDate: range.startDate,
+            endDate: range.endDate,
           )..loadMovements(),
         ),
         BlocProvider(
@@ -36,17 +169,51 @@ Future<bool?> showCashMovementsListDialog(
           ),
         ),
       ],
-      child: CashMovementsListDialog(shift: shift),
+      child: CashMovementsListDialog(
+        shift: shift,
+        branchId: targetBranchId,
+        createdBy: createdBy,
+        startDate: range.startDate,
+        endDate: range.endDate,
+      ),
     ),
   );
 }
 
+/// Abre los Movimientos de Caja de la sucursal actual.
+///
+/// `Admin` y `root` ven los movimientos de todos los usuarios de la sucursal;
+/// el resto se limita a sus propios movimientos. La lista incluye movimientos
+/// con y sin turno.
+Future<bool?> showUserCashMovements(BuildContext context) {
+  final authCubit = getIt<AuthCubit>();
+  final user = authCubit.user;
+  final canSeeAll = user != null && (user.id == 'root' || user.userRole.name == 'Admin');
+  final range = todayCashMovementRange();
+
+  return showCashMovementsListDialog(
+    context,
+    branchId: authCubit.currentBranchId,
+    createdBy: canSeeAll ? null : user?.id,
+    startDate: range.startDate,
+    endDate: range.endDate,
+  );
+}
+
 class CashMovementsListDialog extends StatefulWidget {
-  final ShiftInDb shift;
+  final ShiftInDb? shift;
+  final String branchId;
+  final String? createdBy;
+  final int? startDate;
+  final int? endDate;
 
   const CashMovementsListDialog({
     super.key,
-    required this.shift,
+    this.shift,
+    required this.branchId,
+    this.createdBy,
+    this.startDate,
+    this.endDate,
   });
 
   @override
@@ -55,6 +222,8 @@ class CashMovementsListDialog extends StatefulWidget {
 
 class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
   final _dateFormat = DateFormat('dd/MM/yyyy hh:mm a');
+  final Map<String, ShiftInDb> _shifts = {};
+  final Set<String> _requestedShiftIds = {};
   bool _hasModified = false;
   bool _isProcessing = false;
 
@@ -64,26 +233,92 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
   }
 
   Future<void> _syncActiveShiftIfNeeded() async {
-    if (!getIt.isRegistered<ShiftCubit>()) return;
+    final shift = widget.shift;
+    if (shift == null || !getIt.isRegistered<ShiftCubit>()) return;
     final shiftCubit = getIt<ShiftCubit>();
-    if (shiftCubit.currentShift?.id == widget.shift.id) {
+    if (shiftCubit.currentShift?.id == shift.id) {
       await shiftCubit.loadActiveShift();
     }
   }
 
-  ShiftInDb get _currentShiftContext {
+  ShiftInDb? get _currentShiftContext {
+    final shift = widget.shift;
+    if (shift == null) return null;
     if (getIt.isRegistered<ShiftCubit>()) {
       final active = getIt<ShiftCubit>().currentShift;
-      if (active != null && active.id == widget.shift.id) {
+      if (active != null && active.id == shift.id) {
         return active;
       }
     }
-    return widget.shift;
+    return shift;
+  }
+
+  ShiftInDb? _shiftForMovement(ShiftCashMovementInDb movement) {
+    final shiftId = movement.shiftId;
+    if (!CashMovementPolicy.hasShift(shiftId)) return null;
+    if (widget.shift?.id == shiftId) return widget.shift;
+    return _shifts[shiftId];
+  }
+
+  Future<ShiftInDb?> _ensureShift(String? shiftId) async {
+    if (!CashMovementPolicy.hasShift(shiftId)) return null;
+    final id = shiftId!;
+    if (widget.shift?.id == id) return widget.shift;
+
+    final cached = _shifts[id];
+    if (cached != null) return cached;
+    if (!_requestedShiftIds.add(id)) return null;
+
+    try {
+      final shift = await context.read<ShiftsRepository>().getShiftById(id);
+      if (!mounted) return null;
+      if (shift != null) {
+        setState(() => _shifts[id] = shift);
+      }
+      return shift;
+    } catch (_) {
+      _requestedShiftIds.remove(id);
+      return null;
+    }
+  }
+
+  Future<void> _resolveShiftsFor(
+    List<ShiftCashMovementInDb> movements,
+  ) async {
+    final ids = movements
+        .map((movement) => movement.shiftId)
+        .whereType<String>()
+        .where(CashMovementPolicy.hasShift)
+        .where((id) => widget.shift?.id != id)
+        .toSet();
+    await Future.wait(ids.map(_ensureShift));
+  }
+
+  bool _canDeleteMovement(ShiftCashMovementInDb movement) {
+    if (_isProcessing) return false;
+
+    final hasShift = CashMovementPolicy.hasShift(movement.shiftId);
+    final shiftForMovement = _shiftForMovement(movement);
+    if (hasShift && shiftForMovement == null) return false;
+
+    final shiftInCurrentBranch = widget.shift == null || widget.shift!.branchId == getIt<AuthCubit>().currentBranchId;
+    final isMovementShiftOpen = shiftForMovement?.status == ShiftStatus.open;
+
+    final user = getIt<AuthCubit>().user;
+    final decision = const CashMovementPolicy().deletionDecision(
+      authUserId: user?.id,
+      authUserRole: user?.userRole.name,
+      createdById: movement.createdBy.id,
+      shiftId: movement.shiftId,
+      isShiftOpen: hasShift && isMovementShiftOpen && shiftInCurrentBranch,
+    );
+    return decision.allowed;
   }
 
   Future<void> _confirmDeleteMovement(ShiftCashMovementInDb movement) async {
     final isIn = movement.type == CashMovementType.inMovement;
     final color = isIn ? AppThemeTokens.success : AppThemeTokens.danger;
+    final hasShift = CashMovementPolicy.hasShift(movement.shiftId);
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -162,9 +397,13 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        movement.expenseId != null
-                            ? 'Esta acción revertirá el impacto en caja del turno y también eliminará el gasto operativo vinculado.'
-                            : 'Esta acción revertirá automáticamente el impacto en el efectivo esperado del turno.',
+                        hasShift
+                            ? (movement.expenseId != null
+                                  ? 'Esta acción revertirá el impacto en caja del turno y también eliminará el gasto operativo vinculado.'
+                                  : 'Esta acción revertirá automáticamente el impacto en el efectivo esperado del turno.')
+                            : (movement.expenseId != null
+                                  ? 'Esta acción anulará el movimiento y eliminará el gasto operativo vinculado.'
+                                  : 'Esta acción anulará el movimiento de caja.'),
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppThemeTokens.danger,
@@ -220,7 +459,9 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
     toastification.show(
       context: context,
       title: const Text('Movimiento anulado'),
-      description: const Text('El saldo del turno fue actualizado.'),
+      description: Text(
+        hasShift ? 'El saldo del turno fue actualizado.' : 'El movimiento de caja fue anulado.',
+      ),
       type: ToastificationType.info,
       autoCloseDuration: const Duration(seconds: 3),
     );
@@ -232,6 +473,7 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
     final created = await showCreateCashMovementDialog(
       context,
       shift: _currentShiftContext,
+      branchId: widget.branchId,
     );
     if (created != null && mounted) {
       _hasModified = true;
@@ -243,10 +485,12 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
   Future<void> _printMovement(ShiftCashMovementInDb movement) async {
     final branch = getIt<AuthCubit>().currentBranch;
     if (branch == null) return;
+    final shift = await _ensureShift(movement.shiftId);
+    if (!mounted) return;
     await printCashMovementTicket(
       movement,
       branch,
-      shiftDocNumber: _currentShiftContext.docNumber,
+      shiftDocNumber: shift?.docNumber ?? _currentShiftContext?.docNumber,
     );
   }
 
@@ -254,7 +498,9 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final authCubit = getIt<AuthCubit>();
-    final isOpen = widget.shift.status == ShiftStatus.open;
+    final shift = widget.shift;
+    final isStandalone = shift == null;
+    final isOpen = shift?.status == ShiftStatus.open;
 
     return PopScope(
       canPop: !_isProcessing,
@@ -266,13 +512,11 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
           child: BlocBuilder<AuthCubit, AuthState>(
             bloc: authCubit,
             builder: (context, _) {
-              final isShiftInCurrentBranch =
-                  widget.shift.branchId == authCubit.currentBranchId;
-              final currentBranchName =
-                  authCubit.currentBranch?.name ?? authCubit.currentBranchId;
-              final shiftBranchName = widget.shift.branchName.isNotEmpty
-                  ? widget.shift.branchName
-                  : widget.shift.branchId;
+              final isShiftInCurrentBranch = isStandalone || shift.branchId == authCubit.currentBranchId;
+              final currentBranchName = authCubit.currentBranch?.name ?? authCubit.currentBranchId;
+              final shiftBranchName = shift == null
+                  ? currentBranchName
+                  : (shift.branchName.isNotEmpty ? shift.branchName : shift.branchId);
 
               return Column(
                 children: [
@@ -309,47 +553,58 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
                             children: [
                               Row(
                                 children: [
-                                  Text(
-                                    'Movimientos del Turno #${widget.shift.docNumber}',
-                                    style: theme.textTheme.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: (isOpen
-                                              ? AppThemeTokens.success
-                                              : AppThemeTokens.neutral)
-                                          .withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: (isOpen
-                                                ? AppThemeTokens.success
-                                                : AppThemeTokens.neutral)
-                                            .withValues(alpha: 0.4),
-                                      ),
-                                    ),
+                                  Flexible(
                                     child: Text(
-                                      isOpen ? 'ABIERTO' : 'CERRADO',
-                                      style: TextStyle(
-                                        fontSize: 11,
+                                      isStandalone
+                                          ? 'Movimientos de Caja'
+                                          : 'Movimientos del Turno #${shift.docNumber}',
+                                      style: theme.textTheme.titleMedium?.copyWith(
                                         fontWeight: FontWeight.w700,
-                                        color: isOpen
-                                            ? AppThemeTokens.success
-                                            : AppThemeTokens.neutral,
                                       ),
                                     ),
                                   ),
+                                  if (!isStandalone) ...[
+                                    const SizedBox(width: 10),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: (isOpen ? AppThemeTokens.success : AppThemeTokens.neutral).withValues(
+                                          alpha: 0.12,
+                                        ),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: (isOpen ? AppThemeTokens.success : AppThemeTokens.neutral).withValues(
+                                            alpha: 0.4,
+                                          ),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        isOpen ? 'ABIERTO' : 'CERRADO',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: isOpen ? AppThemeTokens.success : AppThemeTokens.neutral,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                  if (isStandalone) ...[
+                                    const SizedBox(width: 10),
+                                    CashMovementRangeChip(
+                                      startDate: widget.startDate,
+                                      endDate: widget.endDate,
+                                    ),
+                                  ],
                                 ],
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Historial de entradas y salidas libres registradas bajo este turno',
+                                isStandalone
+                                    ? 'Entradas y salidas de caja de "$currentBranchName" (con y sin turno)'
+                                    : 'Historial de entradas y salidas libres registradas bajo este turno',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: AppThemeTokens.neutral,
                                 ),
@@ -365,15 +620,13 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
                         IconButton(
                           icon: const Icon(Icons.close_rounded),
                           tooltip: 'Cerrar',
-                          onPressed: _isProcessing
-                              ? null
-                              : () => Navigator.of(context).pop(_hasModified),
+                          onPressed: _isProcessing ? null : () => Navigator.of(context).pop(_hasModified),
                         ),
                       ],
                     ),
                   ),
 
-                  if (!isShiftInCurrentBranch)
+                  if (!isStandalone && !isShiftInCurrentBranch)
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
@@ -405,7 +658,7 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
                               visualDensity: VisualDensity.compact,
                             ),
                             onPressed: () {
-                              authCubit.changeBranch(widget.shift.branchId);
+                              authCubit.changeBranch(widget.branchId);
                               Navigator.of(context).pop(_hasModified);
                             },
                             child: const Text('Cambiar'),
@@ -416,187 +669,170 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
 
                   // Body Content
                   Expanded(
-                    child: BlocBuilder<ReadShiftCashMovementsCubit,
-                        ReadShiftCashMovementsState>(
-                      builder: (context, state) {
-                        var movements = <ShiftCashMovementInDb>[];
-                        var isLoading = false;
-                        String? errorMessage;
-
-                        if (state is ReadShiftCashMovementsLoading ||
-                            state is ReadShiftCashMovementsInitial) {
-                          isLoading = true;
-                        } else if (state is ReadShiftCashMovementsError) {
-                          errorMessage = state.message;
-                        } else if (state is ReadShiftCashMovementsLoaded) {
-                          movements = state.movements
-                              .where((m) => !m.isDeleted)
-                              .toList();
+                    child: BlocListener<ReadShiftCashMovementsCubit, ReadShiftCashMovementsState>(
+                      listenWhen: (previous, current) => current is ReadShiftCashMovementsLoaded,
+                      listener: (context, state) {
+                        if (state is ReadShiftCashMovementsLoaded) {
+                          unawaited(_resolveShiftsFor(state.movements));
                         }
-
-                        final totalInCents = movements
-                            .where((m) => m.type == CashMovementType.inMovement)
-                            .fold<int>(0, (sum, m) => sum + m.amount);
-                        final totalOutCents = movements
-                            .where((m) => m.type == CashMovementType.outMovement)
-                            .fold<int>(0, (sum, m) => sum + m.amount);
-                        final netCents = totalInCents - totalOutCents;
-                        final netPrefix =
-                            netCents > 0 ? '+' : (netCents < 0 ? '-' : '');
-
-                        return Column(
-                          children: [
-                            // Metric Bar
-                            Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: _MetricCard(
-                                      label: 'Total Entradas Libres',
-                                      amount:
-                                          '+${NumberFormatter.convertToMoneyLike(totalInCents)}',
-                                      icon: Icons.arrow_downward_rounded,
-                                      color: AppThemeTokens.success,
-                                      bgColor: AppThemeTokens.success
-                                          .withValues(alpha: 0.08),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: _MetricCard(
-                                      label: 'Total Salidas / Retiros',
-                                      amount:
-                                          '-${NumberFormatter.convertToMoneyLike(totalOutCents)}',
-                                      icon: Icons.arrow_upward_rounded,
-                                      color: AppThemeTokens.danger,
-                                      bgColor: AppThemeTokens.danger
-                                          .withValues(alpha: 0.08),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: _MetricCard(
-                                      label: 'Impacto Neto en Caja',
-                                      amount:
-                                          '$netPrefix${NumberFormatter.convertToMoneyLike(netCents.abs())}',
-                                      icon:
-                                          Icons.account_balance_wallet_outlined,
-                                      color: netCents >= 0
-                                          ? AppThemeTokens.indigo
-                                          : AppThemeTokens.danger,
-                                      bgColor: AppThemeTokens.surfaceLight,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Divider(height: 1),
-
-                            // Movements List / States
-                            Expanded(
-                              child: isLoading && movements.isEmpty
-                                  ? const Center(
-                                      child: CircularProgressIndicator(),
-                                    )
-                                  : errorMessage != null
-                                      ? Center(
-                                          child: Padding(
-                                            padding: const EdgeInsets.all(24),
-                                            child: Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                const Icon(
-                                                  Icons.error_outline_rounded,
-                                                  size: 40,
-                                                  color: AppThemeTokens.danger,
-                                                ),
-                                                const SizedBox(height: 8),
-                                                Text(
-                                                  'Error al cargar movimientos: $errorMessage',
-                                                  textAlign: TextAlign.center,
-                                                ),
-                                                const SizedBox(height: 12),
-                                                OutlinedButton.icon(
-                                                  onPressed: _loadMovements,
-                                                  icon: const Icon(
-                                                    Icons.refresh_rounded,
-                                                    size: 18,
-                                                  ),
-                                                  label: const Text('Reintentar'),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        )
-                                      : movements.isEmpty
-                                          ? Center(
-                                              child: Column(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(
-                                                    Icons.inbox_outlined,
-                                                    size: 48,
-                                                    color: AppThemeTokens.neutral
-                                                        .withValues(alpha: 0.5),
-                                                  ),
-                                                  const SizedBox(height: 12),
-                                                  Text(
-                                                    'No hay movimientos registrados',
-                                                    style: theme
-                                                        .textTheme.titleMedium
-                                                        ?.copyWith(
-                                                      fontWeight: FontWeight.w700,
-                                                      color: AppThemeTokens
-                                                          .neutral,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 4),
-                                                  Text(
-                                                    isOpen
-                                                        ? 'Registra una entrada o salida libre con el botón inferior.'
-                                                        : 'Este turno no tuvo movimientos libres.',
-                                                    style: theme
-                                                        .textTheme.bodySmall
-                                                        ?.copyWith(
-                                                      color: AppThemeTokens
-                                                          .neutral,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            )
-                                          : ListView.separated(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 16,
-                                                vertical: 12,
-                                              ),
-                                              itemCount: movements.length,
-                                              separatorBuilder: (_, _) =>
-                                                  const SizedBox(height: 8),
-                                              itemBuilder: (context, index) {
-                                                final movement = movements[index];
-                                                return _MovementTile(
-                                                  movement: movement,
-                                                  canDelete: isOpen &&
-                                                      isShiftInCurrentBranch &&
-                                                      !_isProcessing,
-                                                  formattedTime: _dateFormat
-                                                      .format(movement.createdAt),
-                                                  onPrint: () =>
-                                                      _printMovement(movement),
-                                                  onDelete: () =>
-                                                      _confirmDeleteMovement(
-                                                    movement,
-                                                  ),
-                                                );
-                                              },
-                                            ),
-                            ),
-                          ],
-                        );
                       },
+                      child: BlocBuilder<ReadShiftCashMovementsCubit, ReadShiftCashMovementsState>(
+                        builder: (context, state) {
+                          var movements = <ShiftCashMovementInDb>[];
+                          var isLoading = false;
+                          String? errorMessage;
+
+                          if (state is ReadShiftCashMovementsLoading || state is ReadShiftCashMovementsInitial) {
+                            isLoading = true;
+                          } else if (state is ReadShiftCashMovementsError) {
+                            errorMessage = state.message;
+                          } else if (state is ReadShiftCashMovementsLoaded) {
+                            movements = state.movements.where((m) => !m.isDeleted).toList();
+                          }
+
+                          final totalInCents = movements
+                              .where((m) => m.type == CashMovementType.inMovement)
+                              .fold<int>(0, (sum, m) => sum + m.amount);
+                          final totalOutCents = movements
+                              .where((m) => m.type == CashMovementType.outMovement)
+                              .fold<int>(0, (sum, m) => sum + m.amount);
+                          final netCents = totalInCents - totalOutCents;
+                          final netPrefix = netCents > 0 ? '+' : (netCents < 0 ? '-' : '');
+
+                          return Column(
+                            children: [
+                              // Metric Bar
+                              Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: _MetricCard(
+                                        label: 'Total Entradas',
+                                        amount: '+${NumberFormatter.convertToMoneyLike(totalInCents)}',
+                                        icon: Icons.arrow_downward_rounded,
+                                        color: AppThemeTokens.success,
+                                        bgColor: AppThemeTokens.success.withValues(alpha: 0.08),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: _MetricCard(
+                                        label: 'Total Salidas / Retiros',
+                                        amount: '-${NumberFormatter.convertToMoneyLike(totalOutCents)}',
+                                        icon: Icons.arrow_upward_rounded,
+                                        color: AppThemeTokens.danger,
+                                        bgColor: AppThemeTokens.danger.withValues(alpha: 0.08),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: _MetricCard(
+                                        label: 'Impacto Neto en Caja',
+                                        amount: '$netPrefix${NumberFormatter.convertToMoneyLike(netCents.abs())}',
+                                        icon: Icons.account_balance_wallet_outlined,
+                                        color: netCents >= 0 ? AppThemeTokens.indigo : AppThemeTokens.danger,
+                                        bgColor: AppThemeTokens.surfaceLight,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Divider(height: 1),
+
+                              // Movements List / States
+                              Expanded(
+                                child: isLoading && movements.isEmpty
+                                    ? const Center(
+                                        child: CircularProgressIndicator(),
+                                      )
+                                    : errorMessage != null
+                                    ? Center(
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(24),
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(
+                                                Icons.error_outline_rounded,
+                                                size: 40,
+                                                color: AppThemeTokens.danger,
+                                              ),
+                                              const SizedBox(height: 8),
+                                              Text(
+                                                'Error al cargar movimientos: $errorMessage',
+                                                textAlign: TextAlign.center,
+                                              ),
+                                              const SizedBox(height: 12),
+                                              OutlinedButton.icon(
+                                                onPressed: _loadMovements,
+                                                icon: const Icon(
+                                                  Icons.refresh_rounded,
+                                                  size: 18,
+                                                ),
+                                                label: const Text('Reintentar'),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      )
+                                    : movements.isEmpty
+                                    ? Center(
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.inbox_outlined,
+                                              size: 48,
+                                              color: AppThemeTokens.neutral.withValues(alpha: 0.5),
+                                            ),
+                                            const SizedBox(height: 12),
+                                            Text(
+                                              'No hay movimientos registrados',
+                                              style: theme.textTheme.titleMedium?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                                color: AppThemeTokens.neutral,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              isStandalone || isOpen
+                                                  ? 'Registra una entrada o salida libre con el botón inferior.'
+                                                  : 'Este turno no tuvo movimientos libres.',
+                                              style: theme.textTheme.bodySmall?.copyWith(
+                                                color: AppThemeTokens.neutral,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      )
+                                    : ListView.separated(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 12,
+                                        ),
+                                        itemCount: movements.length,
+                                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                                        itemBuilder: (context, index) {
+                                          final movement = movements[index];
+                                          return _MovementTile(
+                                            movement: movement,
+                                            canDelete: _canDeleteMovement(
+                                              movement,
+                                            ),
+                                            formattedTime: _dateFormat.format(movement.createdAt),
+                                            onPrint: () => _printMovement(movement),
+                                            onDelete: () => _confirmDeleteMovement(
+                                              movement,
+                                            ),
+                                          );
+                                        },
+                                      ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
                     ),
                   ),
 
@@ -611,7 +847,7 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
                     color: AppThemeTokens.cardBg,
                     child: Row(
                       children: [
-                        if (!isOpen)
+                        if (!isStandalone && !isOpen)
                           const Row(
                             children: [
                               Icon(
@@ -631,12 +867,10 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
                           ),
                         const Spacer(),
                         TextButton(
-                          onPressed: _isProcessing
-                              ? null
-                              : () => Navigator.of(context).pop(_hasModified),
+                          onPressed: _isProcessing ? null : () => Navigator.of(context).pop(_hasModified),
                           child: const Text('Cerrar'),
                         ),
-                        if (isOpen) ...[
+                        if (isStandalone || isOpen) ...[
                           const SizedBox(width: 12),
                           FilledButton.icon(
                             style: FilledButton.styleFrom(
@@ -646,7 +880,7 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
                             ),
                             icon: const Icon(Icons.add_rounded, size: 18),
                             label: const Text('Nuevo Movimiento'),
-                            onPressed: (_isProcessing || !isShiftInCurrentBranch)
+                            onPressed: (_isProcessing || (!isStandalone && !isShiftInCurrentBranch))
                                 ? null
                                 : _openCreateDialog,
                           ),
@@ -743,6 +977,7 @@ class _MovementTile extends StatelessWidget {
     final isIn = movement.type == CashMovementType.inMovement;
     final color = isIn ? AppThemeTokens.success : AppThemeTokens.danger;
     final bgColor = color.withValues(alpha: 0.1);
+    final hasShift = CashMovementPolicy.hasShift(movement.shiftId);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -788,6 +1023,26 @@ class _MovementTile extends StatelessWidget {
                         movement.type.display.toUpperCase(),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: color,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: hasShift
+                            ? AppThemeTokens.indigo.withValues(alpha: 0.1)
+                            : AppThemeTokens.neutral.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        hasShift ? 'CON TURNO' : 'SIN TURNO',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: hasShift ? AppThemeTokens.indigo : AppThemeTokens.neutral,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
                         ),
