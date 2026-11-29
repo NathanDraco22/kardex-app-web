@@ -25,11 +25,16 @@ class _ContentSection extends StatelessWidget {
               }
 
               final products = state.productTotals;
+              final hasSearch = context.read<ReadDailyProductSalesCubit>().searchQuery.trim().isNotEmpty;
 
               if (products.isEmpty) {
-                return const Expanded(
+                return Expanded(
                   child: Center(
-                    child: Text("No hay ventas de productos para los filtros seleccionados"),
+                    child: Text(
+                      hasSearch
+                          ? "No se encontraron productos que coincidan con la búsqueda"
+                          : "No hay ventas de productos para los filtros seleccionados",
+                    ),
                   ),
                 );
               }

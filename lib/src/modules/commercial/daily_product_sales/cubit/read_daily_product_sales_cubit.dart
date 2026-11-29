@@ -18,6 +18,9 @@ class ReadDailyProductSalesCubit extends Cubit<ReadDailyProductSalesState> {
   DateTime? endDate;
   String? userCreatorId;
   String? clientId;
+  String searchQuery = '';
+
+  List<ProductSalesTotal> _allProductTotals = [];
 
   final InvoicesRepository invoicesRepository;
 
@@ -65,17 +68,35 @@ class ReadDailyProductSalesCubit extends Cubit<ReadDailyProductSalesState> {
         ..createdBy = effectiveUserCreatorId
         ..limit = 10000;
 
-      final result = await invoicesRepository.getAllProductSales(params);
-
-      int totalAmount = 0;
-      for (final item in result) {
-        totalAmount += item.total;
-      }
-
-      emit(ReadDailyProductSalesSuccess(result, totalAmount));
+      _allProductTotals = await invoicesRepository.getAllProductSales(params);
+      _emitFiltered();
     } catch (e) {
       emit(ReadDailyProductSalesError(e.toString()));
     }
+  }
+
+  /// Filtra en memoria los productos cargados según [query].
+  void filterByProductName(String query) {
+    searchQuery = query;
+    if (state is ReadDailyProductSalesSuccess) {
+      _emitFiltered();
+    }
+  }
+
+  void _emitFiltered() {
+    final normalized = searchQuery.trim().toLowerCase();
+    final filtered = normalized.isEmpty
+        ? _allProductTotals
+        : _allProductTotals
+            .where((item) => item.productName.toLowerCase().contains(normalized))
+            .toList();
+
+    int totalAmount = 0;
+    for (final item in filtered) {
+      totalAmount += item.total;
+    }
+
+    emit(ReadDailyProductSalesSuccess(filtered, totalAmount));
   }
 
   void clearFilters(String branchId) {
@@ -84,6 +105,7 @@ class ReadDailyProductSalesCubit extends Cubit<ReadDailyProductSalesState> {
     endDate = todayMidnight;
     userCreatorId = defaultCreatorId;
     clientId = null;
+    searchQuery = '';
     loadDailyProductSales(
       branchId: branchId,
       startDate: startDate,

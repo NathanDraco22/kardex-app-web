@@ -33,14 +33,26 @@ Future<void> processTerminalSearch({
     return;
   }
 
+  // Si los ajustes aún no cargaron, no se auto-agrega por código: evita
+  // ignorar una bandera apagada por el usuario durante el arranque.
+  final settingsCubit = getIt.isRegistered<AppSettingsCubit>()
+      ? getIt<AppSettingsCubit>()
+      : null;
+  final autoAddByCode =
+      settingsCubit != null &&
+      settingsCubit.currentSettings != null &&
+      settingsCubit.policy.autoAddProductByCodeInTerminal;
+
   final results = await context.read<ReadTerminalProductCubit>().searchProducts(query);
   if (!context.mounted) return;
 
   ProductInDbInBranch? exactMatch;
-  for (final p in results) {
-    if (p.code.trim().toLowerCase() == query.toLowerCase()) {
-      exactMatch = p;
-      break;
+  if (autoAddByCode) {
+    for (final p in results) {
+      if (p.code.trim().toLowerCase() == query.toLowerCase()) {
+        exactMatch = p;
+        break;
+      }
     }
   }
 

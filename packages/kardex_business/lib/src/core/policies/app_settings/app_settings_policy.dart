@@ -49,6 +49,8 @@ final class AppSettingsPolicy {
   bool get alertMinStock => settings.alertMinStock;
   bool get useHoldSales => settings.useHoldSales;
   bool get useQuickProductSearch => settings.useQuickProductSearch;
+  bool get autoAddProductByCodeInTerminal =>
+      settings.autoAddProductByCodeInTerminal;
   bool get useShifts => settings.useShifts;
   bool get chargeConvertedOrdersToShift =>
       settings.chargeConvertedOrdersToShift;

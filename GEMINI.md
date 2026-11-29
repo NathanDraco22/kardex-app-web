@@ -1,3 +1,14 @@
+## Auto Agregar con Código en Terminal de Venta (2026-11-29)
+
+- **Objetivo:** hacer configurable el auto-agregado al carrito cuando el texto escrito o escaneado en la Terminal de Venta coincide exactamente con el código de un producto, conservando el comportamiento actual por defecto.
+- **Bandera global:** nuevo `autoAddProductByCodeInTerminal` (bool, `true` por defecto) en `AppSettingModel`, `UpdateAppSetting` y `AppSettingsPolicy` (`packages/kardex_business`). `fromJson` cae a `true` cuando el backend no envía la clave; `UpdateAppSetting.toJson` solo incluye la clave si no es nula.
+- **Terminal de Venta:** `processTerminalSearch` (`sale_terminal/shared_actions.dart`) solo ejecuta la búsqueda de coincidencia exacta de código si `AppSettingsCubit` está registrado, `currentSettings` ya cargó y la bandera está activa. Exigir settings cargados evita ignorar un `false` explícito durante la ventana de arranque (el splash y `AuthCubit` lanzan `loadSettings()` sin esperar). La rama `isSubmitted && results.length == 1` (Enter con un único resultado) queda fuera de la condición y no cambia. Aplica a web, tablet y móvil porque los tres usan la misma acción.
+- **Ajustes:** nuevo `SwitchListTile` “Auto Agregar con Código en Terminal de Venta” (icono `qr_code_scanner_rounded` teal) en la tarjeta “Módulos y Operaciones”, después de “Búsqueda rápida de productos”. Se sincroniza en `_syncWithSettings`, participa en `_hasUnsavedChanges` y se envía como PATCH parcial solo si cambió.
+- **Tests:** nuevo grupo en `test/app_settings_policy_test.dart` (default `true`, fallback de legacy, serialización, PATCH parcial y getter de la policy) y nuevo `testWidgets` en `test/app_settings_screen_test.dart` (switch encendido por defecto, se apaga, se guarda en `false` y no se reenvían campos sin cambios).
+- **Documentación:** actualizados `wiki/modules/settings.md` (§ Parámetros Configurados) y `wiki/modules/commercial.md` (§2.1 Terminal de Ventas).
+- **Verificación:** `flutter analyze` sin issues; `flutter test test/app_settings_policy_test.dart test/app_settings_screen_test.dart` aprobado.
+- **Regla `main`/`lite` — pendiente de sincronizar en `lite` (lote):** el modelo, la policy, la pantalla de Ajustes y `shared_actions.dart` son código compartido, por lo que entran por `main` y deben sincronizarse con `git merge main` en `lite` dentro del lote. No se hizo merge a `lite` en esta sesión. Al sincronizar, verificar solo el switch en Ajustes y que la terminal de `lite` respete la bandera (las tres variantes usan `processTerminalSearch`).
+
 ## Cotizaciones unificadas en una sola entrada (Noviembre 2026)
 
 - **Objetivo:** eliminar la duplicidad entre `Cotizaciones (Historial)` y `Buscador de Cotizaciones/Órdenes`, dejando una sola entrada visible llamada **Cotizaciones**.
