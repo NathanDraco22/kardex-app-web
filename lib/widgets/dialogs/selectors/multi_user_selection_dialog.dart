@@ -11,15 +11,15 @@ import 'package:kardex_business/kardex_business.dart';
 Future<List<UserInDb>?> showMultiUserSelectionDialog(
   BuildContext context, {
   required List<UserInDb> initialSelection,
-  String? branchId,
   UserInDb? lockedUser,
+  UserInDb? currentUser,
 }) {
   return showDialog<List<UserInDb>>(
     context: context,
     builder: (context) => MultiUserSelectionDialog(
       initialSelection: initialSelection,
-      branchId: branchId,
       lockedUser: lockedUser,
+      currentUser: currentUser,
     ),
   );
 }
@@ -28,13 +28,13 @@ class MultiUserSelectionDialog extends StatelessWidget {
   const MultiUserSelectionDialog({
     super.key,
     required this.initialSelection,
-    this.branchId,
     this.lockedUser,
+    this.currentUser,
   });
 
   final List<UserInDb> initialSelection;
-  final String? branchId;
   final UserInDb? lockedUser;
+  final UserInDb? currentUser;
 
   @override
   Widget build(BuildContext context) {
@@ -43,10 +43,11 @@ class MultiUserSelectionDialog extends StatelessWidget {
     return BlocProvider(
       create: (context) => ReadActiveUsersCubit(
         usersRepository: usersRepository,
-      )..loadActiveUsers(branchId: branchId),
+      )..loadActiveUsers(),
       child: _MultiUserSelectionContent(
         initialSelection: initialSelection,
         lockedUser: lockedUser,
+        currentUser: currentUser,
       ),
     );
   }
@@ -56,10 +57,12 @@ class _MultiUserSelectionContent extends StatefulWidget {
   const _MultiUserSelectionContent({
     required this.initialSelection,
     this.lockedUser,
+    this.currentUser,
   });
 
   final List<UserInDb> initialSelection;
   final UserInDb? lockedUser;
+  final UserInDb? currentUser;
 
   @override
   State<_MultiUserSelectionContent> createState() => _MultiUserSelectionContentState();
@@ -176,7 +179,7 @@ class _MultiUserSelectionContentState extends State<_MultiUserSelectionContent> 
                     return const SizedBox.shrink();
                   }
                   return _SelectionActions(
-                    onSelectAll: () => _selectAll(state.users),
+                    onSelectAll: () => _selectAll(_availableUsers(state.users)),
                     onClear: _clearSelection,
                     selectedCount: _selectedIds.length,
                   );
@@ -202,7 +205,7 @@ class _MultiUserSelectionContentState extends State<_MultiUserSelectionContent> 
                   }
 
                   if (state is ReadActiveUsersSuccess) {
-                    final users = _visibleUsers(state.users);
+                    final users = _visibleUsers(_availableUsers(state.users));
                     if (users.isEmpty) {
                       return const Center(
                         child: Text(
@@ -265,6 +268,35 @@ class _MultiUserSelectionContentState extends State<_MultiUserSelectionContent> 
     );
   }
 
+  /// Usuarios seleccionables: selección inicial, activos de la sucursal y el
+  /// usuario autenticado. El usuario actual se muestra primero y se conserva
+  /// aunque no esté asociado a la sucursal (por ejemplo, un Admin).
+  List<UserInDb> _availableUsers(List<UserInDb> activeUsers) {
+    final byId = <String, UserInDb>{};
+    for (final user in widget.initialSelection) {
+      byId[user.id] = user;
+    }
+    for (final user in activeUsers) {
+      byId[user.id] = user;
+    }
+
+    final currentUser = widget.currentUser;
+    if (currentUser != null) {
+      byId.putIfAbsent(currentUser.id, () => currentUser);
+    }
+
+    final users = byId.values.toList();
+    if (currentUser != null) {
+      final currentIndex = users.indexWhere((user) => user.id == currentUser.id);
+      if (currentIndex > 0) {
+        final user = users.removeAt(currentIndex);
+        users.insert(0, user);
+      }
+    }
+
+    return users;
+  }
+
   List<UserInDb> _visibleUsers(List<UserInDb> users) {
     final lockedUser = widget.lockedUser;
     if (lockedUser != null) {
@@ -312,7 +344,9 @@ class _MultiUserSelectionContentState extends State<_MultiUserSelectionContent> 
       return;
     }
 
-    final selectedUsers = state.users.where((user) => _selectedIds.contains(user.id)).toList();
+    final selectedUsers = _availableUsers(
+      state.users,
+    ).where((user) => _selectedIds.contains(user.id)).toList();
 
     Navigator.pop(context, selectedUsers);
   }

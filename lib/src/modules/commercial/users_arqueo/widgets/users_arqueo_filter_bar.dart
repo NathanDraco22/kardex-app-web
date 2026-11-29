@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/users_arqueo/cubit/read_users_arqueo_cubit.dart';
-import 'package:kardex_app_front/src/modules/commercial/users_arqueo/dialogs/multi_user_selection_dialog.dart';
 import 'package:kardex_app_front/src/tools/role_tools.dart';
+import 'package:kardex_app_front/widgets/dialogs/selectors/multi_user_selection_dialog.dart';
 import 'package:kardex_app_front/widgets/buttons/primary_menu_button.dart';
 import 'package:kardex_app_front/widgets/buttons/secondary_menu_button.dart';
 import 'package:kardex_app_front/widgets/date_picker_listile.dart';
@@ -123,14 +123,13 @@ class UsersArqueoFilterBar extends StatelessWidget {
 
   Future<void> _openUserSelection(BuildContext context) async {
     final cubit = context.read<ReadUsersArqueoCubit>();
-    final branchId = getIt<AuthCubit>().currentBranchId;
     final (isSeller, sellerUser) = RoleTools.isSeller();
 
     final selection = await showMultiUserSelectionDialog(
       context,
       initialSelection: cubit.selectedUsers,
-      branchId: branchId,
       lockedUser: isSeller ? sellerUser : null,
+      currentUser: getIt<AuthCubit>().user,
     );
 
     if (selection == null) return;

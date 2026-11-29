@@ -37,6 +37,7 @@ export 'super_widgets/image_viewer_widget.dart';
 export 'dialogs/viewers/image_viewer_dialog.dart';
 export 'shorcut_container.dart';
 export 'dialogs/selectors/user_dropdown_selector.dart';
+export 'dialogs/selectors/multi_user_selection_dialog.dart';
 export 'dialogs/selectors/client_dropdown_selector.dart';
 export 'dialogs/selectors/client_group_selection_dialog.dart';
 export 'dialogs/selectors/product_category_selection_dialog.dart';
