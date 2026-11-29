@@ -1,3 +1,15 @@
+## Sincronización `main` → `lite`: Auto Agregar con Código y mejoras de Terminal (2026-11-29)
+
+- **Alcance:** merge de `main` (`80e7a9d4`) en `lite`, integrando el lote: bandera `autoAddProductByCodeInTerminal` (modelo, policy, Ajustes y gating en `processTerminalSearch`), paginación/generación de búsqueda en la Terminal y mejoras de `daily_product_sales` con sus tests.
+- **Bandera global:** nuevo `autoAddProductByCodeInTerminal` (bool, `true` por defecto) en `AppSettingModel`, `UpdateAppSetting` y `AppSettingsPolicy` (`packages/kardex_business`). `fromJson` cae a `true` cuando el backend no envía la clave; `UpdateAppSetting.toJson` solo incluye la clave si no es nula.
+- **Terminal de Venta:** `processTerminalSearch` (`sale_terminal/shared_actions.dart`) solo ejecuta la búsqueda de coincidencia exacta de código si `AppSettingsCubit` está registrado, `currentSettings` ya cargó y la bandera está activa. La rama `isSubmitted && results.length == 1` (Enter con un único resultado) queda fuera de la condición y no cambia. Aplica a web, tablet y móvil.
+- **Ajustes:** `SwitchListTile` “Auto Agregar con Código en Terminal de Venta” en “Módulos y Operaciones”, sincronizado en `_syncWithSettings`, `_hasUnsavedChanges` y PATCH parcial.
+- **Tests:** grupo nuevo en `test/app_settings_policy_test.dart` y `testWidgets` en `test/app_settings_screen_test.dart`; se integran también los tests de paginación de Terminal y de `daily_product_sales`.
+- **Conflicto resuelto:** `GEMINI.md` (ambas ramas agregaron entradas al inicio).
+- **Invariantes de lite preservadas:** `applicationId` lite; `product-inventory-catalog` activo; `product-movements`, `product-price-catalog` y `advanced-tools` siguen comentados/no expuestos; el Home y las rutas lite-only no se tocaron.
+- **Verificación:** `flutter analyze` sin issues; `flutter test` 581/581 aprobados en `lite` tras el merge.
+- **Alcance Git:** merge local en `lite`; sin push a `origin/lite`.
+
 ## Sincronización `main` → `lite`: Arqueo de Usuarios y Movimientos de Caja (Noviembre 2026)
 
 - **Alcance:** merge completo de `main` (`45288e51`) en `lite`, integrando los 3 commits pendientes: selector múltiple de usuarios, movimientos de caja sin turnos (con policy, gate y ajustes de UI) y el arqueo de usuarios con su cliente composite. Merge de 57 archivos (+7,768 / −390).
@@ -15,7 +27,6 @@
 - **Invariantes de lite preservadas:** `applicationId` lite, `product-inventory-catalog` activo; `product-movements`, `product-price-catalog` y `advanced-tools` siguen comentados/no expuestos; el Home conserva sus 8 módulos.
 - **Verificación:** `flutter analyze --no-pub` limpio; `dart analyze packages/kardex_business` limpio; `flutter test --no-pub` 512/512 aprobados.
 - **Alcance Git:** merge local únicamente; sin push a `origin/lite`.
-
 ## Cotizaciones unificadas en una sola entrada (Noviembre 2026)
 
 - **Objetivo:** eliminar la duplicidad entre `Cotizaciones (Historial)` y `Buscador de Cotizaciones/Órdenes`, dejando una sola entrada visible llamada **Cotizaciones**.

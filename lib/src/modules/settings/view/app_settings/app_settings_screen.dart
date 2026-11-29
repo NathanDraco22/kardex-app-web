@@ -48,6 +48,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   bool _alertMinStock = true;
   bool _useHoldSales = true;
   bool _useQuickProductSearch = false;
+  bool _autoAddProductByCodeInTerminal = true;
   bool _useShifts = false;
   bool _chargeConvertedOrdersToShift = false;
   bool _requireShiftForConvertedOrders = false;
@@ -100,6 +101,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       _paymentTermController.text = settings.defaultPaymentTermDays.toString();
       _useHoldSales = settings.useHoldSales;
       _useQuickProductSearch = settings.useQuickProductSearch;
+      _autoAddProductByCodeInTerminal = settings.autoAddProductByCodeInTerminal;
       _useShifts = settings.useShifts;
       _chargeConvertedOrdersToShift = settings.chargeConvertedOrdersToShift;
       _requireShiftForConvertedOrders = settings.requireShiftForConvertedOrders;
@@ -155,6 +157,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
         _paymentTermValue != settings.defaultPaymentTermDays ||
         _useHoldSales != settings.useHoldSales ||
         _useQuickProductSearch != settings.useQuickProductSearch ||
+        _autoAddProductByCodeInTerminal != settings.autoAddProductByCodeInTerminal ||
         _useShifts != settings.useShifts ||
         _chargeConvertedOrdersToShift != settings.chargeConvertedOrdersToShift ||
         _requireShiftForConvertedOrders != settings.requireShiftForConvertedOrders ||
@@ -189,6 +192,10 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       defaultPaymentTermDays: changed(paymentTerm, settings.defaultPaymentTermDays),
       useHoldSales: changed(_useHoldSales, settings.useHoldSales),
       useQuickProductSearch: changed(_useQuickProductSearch, settings.useQuickProductSearch),
+      autoAddProductByCodeInTerminal: changed(
+        _autoAddProductByCodeInTerminal,
+        settings.autoAddProductByCodeInTerminal,
+      ),
       useShifts: changed(_useShifts, settings.useShifts),
       chargeConvertedOrdersToShift: changed(
         _chargeConvertedOrdersToShift,
@@ -1230,6 +1237,20 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                           ),
                           value: _useQuickProductSearch,
                           onChanged: isSaving ? null : (val) => setState(() => _useQuickProductSearch = val),
+                        ),
+                        const Divider(height: 1),
+                        SwitchListTile(
+                          secondary: const Icon(Icons.qr_code_scanner_rounded, color: Colors.teal),
+                          title: const Text(
+                            "Auto Agregar con Código en Terminal de Venta",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: const Text(
+                            "Agrega el producto al carrito cuando lo escrito o escaneado coincide exactamente con su código. Si se desactiva, el producto debe seleccionarse de la lista de resultados (Enter con un único resultado sigue agregando).",
+                            style: TextStyle(fontSize: 13, color: Colors.black54),
+                          ),
+                          value: _autoAddProductByCodeInTerminal,
+                          onChanged: isSaving ? null : (val) => setState(() => _autoAddProductByCodeInTerminal = val),
                         ),
                         const Divider(height: 1),
                         SwitchListTile(

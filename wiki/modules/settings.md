@@ -77,6 +77,7 @@ lib/src/modules/settings/
   - `defaultPaymentTermDays` (int): Días de crédito predeterminados para facturación.
   - `useHoldSales` (bool): Permitir pausar carritos en terminal de venta.
   - `useQuickProductSearch` (bool): Abrir directamente el buscador rápido con botones de agregar y quitar cantidad al agregar productos en móvil (facturas, órdenes y cotizaciones; por defecto: `false`).
+  - `autoAddProductByCodeInTerminal` (bool): Permite que la Terminal de Venta agregue el producto al carrito cuando el texto escrito o escaneado coincide exactamente con su código (**`true` por defecto**). Apagada exige seleccionar el producto de la lista de resultados; el Enter con un único resultado sigue agregando. La decisión vive en `AppSettingsPolicy.autoAddProductByCodeInTerminal` y solo aplica a la Terminal de Venta; el backend solo persiste la bandera.
   - `currency` (`AppCurrency`): Moneda global del sistema (`NIO`, `USD`, `HNL`, `GTQ`, `CRC`, `COP`, `MXN`, `EUR`; por defecto `NIO`). Solo define el símbolo visual usado por `NumberFormatter` en pantallas, tickets y reportes; no convierte montos existentes.
     - El símbolo se resuelve mediante `NumberFormatter.configureCurrencyResolver`, registrado por `AppSettingsCubit` al construirse. Así, cualquier pantalla, PDF o ticket que use `NumberFormatter` adopta la moneda automáticamente.
     - El contador de efectivo (`cash_counter`) mantiene sus denominaciones físicas de Córdobas y Dólares y no cambia con esta configuración.

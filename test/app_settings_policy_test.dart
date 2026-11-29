@@ -103,6 +103,51 @@ void main() {
     });
   });
 
+  group('auto agregado por código en terminal', () {
+    test('la bandera está activa por defecto', () {
+      const policy = AppSettingsPolicy();
+
+      expect(policy.autoAddProductByCodeInTerminal, isTrue);
+      expect(AppSettingModel.fromJson({}).autoAddProductByCodeInTerminal, isTrue);
+    });
+
+    test('AppSettingModel respeta el valor apagado y lo serializa', () {
+      final disabled = AppSettingModel.fromJson({
+        'autoAddProductByCodeInTerminal': false,
+      });
+
+      expect(disabled.autoAddProductByCodeInTerminal, isFalse);
+      expect(disabled.toJson()['autoAddProductByCodeInTerminal'], isFalse);
+      expect(
+        disabled
+            .copyWith(autoAddProductByCodeInTerminal: true)
+            .autoAddProductByCodeInTerminal,
+        isTrue,
+      );
+    });
+
+    test('UpdateAppSetting envía la bandera solo cuando se define', () {
+      expect(const UpdateAppSetting().toJson(), isEmpty);
+      expect(
+        const UpdateAppSetting(autoAddProductByCodeInTerminal: false).toJson(),
+        {'autoAddProductByCodeInTerminal': false},
+      );
+    });
+
+    test('la policy refleja la bandera apagada', () {
+      const policy = AppSettingsPolicy(
+        AppSettingModel(
+          id: 'test',
+          createdAt: 0,
+          autoAddProductByCodeInTerminal: false,
+        ),
+      );
+
+      expect(policy.autoAddProductByCodeInTerminal, isFalse);
+      expect(AppSettingModel.defaults.autoAddProductByCodeInTerminal, isTrue);
+    });
+  });
+
   group('ConvertedOrderShiftPolicy', () {
     test('never cuando los turnos están apagados', () {
       final policy = _policy(

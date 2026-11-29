@@ -48,6 +48,10 @@ lib/src/modules/commercial/
   - `SaleTerminalCubit` / `SaleTerminalState`: Mantiene la lista de productos agregados, cantidades, descuentos por línea, tipo de pago (efectivo, tarjeta, transferencia, crédito) y cálculo en tiempo real de subtotales, IVA y total.
 - **Soporte de Borradores en Espera (Hold Sales):**
   - Utiliza `SaleTerminalDraftManager` coordinado con `HoldSalesRepository` en el backend para guardar temporalmente ventas en espera sin reservar stock ni perder la venta actual.
+- **Búsqueda y auto-agregado por código:**
+  - `processTerminalSearch` (compartido por web, tablet y móvil) consulta productos y, con `AppSettingsPolicy.autoAddProductByCodeInTerminal` activo (`true` por defecto), agrega al carrito el producto cuyo código coincide exactamente con el texto escrito o escaneado, incluso durante el debounce.
+  - Apagada, el cajero debe seleccionar el producto de la lista de resultados. El flujo de Enter con un único resultado permanece independiente de la bandera y sigue agregando.
+  - La bandera se configura en Ajustes → “Módulos y Operaciones”; ver [`settings.md`](./settings.md).
 - **Acciones Clave:**
   - Emisión de factura / ticket mediante `InvoiceRepository` y `ReceiptRepository`.
   - Integración con impresión directa mediante `InvoicePrinter` y `ReceiptPrinter`.

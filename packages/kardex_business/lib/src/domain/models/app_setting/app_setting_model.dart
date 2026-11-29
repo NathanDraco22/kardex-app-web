@@ -21,6 +21,7 @@ class AppSettingModel {
   final int defaultPaymentTermDays;
   final bool useHoldSales;
   final bool useQuickProductSearch;
+  final bool autoAddProductByCodeInTerminal;
   final bool useShifts;
   final bool chargeConvertedOrdersToShift;
   final bool requireShiftForConvertedOrders;
@@ -55,6 +56,7 @@ class AppSettingModel {
     this.defaultPaymentTermDays = 30,
     this.useHoldSales = true,
     this.useQuickProductSearch = false,
+    this.autoAddProductByCodeInTerminal = true,
     this.useShifts = false,
     this.chargeConvertedOrdersToShift = false,
     this.requireShiftForConvertedOrders = false,
@@ -92,6 +94,8 @@ class AppSettingModel {
       defaultPaymentTermDays: json['defaultPaymentTermDays'] as int? ?? 30,
       useHoldSales: json['useHoldSales'] as bool? ?? true,
       useQuickProductSearch: json['useQuickProductSearch'] as bool? ?? false,
+      autoAddProductByCodeInTerminal:
+          json['autoAddProductByCodeInTerminal'] as bool? ?? true,
       useShifts: json['useShifts'] as bool? ?? false,
       chargeConvertedOrdersToShift:
           json['chargeConvertedOrdersToShift'] as bool? ?? false,
@@ -142,6 +146,7 @@ class AppSettingModel {
       'defaultPaymentTermDays': defaultPaymentTermDays,
       'useHoldSales': useHoldSales,
       'useQuickProductSearch': useQuickProductSearch,
+      'autoAddProductByCodeInTerminal': autoAddProductByCodeInTerminal,
       'useShifts': useShifts,
       'chargeConvertedOrdersToShift': chargeConvertedOrdersToShift,
       'requireShiftForConvertedOrders': requireShiftForConvertedOrders,
@@ -179,6 +184,7 @@ class AppSettingModel {
     int? defaultPaymentTermDays,
     bool? useHoldSales,
     bool? useQuickProductSearch,
+    bool? autoAddProductByCodeInTerminal,
     bool? useShifts,
     bool? chargeConvertedOrdersToShift,
     bool? requireShiftForConvertedOrders,
@@ -216,6 +222,8 @@ class AppSettingModel {
       useHoldSales: useHoldSales ?? this.useHoldSales,
       useQuickProductSearch:
           useQuickProductSearch ?? this.useQuickProductSearch,
+      autoAddProductByCodeInTerminal:
+          autoAddProductByCodeInTerminal ?? this.autoAddProductByCodeInTerminal,
       useShifts: useShifts ?? this.useShifts,
       chargeConvertedOrdersToShift:
           chargeConvertedOrdersToShift ?? this.chargeConvertedOrdersToShift,
@@ -264,6 +272,7 @@ class UpdateAppSetting {
   final int? defaultPaymentTermDays;
   final bool? useHoldSales;
   final bool? useQuickProductSearch;
+  final bool? autoAddProductByCodeInTerminal;
   final bool? useShifts;
   final bool? chargeConvertedOrdersToShift;
   final bool? requireShiftForConvertedOrders;
@@ -295,6 +304,7 @@ class UpdateAppSetting {
     this.defaultPaymentTermDays,
     this.useHoldSales,
     this.useQuickProductSearch,
+    this.autoAddProductByCodeInTerminal,
     this.useShifts,
     this.chargeConvertedOrdersToShift,
     this.requireShiftForConvertedOrders,
@@ -347,6 +357,9 @@ class UpdateAppSetting {
     }
     if (useQuickProductSearch != null) {
       data['useQuickProductSearch'] = useQuickProductSearch;
+    }
+    if (autoAddProductByCodeInTerminal != null) {
+      data['autoAddProductByCodeInTerminal'] = autoAddProductByCodeInTerminal;
     }
     if (useShifts != null) {
       data['useShifts'] = useShifts;

@@ -10,6 +10,13 @@ class _HeaderSection extends StatefulWidget {
 class _HeaderSectionState extends State<_HeaderSection> {
   UserInDb? currentSelectedUser;
   ClientInDb? currentSelectedClient;
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +26,6 @@ class _HeaderSectionState extends State<_HeaderSection> {
       currentSelectedUser = userInDb;
     }
     return Card(
-      key: ValueKey(readCubit.state),
       child: Padding(
         padding: const EdgeInsets.all(8.0),
         child: Column(
@@ -155,6 +161,7 @@ class _HeaderSectionState extends State<_HeaderSection> {
                   ),
                   SecondaryMenuButton(
                     onPressed: () {
+                      _searchController.clear();
                       readCubit.clearFilters(getIt<AuthCubit>().currentBranchId);
                       if (!isSellerRole) {
                         currentSelectedUser = null;
@@ -166,6 +173,33 @@ class _HeaderSectionState extends State<_HeaderSection> {
                     label: const Text("Limpiar"),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: "Buscar producto en la lista...",
+                  prefixIcon: const Icon(Icons.search),
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                  suffixIcon: _searchController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () {
+                            _searchController.clear();
+                            readCubit.filterByProductName('');
+                            setState(() {});
+                          },
+                        ),
+                ),
+                onChanged: (value) {
+                  readCubit.filterByProductName(value);
+                  setState(() {});
+                },
               ),
             ),
           ],
