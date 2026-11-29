@@ -260,6 +260,14 @@ class _SendButton extends StatelessWidget {
       builder: (context, _) {
         return PrimaryMenuButton(
           onPressed: () async {
+            final trackingError = SaleTrackingPolicy.validateDocument(
+              widget.saleItems,
+            );
+            if (trackingError != null) {
+              await DialogManager.showErrorDialog(context, trackingError);
+              return;
+            }
+
             if (!await ShiftGuard.ensureShiftReady(context)) return;
             if (!context.mounted) return;
             final saleItems = widget.saleItems;

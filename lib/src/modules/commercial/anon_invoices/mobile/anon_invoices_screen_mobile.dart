@@ -52,6 +52,13 @@ class _RootScaffold extends StatelessWidget {
             final res = await showCommercialProductSearchDelegate(context);
             if (res == null) return;
 
+            final trackingError = viewController.validateTracking(res);
+            if (trackingError != null) {
+              if (!context.mounted) return;
+              await DialogManager.showErrorDialog(context, trackingError);
+              return;
+            }
+
             viewController.addItemIfNotExists(res);
           },
           label: const Text("Agregar Producto"),
@@ -242,6 +249,18 @@ class _Body extends StatelessWidget {
                             );
                             return;
                           }
+                          final trackingError = viewController.validateTracking(
+                            res,
+                            ignore: currentCommercial,
+                          );
+                          if (trackingError != null) {
+                            if (!context.mounted) return;
+                            await DialogManager.showErrorDialog(
+                              context,
+                              trackingError,
+                            );
+                            return;
+                          }
                           viewController.updateItem(
                             currentCommercial,
                             res,
@@ -250,6 +269,18 @@ class _Body extends StatelessWidget {
                         onChange: () async {
                           final res = await showCommercialProductSearchDelegate(context);
                           if (res == null) return;
+                          final trackingError = viewController.validateTracking(
+                            res,
+                            ignore: currentCommercial,
+                          );
+                          if (trackingError != null) {
+                            if (!context.mounted) return;
+                            await DialogManager.showErrorDialog(
+                              context,
+                              trackingError,
+                            );
+                            return;
+                          }
                           viewController.updateItem(
                             currentCommercial,
                             res,

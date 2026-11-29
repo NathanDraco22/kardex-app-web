@@ -295,6 +295,21 @@ Future<Uint8List> generateTicketPdfFromCreditNote(
                                   fontSize: TicketSettings.contentFontSize(paperSize),
                                 ),
                               ),
+                              ...item
+                                  .trackingDetailLines(
+                                    uniqueIdLabel: BaseInvoice.displayConfig.saleUniqueIdLabel,
+                                    showExpirationAndBatch: BaseInvoice.displayConfig.showExpirationAndBatch,
+                                    showUniqueId: BaseInvoice.displayConfig.showUniqueId,
+                                  )
+                                  .map(
+                                    (line) => pw.Text(
+                                      line,
+                                      style: pw.TextStyle(
+                                        fontSize: TicketSettings.contentFontSize(paperSize) - 1,
+                                        color: PdfColors.grey700,
+                                      ),
+                                    ),
+                                  ),
                             ],
                           ),
                         ),

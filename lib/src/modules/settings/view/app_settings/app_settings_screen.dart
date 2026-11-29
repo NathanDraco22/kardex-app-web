@@ -35,6 +35,7 @@ class _AppSettingsView extends StatefulWidget {
 class _AppSettingsViewState extends State<_AppSettingsView> {
   late final TextEditingController _profitMarginController;
   late final TextEditingController _paymentTermController;
+  late final TextEditingController _saleUniqueIdLabelController;
 
   bool _initialized = false;
   String? _companyLogoUrl;
@@ -67,12 +68,15 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   bool _showInvoiceItemsSummary = false;
   bool _showInvoiceOrderCreator = false;
   String _taxIdLabel = 'RUC';
+  ProductFeatureScope _invoiceExpirationAndBatchMode = ProductFeatureScope.none;
+  ProductFeatureScope _saleUniqueIdMode = ProductFeatureScope.none;
 
   @override
   void initState() {
     super.initState();
     _profitMarginController = TextEditingController();
     _paymentTermController = TextEditingController();
+    _saleUniqueIdLabelController = TextEditingController(text: 'UID');
 
     final cubit = getIt<AppSettingsCubit>();
     if (cubit.currentSettings != null) {
@@ -86,6 +90,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   void dispose() {
     _profitMarginController.dispose();
     _paymentTermController.dispose();
+    _saleUniqueIdLabelController.dispose();
     super.dispose();
   }
 
@@ -116,6 +121,9 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       _useAbonoReceivedAmount = settings.useAbonoReceivedAmount;
       _showInvoiceItemsSummary = settings.showInvoiceItemsSummary;
       _showInvoiceOrderCreator = settings.showInvoiceOrderCreator;
+      _invoiceExpirationAndBatchMode = settings.invoiceExpirationAndBatchMode;
+      _saleUniqueIdMode = settings.saleUniqueIdMode;
+      _saleUniqueIdLabelController.text = settings.saleUniqueIdLabel;
       _initialized = true;
     }
 
@@ -134,6 +142,11 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   double get _profitMarginValue => double.tryParse(_profitMarginController.text.trim()) ?? _fallbackProfitMargin;
 
   int get _paymentTermValue => int.tryParse(_paymentTermController.text.trim()) ?? _fallbackPaymentTerm;
+
+  String get _saleUniqueIdLabelValue {
+    final trimmed = _saleUniqueIdLabelController.text.trim();
+    return trimmed.isEmpty ? 'UID' : trimmed;
+  }
 
   /// Fuerza el rebuild del punto ámbar del AppBar al escribir en los campos
   /// numéricos. Se invoca desde `onChanged`, no desde listeners del controller,
@@ -171,7 +184,10 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
         _allowSecondaryCurrencyPayment != settings.allowSecondaryCurrencyPayment ||
         _useAbonoReceivedAmount != settings.useAbonoReceivedAmount ||
         _showInvoiceItemsSummary != settings.showInvoiceItemsSummary ||
-        _showInvoiceOrderCreator != settings.showInvoiceOrderCreator;
+        _showInvoiceOrderCreator != settings.showInvoiceOrderCreator ||
+        _invoiceExpirationAndBatchMode != settings.invoiceExpirationAndBatchMode ||
+        _saleUniqueIdMode != settings.saleUniqueIdMode ||
+        _saleUniqueIdLabelValue != settings.saleUniqueIdLabel;
   }
 
   /// Construye un PATCH parcial con solo los campos que cambiaron respecto de
@@ -242,6 +258,18 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       showInvoiceOrderCreator: changed(
         _showInvoiceOrderCreator,
         settings.showInvoiceOrderCreator,
+      ),
+      invoiceExpirationAndBatchMode: changed(
+        _invoiceExpirationAndBatchMode,
+        settings.invoiceExpirationAndBatchMode,
+      ),
+      saleUniqueIdMode: changed(
+        _saleUniqueIdMode,
+        settings.saleUniqueIdMode,
+      ),
+      saleUniqueIdLabel: changed(
+        _saleUniqueIdLabelValue,
+        settings.saleUniqueIdLabel,
       ),
     );
   }
@@ -828,6 +856,38 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
     );
   }
 
+  Widget _buildProductFeatureScopeTile({
+    required String title,
+    required String subtitle,
+    required ProductFeatureScope value,
+    required bool enabled,
+    required ValueChanged<ProductFeatureScope> onChanged,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 10,
+        children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          Text(subtitle, style: const TextStyle(fontSize: 13, color: Colors.black54)),
+          SegmentedButton<ProductFeatureScope>(
+            segments: ProductFeatureScope.values
+                .map(
+                  (scope) => ButtonSegment<ProductFeatureScope>(
+                    value: scope,
+                    label: Text(scope.label),
+                  ),
+                )
+                .toList(),
+            selected: {value},
+            onSelectionChanged: enabled ? (selection) => onChanged(selection.first) : null,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildCompanyLogoCard({required bool isSaving}) {
     final hasLogo = (_companyLogoUrl ?? '').trim().isNotEmpty || _pendingCompanyLogoBytes != null;
     final isBusy = _isSavingCompanyLogo;
@@ -1198,6 +1258,42 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                           value: _useExpirationDates,
                           onChanged: isSaving ? null : (val) => setState(() => _useExpirationDates = val),
                         ),
+                        const Divider(height: 1),
+                        _buildProductFeatureScopeTile(
+                          title: "Fecha de Vencimiento y Lote en facturas",
+                          subtitle:
+                              "Muestra campos opcionales de vencimiento (MM/yy) y lote debajo de la cantidad al facturar. Son informativos.",
+                          value: _invoiceExpirationAndBatchMode,
+                          enabled: !isSaving,
+                          onChanged: (val) => setState(() => _invoiceExpirationAndBatchMode = val),
+                        ),
+                        const Divider(height: 1),
+                        _buildProductFeatureScopeTile(
+                          title: "Identificador único en ventas",
+                          subtitle:
+                              "Habilita un campo de texto libre (ej. UID, IMEI, Serie) por producto en ventas. En 'Todos' solo aplica a productos inventariables.",
+                          value: _saleUniqueIdMode,
+                          enabled: !isSaving,
+                          onChanged: (val) => setState(() => _saleUniqueIdMode = val),
+                        ),
+                        if (_saleUniqueIdMode != ProductFeatureScope.none)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            child: TextField(
+                              controller: _saleUniqueIdLabelController,
+                              enabled: !isSaving,
+                              maxLength: 32,
+                              onChanged: (_) => _onFieldChanged(),
+                              decoration: const InputDecoration(
+                                labelText: "Nombre del identificador único",
+                                hintText: "Ej. UID, IMEI, Serie",
+                                helperText: "Etiqueta visible en captura, visor e impresión (por defecto: UID)",
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                                counterText: "",
+                              ),
+                            ),
+                          ),
                         const Divider(height: 1),
                         SwitchListTile(
                           title: const Text(

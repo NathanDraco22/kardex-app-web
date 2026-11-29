@@ -50,7 +50,9 @@ class InventoryProduct {
   int get defaultUnitFactor {
     if (defaultUnitIndex == 0 || extraUnits.isEmpty) return 1;
     final idx = defaultUnitIndex - 1;
-    if (idx >= 0 && idx < extraUnits.length) return extraUnits[idx].conversionFactor;
+    if (idx >= 0 && idx < extraUnits.length) {
+      return extraUnits[idx].conversionFactor;
+    }
     return 1;
   }
 

@@ -215,6 +215,7 @@ List<HomeModuleCategory> getHomeModuleCategories(
               RoleCapabilityGateFilter(
                 capability: RoleCapability.allowInvoicing,
               ),
+              SaleTerminalGateFilter(),
             ],
           ),
           const HomeSubmoduleItem(

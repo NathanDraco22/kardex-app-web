@@ -130,6 +130,13 @@ class _RootScaffold extends StatelessWidget {
             }
             if (res.baseQuantity <= 0) return;
 
+            final trackingError = viewController.validateTracking(res);
+            if (trackingError != null) {
+              if (!context.mounted) return;
+              await DialogManager.showErrorDialog(context, trackingError);
+              return;
+            }
+
             viewController.addItem(res);
           },
           label: const Text("Agregar Producto"),
@@ -370,6 +377,18 @@ class _Body extends StatelessWidget {
                             return;
                           }
                           if (res.baseQuantity <= 0) return;
+                          final trackingError = viewController.validateTracking(
+                            res,
+                            ignore: currentCommercial,
+                          );
+                          if (trackingError != null) {
+                            if (!context.mounted) return;
+                            await DialogManager.showErrorDialog(
+                              context,
+                              trackingError,
+                            );
+                            return;
+                          }
                           viewController.updateItem(
                             currentCommercial,
                             res,
@@ -395,6 +414,18 @@ class _Body extends StatelessWidget {
                             return;
                           }
                           if (res.baseQuantity <= 0) return;
+                          final trackingError = viewController.validateTracking(
+                            res,
+                            ignore: currentCommercial,
+                          );
+                          if (trackingError != null) {
+                            if (!context.mounted) return;
+                            await DialogManager.showErrorDialog(
+                              context,
+                              trackingError,
+                            );
+                            return;
+                          }
                           viewController.updateItem(
                             currentCommercial,
                             res,

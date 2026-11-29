@@ -84,6 +84,7 @@ export 'imports/import_type.dart';
 export 'app_setting/app_currency.dart';
 export 'app_setting/app_tax_id_label.dart';
 export 'app_setting/app_setting_model.dart';
+export 'app_setting/product_feature_scope.dart';
 export 'unit_scale/unit_scale_model.dart';
 export 'shift_model/shift_model.dart';
 export 'shift_cash_movement_model/shift_cash_movement_model.dart';

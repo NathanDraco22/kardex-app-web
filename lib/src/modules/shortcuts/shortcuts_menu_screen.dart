@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kardex_app_front/constants/route_names.dart';
 import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/shortcuts/shortcuts_cubit.dart';
 import 'package:kardex_app_front/src/modules/home/data/home_shortcut_resolver.dart';
@@ -46,7 +47,15 @@ class _Body extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
 
-        if (state.shortcuts.isEmpty) {
+        final resolver = HomeShortcutResolver.build(context);
+        final hiddenShortcuts = state.shortcuts
+            .where((shortcut) => _mustHideShortcut(shortcut, resolver))
+            .toList();
+        final visibleShortcuts = state.shortcuts
+            .where((shortcut) => !_mustHideShortcut(shortcut, resolver))
+            .toList();
+
+        if (visibleShortcuts.isEmpty) {
           return Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -58,7 +67,7 @@ class _Body extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  "Sin accesos directos",
+                  "Sin accesos directos disponibles",
                   style: TextStyle(
                     fontSize: 16,
                     color: Colors.grey.shade600,
@@ -77,23 +86,24 @@ class _Body extends StatelessWidget {
           );
         }
 
-        final resolver = HomeShortcutResolver.build(context);
-
         return Center(
           child: ReorderableListView(
             padding: const EdgeInsets.only(top: 8, bottom: 24),
             buildDefaultDragHandles: false,
             onReorderItem: (oldIndex, newIndex) {
-              final list = [...state.shortcuts];
+              final list = [...visibleShortcuts];
               final item = list.removeAt(oldIndex);
               list.insert(newIndex, item);
-              context.read<ShortcutsCubit>().updateOrder(list);
+              context.read<ShortcutsCubit>().updateOrder([
+                ...list,
+                ...hiddenShortcuts,
+              ]);
             },
             children: [
-              for (int i = 0; i < state.shortcuts.length; i++)
+              for (int i = 0; i < visibleShortcuts.length; i++)
                 _ShortcutTile(
-                  key: ValueKey(state.shortcuts[i].routeName),
-                  shortcut: state.shortcuts[i],
+                  key: ValueKey(visibleShortcuts[i].routeName),
+                  shortcut: visibleShortcuts[i],
                   index: i,
                   resolver: resolver,
                 ),
@@ -103,6 +113,16 @@ class _Body extends StatelessWidget {
       },
     );
   }
+}
+
+bool _mustHideShortcut(
+  Shortcut shortcut,
+  HomeShortcutResolver resolver,
+) {
+  if (shortcut.routeName == RouteNames.saleTerminal) {
+    return !resolver.canAccess(shortcut.routeName);
+  }
+  return false;
 }
 
 class _ShortcutTile extends StatelessWidget {

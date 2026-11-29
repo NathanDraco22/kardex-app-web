@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/widgets/buttons/ctrl_key_tip.dart';
 import 'package:kardex_app_front/widgets/buttons/elevated_ctrl_button.dart';
@@ -15,6 +16,7 @@ import '../widgets/commercial_product_unit_selector.dart';
 import '../widgets/price_level_dropdown_selector.dart';
 import '../widgets/product_discount_controls.dart';
 import '../widgets/product_header_info.dart';
+import '../widgets/product_sale_tracking_fields.dart';
 
 Future<CommercialProductResult?> showCommercialProductDialogFromId(
   BuildContext context, {
@@ -46,8 +48,7 @@ Future<CommercialProductResult?> showCommercialProductDialogFromId(
       int manualValue = 0;
 
       if (previousSaleItem.discountType == DiscountType.amount ||
-          (previousSaleItem.discountPercentage == 0 &&
-              previousSaleItem.totalDiscount > 0)) {
+          (previousSaleItem.discountPercentage == 0 && previousSaleItem.totalDiscount > 0)) {
         manualType = DiscountType.amount;
         manualValue = previousSaleItem.totalDiscount;
       } else if (previousSaleItem.discountPercentage > 0) {
@@ -93,7 +94,10 @@ Future<CommercialProductResult?> showCommercialProductDialogFromId(
             ..newPrice = previousSaleItem.price
             ..selectedDiscount = appliedDiscount
             ..manualDiscountType = manualType
-            ..manualDiscountValue = manualValue;
+            ..manualDiscountValue = manualValue
+            ..expirationDate = previousSaleItem.expirationDate
+            ..batchCode = previousSaleItem.batchCode
+            ..uniqueId = previousSaleItem.uniqueId;
     }
 
     return await showCommercialProductDialog(
@@ -224,6 +228,22 @@ class _FormContentState extends State<_FormContent> {
         defaultPriceLevel: widget.defaultPriceLevel,
         preferredUnitType: widget.preferredUnitType,
       );
+    }
+
+    final settingsCubit = getIt.isRegistered<AppSettingsCubit>()
+        ? getIt<AppSettingsCubit>()
+        : null;
+    if (settingsCubit != null) {
+      final policy = settingsCubit.policy;
+      if (!policy.shouldCaptureUniqueId(commercialProductResult.product)) {
+        commercialProductResult.uniqueId = '';
+      }
+      if (!policy.shouldCaptureExpirationAndBatch(
+        commercialProductResult.product,
+      )) {
+        commercialProductResult.expirationDate = '';
+        commercialProductResult.batchCode = '';
+      }
     }
 
     discountsAvailable = widget.product.saleProfile.discounts.map(
@@ -497,6 +517,10 @@ class _FormContentState extends State<_FormContent> {
                               onChanged: () => setState(() {}),
                             ),
                           ),
+                          ProductSaleTrackingFields(
+                            result: commercialProductResult,
+                            onChanged: () => setState(() {}),
+                          ),
                           SecondaryMenuButton(
                             onPressed: () {
                               final priceString = NumberFormatter.convertToMoneyLike(
@@ -610,6 +634,28 @@ class _FormContentState extends State<_FormContent> {
                       onPressed: () {
                         if (commercialProductResult.newPrice == 0) {
                           DialogManager.showErrorDialog(context, "El producto tiene un precio 0, no se puede vender");
+                          return;
+                        }
+
+                        final settingsCubit = getIt.isRegistered<AppSettingsCubit>()
+                            ? getIt<AppSettingsCubit>()
+                            : null;
+                        final captureUniqueId =
+                            settingsCubit?.policy.shouldCaptureUniqueId(
+                                  commercialProductResult.product,
+                                ) ??
+                                false;
+
+                        if (captureUniqueId &&
+                            commercialProductResult.uniqueId.trim().isNotEmpty &&
+                            (commercialProductResult.baseQuantity != 1 ||
+                                commercialProductResult.selectedUnitIndex != 0 ||
+                                commercialProductResult.conversionFactor != 1)) {
+                          DialogManager.showErrorDialog(
+                            context,
+                            "Con UID, la cantidad debe ser 1 unidad base y sin bonificación. "
+                            "Usa 'Usar 1 unidad base' o quita el UID.",
+                          );
                           return;
                         }
 

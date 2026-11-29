@@ -322,8 +322,29 @@ class OrderViewerContent extends StatelessWidget {
                         children: [
                           Expanded(
                             flex: 4,
-                            child: Text(
-                              saleItem.product.name,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(saleItem.product.name),
+                                ...saleItem
+                                    .trackingDetailLines(
+                                      uniqueIdLabel:
+                                          BaseInvoice.displayConfig.saleUniqueIdLabel,
+                                      showExpirationAndBatch:
+                                          BaseInvoice.displayConfig.showExpirationAndBatch,
+                                      showUniqueId:
+                                          BaseInvoice.displayConfig.showUniqueId,
+                                    )
+                                    .map(
+                                      (line) => Text(
+                                        line,
+                                        style: const TextStyle(
+                                          color: Colors.blueGrey,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ),
+                              ],
                             ),
                           ),
                           Expanded(

@@ -1,3 +1,29 @@
+## Sincronización `main` → `lite`: Vencimiento/Lote y UID (2026-11-29)
+
+- **Alcance:** merge local de `main` (`67c29d9d`) en `lite`, integrando Vencimiento/Lote informativos y UID por línea (`eacafc0b`): modelos, policy, app settings, terminal oculta, facturación, órdenes/cotizaciones, notas de crédito, devoluciones, visores y PDFs. Incluye el ajuste de `wiki/INDEX.md` para marcar la feature como disponible en ambas ediciones.
+- **Conflicto resuelto:** `GEMINI.md` (ambas ramas agregaron entradas al inicio). Se conservó la entrada de `main` y la entrada previa de sincronización de `lite`.
+- **Ajustes exclusivos de lite:**
+  - `create_product_with_data_dialog.dart`: switches de Vencimiento/Lote y UID en “Nuevo Producto con Datos”, con gating por policy, advertencia de unidad base y reset al cambiar a servicio/no inventariable.
+  - `product_in_branch_factory.dart`: `productInBranchFromProduct` ahora copia `showBasicUnit`, `trackExpirationAndBatchInInvoice` y `trackUniqueIdInSale`; evita perderlos al editar desde el Catálogo de Inventario.
+- **Test:** `test/product_type_test.dart` cubre la preservación de flags y `showBasicUnit` en `updateWithProduct`.
+- **Invariantes de lite preservadas:** `applicationId` lite; `product-inventory-catalog` activo; `product-movements`, `product-price-catalog` y `advanced-tools` siguen comentados/no expuestos; el Home conserva sus 8 categorías y las rutas lite-only no se tocaron.
+- **Verificación:** `flutter analyze --no-pub` sin issues; `dart analyze packages/kardex_business` sin issues; `flutter test --no-pub` 594/594 aprobados.
+- **Alcance Git:** merge local en `lite`; sin push a `origin/lite`.
+
+## Vencimiento/Lote informativos y UID por unidad base (2026-11-29)
+
+- **Objetivo:** capturar Vencimiento/Lote de forma informativa y un identificador único (UID/IMEI/Serie) por línea, con reglas de unidad base y unicidad por documento.
+- **Configuración:** `invoiceExpirationAndBatchMode` y `saleUniqueIdMode` (`none`/`all`/`some`) más `saleUniqueIdLabel` en `AppSettingModel`, `UpdateAppSetting` y `AppSettingsPolicy`. `all` solo aplica a productos inventariables; servicios y no inventariables quedan fuera. Los switches de producto solo existen para inventariables.
+- **Terminal de Venta:** se oculta (Home, menú comercial, atajos y ruta directa) cuando `saleUniqueIdMode != none`; `SaleTerminalGateFilter` se suscribe a `AppSettingsCubit`. También se agregó fallback en `SaleTerminalScreen` y redirect en `app_router.dart`.
+- **Regla UID:** `uniqueId` vacío permite cantidad/bonificación normales. Con UID se exige exactamente `quantity == 1`, `bonQuantity == 0`, `conversionFactor == 1` y UID único dentro del documento; se permite otro `SaleItem` del mismo producto con otro UID. `SaleTrackingPolicy` centraliza la validación y se aplica en facturación de clientes, anónima, proforma/pedidos, notas de crédito y devoluciones; `WriteInvoiceCubit` valida también antes de crear factura/orden/cotización.
+- **UI de captura:** `ProductSaleTrackingFields` muestra UID/Lote/Vencimiento, advertencia de unidad base y acciones “Usar 1 unidad base” y “Quitar UID”. `QuantityField` sincroniza cambios externos de `initialValue`. La facturación anónima web bloquea la cantidad inline cuando hay UID y valida el documento antes de cobrar.
+- **Documentos:** nota de crédito y devolución copian y muestran los campos; viewers/PDFs de factura, orden, nota de crédito y devolución usan `InvoiceDisplayConfig.showExpirationAndBatch/showUniqueId` y omiten valores vacíos.
+- **Límites:** `uniqueId` 64, `batchCode` 64, `expirationDate` 12 (`MM/yy` o `MM/yyyy`). Sin índices para los tres campos.
+- **Tests:** `test/invoice_item_tracking_test.dart` (11), `test/quantity_field_sync_test.dart`; suite completa 574 OK.
+- **Verificación:** `flutter analyze --no-pub` sin issues; `flutter test --no-pub` 574 OK.
+- **Documentación:** `wiki/modules/settings.md`, `wiki/modules/commercial.md`, `wiki/modules/product_catalog.md`, `wiki/modules/inventory.md`, `wiki/modules/credit_notes.md` y nuevo `wiki/observaciones_vencimiento_lote_uid.md`.
+- **Regla `main`/`lite`:** cambios compartidos de `kardex_business`, POS y viewers; pendiente evaluar/sincronizar `lite`.
+
 ## Sincronización `main` → `lite`: Auto Agregar con Código y mejoras de Terminal (2026-11-29)
 
 - **Alcance:** merge de `main` (`80e7a9d4`) en `lite`, integrando el lote: bandera `autoAddProductByCodeInTerminal` (modelo, policy, Ajustes y gating en `processTerminalSearch`), paginación/generación de búsqueda en la Terminal y mejoras de `daily_product_sales` con sus tests.

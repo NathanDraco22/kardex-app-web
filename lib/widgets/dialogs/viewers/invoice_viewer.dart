@@ -716,6 +716,23 @@ class InvoiceViewerContent extends StatelessWidget {
                                   saleItem.displayUnitName,
                                   style: const TextStyle(color: Colors.grey, fontSize: 12),
                                 ),
+                                ...saleItem
+                                    .trackingDetailLines(
+                                      uniqueIdLabel:
+                                          effectiveDisplayConfig.saleUniqueIdLabel,
+                                      showExpirationAndBatch:
+                                          effectiveDisplayConfig.showExpirationAndBatch,
+                                      showUniqueId: effectiveDisplayConfig.showUniqueId,
+                                    )
+                                    .map(
+                                      (line) => Text(
+                                        line,
+                                        style: const TextStyle(
+                                          color: Colors.blueGrey,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ),
                               ],
                             ),
                           ),

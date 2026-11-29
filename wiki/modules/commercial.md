@@ -128,6 +128,52 @@ lib/src/modules/commercial/
   - La barra inferior (`_BottomPendingInvoice`) y el modal de abono rápido calculan el balance neto a pagar deduciendo de forma canónica las notas de crédito y devoluciones.
   - **Cobro con método, moneda y cambio:** el abono rápido (`FastPaymentModal`) y el flujo `ReceiptCreatorScreen`/`PartialPaymentModal` comparten el diálogo de cobro; registran `paymentMethod`, `bankReference` y `paymentDetail` (moneda, monto recibido, tasa y cambio) en el `CreateReceipt`. Los recibos muestran “Recibido” y “Cambio”; las facturas conservan “Pagó con”.
 
+### 2.8. Seguimiento de Vencimiento/Lote y UID (transversal)
+
+Esta funcionalidad atraviesa productos, terminal, facturación, cotizaciones/órdenes, notas de crédito, devoluciones y documentos impresos. Se controla con dos ajustes globales documentados en [`settings.md`](./settings.md): `invoiceExpirationAndBatchMode` y `saleUniqueIdMode` (`none`, `all`, `some`, más `saleUniqueIdLabel`).
+
+#### Captura en venta
+
+- Los campos se muestran desde `ProductSaleTrackingFields`, debajo de cantidad/precio, solo si la policy corresponde al producto.
+- **Vencimiento** acepta `MM/yy` o `MM/yyyy`; **Lote** es texto libre (máx. 64) y el **UID** texto libre (máx. 64). Son opcionales.
+- La advertencia de producto indica que el UID solo aplica a la unidad base; no se bloquea automáticamente por tener escala o unidades extra.
+- En el diálogo, al escribir un UID y detectar una unidad/pack o cantidad distinta de 1 base, aparece una advertencia con **“Usar 1 unidad base”** y **“Quitar UID”**. No se reinicia en silencio. Si se cambia a un pack después de escribir el UID, el UID se conserva y la línea queda bloqueada hasta corregir.
+- Con UID no se permite bonificación. La cantidad válida es `quantity == 1`, `bonQuantity == 0` y `conversionFactor == 1`.
+
+#### Terminal de Venta
+
+- Con `saleUniqueIdMode != none`, la Terminal se oculta del Home, menú comercial, accesos directos y ruta directa (`SaleTerminalGateFilter` + redirect). Si hay ventas en espera existentes, deben finalizarse o depurarse antes de habilitar el modo; el flujo de terminal no puede representar dos unidades serializadas del mismo producto.
+- Con `saleUniqueIdMode == none`, la Terminal y el comportamiento anterior quedan intactos.
+
+#### Facturación, cotizaciones y órdenes
+
+- **Clientes y anónimos:** mismo producto con UID distinto se agrega como línea nueva; UID repetido en el documento se rechaza con mensaje. La facturación anónima web bloquea la edición inline de cantidad cuando la línea tiene UID.
+- **Proforma/current_proforma:** al agregar o editar una línea se conservan UID/Lote/Vencimiento y se valida el documento completo antes de actualizar la orden.
+- **Cotizaciones y órdenes:** `WriteInvoiceCubit` valida el documento antes de crear factura, orden o cotización; `current_orders` es solo lectura para líneas. La conversión orden → factura del backend reutiliza los mismos `SaleItem`, conservando los campos.
+- La regla no impide vender con UID vacío: en ese caso la cantidad/bonificación normales siguen permitidas.
+
+#### Devoluciones y notas de crédito
+
+- Al seleccionar una línea de la factura se copian UID/Lote/Vencimiento e `invoiceItemIndex`; la devolución valida la misma regla de una unidad base y UID único en el documento.
+- La nota de crédito por devolución copia los campos al reconstruir los ítems devueltos y valida el documento antes de emitir.
+- El stock se reingresa por producto/cantidad; UID/Lote/Vencimiento quedan como información del documento y no se usan para consumir un lote real. El visor, ticket y PDF de devolución/nota muestran las líneas no vacías.
+- Observación pendiente: el backend valida producto/índice/cantidad, pero todavía no compara el UID devuelto contra el UID de la línea original de la factura. Ver [`observaciones_vencimiento_lote_uid.md`](../observaciones_vencimiento_lote_uid.md).
+
+#### Visores y documentos
+
+- Factura, orden, nota de crédito y devolución muestran Vencimiento/Lote/UID en visor, ticket térmico y PDF A4 solo cuando el ajuste global correspondiente está activo y el valor no está vacío.
+- `InvoiceDisplayConfig` transporta `showExpirationAndBatch`, `showUniqueId` y `saleUniqueIdLabel`; el visor usa el `displayConfig` efectivo.
+- No se imprimen etiquetas vacías (`Lote:`, `Venc:`, `UID:`).
+
+#### Persistencia y validación
+
+- `SaleItem` guarda `expirationDate`, `batchCode` y `uniqueId`; `HoldSaleItem` también.
+- Las reglas estrictas se aplican al **escribir** (`CreateInvoice`, `CreateOrder`, `UpdateOrder`, `CreateCreditNote`, `CreateDevolution`, `CreateHoldSale`, `UpdateHoldSale`) mediante `validate_sale_item_tracking`/`validate_hold_sale_item_tracking`. Los modelos `*InDb` son tolerantes para poder leer documentos históricos.
+- No existe índice para UID, Lote ni Vencimiento; la unicidad es por documento.
+- Límites: `uniqueId` 64, `batchCode` 64, `expirationDate` 12.
+
+---
+
 ## 3. Repositorios y Fuentes de Datos Involucrados
 
 | Concepto | DataSource (`packages/kardex_business/lib/src/data/`) | Repositorio (`packages/kardex_business/lib/src/domain/repositories/`) |

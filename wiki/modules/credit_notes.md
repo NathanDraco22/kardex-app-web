@@ -107,6 +107,7 @@ El diálogo interactivo [`create_credit_note_dialog.dart`](../../lib/src/modules
 - **Búsqueda en Vivo:** Permite buscar una factura emitida por su número correlativo (`docNumber`).
 - **Selección de Productos:** Despliega los ítems facturados con controles numéricos para elegir cuántas unidades se devuelven (con tope en la cantidad originalmente facturada).
 - **Cálculo Automático:** Calcula en tiempo real el importe total en base a los precios unitarios de la factura original.
+- **Trazabilidad Vencimiento/Lote/UID:** copia `expirationDate`, `batchCode` y `uniqueId` desde la línea original, valida la regla de UID (1 unidad base, sin bonificación y UID único en el documento) y muestra las líneas en el visor, ticket y PDF A4. Los valores vacíos no se imprimen.
 - **Resultado:** Reingresa la mercancía al inventario y genera la nota confirmada.
 
 ### 3.2. Por Monto (`CreditNoteType.amount`)

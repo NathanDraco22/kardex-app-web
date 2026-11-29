@@ -108,6 +108,15 @@ class SaleItem {
   /// Solo se usa en notas de crédito por devolución.
   final int? invoiceItemIndex;
 
+  /// Fecha de vencimiento informativa en formato `MM/yy` (opcional).
+  final String expirationDate;
+
+  /// Código de lote informativo (opcional).
+  final String batchCode;
+
+  /// Identificador único universal (UID, IMEI, serie, etc.) (opcional).
+  final String uniqueId;
+
   SaleItem({
     required this.product,
     required this.selectedPrice,
@@ -126,6 +135,9 @@ class SaleItem {
     this.standardUnitName,
     this.standardUnitFactor,
     this.invoiceItemIndex,
+    this.expirationDate = '',
+    this.batchCode = '',
+    this.uniqueId = '',
   });
 
   double get displayQuantity =>
@@ -180,6 +192,37 @@ class SaleItem {
     return (quantity + bonQuantity) / factor;
   }
 
+  /// Líneas informativas de lote, vencimiento e identificador único cuando
+  /// tienen valor.
+  List<String> trackingDetailLines({
+    String uniqueIdLabel = 'UID',
+    bool showExpirationAndBatch = true,
+    bool showUniqueId = true,
+  }) {
+    final lines = <String>[];
+    if (showExpirationAndBatch) {
+      final exp = expirationDate.trim();
+      final batch = batchCode.trim();
+      if (batch.isNotEmpty && exp.isNotEmpty) {
+        lines.add('Lote: $batch · Venc: $exp');
+      } else if (batch.isNotEmpty) {
+        lines.add('Lote: $batch');
+      } else if (exp.isNotEmpty) {
+        lines.add('Venc: $exp');
+      }
+    }
+    if (showUniqueId) {
+      final uid = uniqueId.trim();
+      if (uid.isNotEmpty) {
+        final label = uniqueIdLabel.trim().isEmpty
+            ? 'UID'
+            : uniqueIdLabel.trim();
+        lines.add('$label: $uid');
+      }
+    }
+    return lines;
+  }
+
   factory SaleItem.fromJson(Map<String, dynamic> json) {
     final pct = json['discountPercentage'] ?? 0;
     final totalDisc = json['totalDiscount'] ?? 0;
@@ -202,12 +245,17 @@ class SaleItem {
       totalDiscount: totalDisc,
       total: json['total'],
       conversionFactor: json['conversionFactor'] ?? 1,
-      priceUnitFactor:
-          ((json['priceUnitFactor'] as num?)?.toInt() ?? 1).clamp(1, 1 << 30),
+      priceUnitFactor: ((json['priceUnitFactor'] as num?)?.toInt() ?? 1).clamp(
+        1,
+        1 << 30,
+      ),
       selectedUnitName: json['selectedUnitName'] as String?,
       standardUnitName: json['standardUnitName'] as String?,
       standardUnitFactor: json['standardUnitFactor'] as int?,
       invoiceItemIndex: json['invoiceItemIndex'] as int?,
+      expirationDate: json['expirationDate'] as String? ?? '',
+      batchCode: json['batchCode'] as String? ?? '',
+      uniqueId: json['uniqueId'] as String? ?? '',
     );
   }
 
@@ -239,10 +287,18 @@ class SaleItem {
     if (invoiceItemIndex != null) {
       data['invoiceItemIndex'] = invoiceItemIndex;
     }
+    data['expirationDate'] = expirationDate;
+    data['batchCode'] = batchCode;
+    data['uniqueId'] = uniqueId;
     return data;
   }
 
-  SaleItem copyWith({int? invoiceItemIndex}) {
+  SaleItem copyWith({
+    int? invoiceItemIndex,
+    String? expirationDate,
+    String? batchCode,
+    String? uniqueId,
+  }) {
     return SaleItem(
       product: product,
       selectedPrice: selectedPrice,
@@ -261,6 +317,9 @@ class SaleItem {
       standardUnitName: standardUnitName,
       standardUnitFactor: standardUnitFactor,
       invoiceItemIndex: invoiceItemIndex ?? this.invoiceItemIndex,
+      expirationDate: expirationDate ?? this.expirationDate,
+      batchCode: batchCode ?? this.batchCode,
+      uniqueId: uniqueId ?? this.uniqueId,
     );
   }
 }

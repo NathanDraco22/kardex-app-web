@@ -505,6 +505,21 @@ class _CreditNoteViewer extends StatelessWidget {
                                           ),
                                         ),
                                       ],
+                                      ...item
+                                          .trackingDetailLines(
+                                            uniqueIdLabel: BaseInvoice.displayConfig.saleUniqueIdLabel,
+                                            showExpirationAndBatch: BaseInvoice.displayConfig.showExpirationAndBatch,
+                                            showUniqueId: BaseInvoice.displayConfig.showUniqueId,
+                                          )
+                                          .map(
+                                            (line) => Text(
+                                              line,
+                                              style: const TextStyle(
+                                                color: Colors.blueGrey,
+                                                fontSize: 11,
+                                              ),
+                                            ),
+                                          ),
                                     ],
                                   ),
                                 ),

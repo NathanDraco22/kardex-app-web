@@ -120,6 +120,8 @@ class _CreateProductWithDataDialogState extends State<CreateProductWithDataDialo
     _creationMap['hasIva'] = false;
     _creationMap['altCode'] = "";
     _creationMap['productType'] = ProductType.item.apiValue;
+    _creationMap['trackExpirationAndBatchInInvoice'] = false;
+    _creationMap['trackUniqueIdInSale'] = false;
   }
 
   @override
@@ -196,6 +198,8 @@ class _FormContentState extends State<_FormContent> {
       widget.creationMap['productType'] = nextType.apiValue;
       if (!nextType.tracksInventory) {
         _quantityController.text = "0";
+        widget.creationMap['trackExpirationAndBatchInInvoice'] = false;
+        widget.creationMap['trackUniqueIdInSale'] = false;
       }
       if (nextType == ProductType.service) {
         if (_unitController.text.trim().isEmpty) {
@@ -850,6 +854,62 @@ class _InnerContent extends StatelessWidget {
                   creationMap['isActive'] = value;
                   setState(() {});
                 },
+              );
+            },
+          ),
+          Builder(
+            builder: (context) {
+              final policy = context.watch<AppSettingsCubit>().policy;
+              if (!selectedType.tracksInventory ||
+                  (!policy.showProductExpirationAndBatchToggle &&
+                      !policy.showProductUniqueIdToggle)) {
+                return const SizedBox.shrink();
+              }
+              return Column(
+                children: [
+                  if (policy.showProductExpirationAndBatchToggle)
+                    StatefulBuilder(
+                      builder: (context, setState) {
+                        return SwitchListTile(
+                          value: creationMap['trackExpirationAndBatchInInvoice'] ?? false,
+                          tileColor: Colors.grey.shade100,
+                          title: const Text("Vencimiento y Lote en facturas"),
+                          onChanged: (value) {
+                            creationMap['trackExpirationAndBatchInInvoice'] = value;
+                            setState(() {});
+                          },
+                        );
+                      },
+                    ),
+                  if (policy.showProductUniqueIdToggle) ...[
+                    StatefulBuilder(
+                      builder: (context, setState) {
+                        return SwitchListTile(
+                          value: creationMap['trackUniqueIdInSale'] ?? false,
+                          tileColor: Colors.grey.shade100,
+                          title: Text("Usar ${policy.saleUniqueIdLabel} en ventas"),
+                          onChanged: (value) {
+                            creationMap['trackUniqueIdInSale'] = value;
+                            setState(() {});
+                          },
+                        );
+                      },
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Text(
+                        "Solo para productos que se venden por unidad base "
+                        "(ej. teléfono, auto, equipo con serie). No lo actives "
+                        "para productos por peso, volumen, caja o fracción; "
+                        "para esos usa Lote y Vencimiento.",
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.orange.shade900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               );
             },
           ),

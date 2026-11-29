@@ -5,6 +5,7 @@ import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/cubits/shift/shift_cubit.dart';
 import 'package:kardex_app_front/src/core/access_manager.dart';
 import 'package:kardex_business/kardex_business.dart';
+import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
 import 'package:kardex_app_front/widgets/dialogs/models/commercial_product_result.dart';
 
 class ClientInvoiceViewController extends ChangeNotifier {
@@ -92,8 +93,36 @@ class ClientInvoiceViewController extends ChangeNotifier {
 
   int get totalItems => items.length;
 
+  String? validateTracking(
+    CommercialProductResult item, {
+    CommercialProductResult? ignore,
+  }) {
+    final uid = item.uniqueId.trim();
+    if (uid.isEmpty) return null;
+
+    if (item.baseQuantity != 1 ||
+        item.selectedUnitIndex != 0 ||
+        item.conversionFactor != 1) {
+      return 'Con UID, la cantidad debe ser 1 unidad base, sin bonificación y en la unidad base.';
+    }
+
+    final duplicated = items.any(
+      (i) => i != ignore && i.uniqueId.trim() == uid,
+    );
+    if (duplicated) {
+      return 'El UID "$uid" ya está agregado en este documento.';
+    }
+
+    return null;
+  }
+
   void addItem(CommercialProductResult item) {
-    final existingItem = items.any((i) => i.product.id == item.product.id);
+    final uid = item.uniqueId.trim();
+    final existingItem = items.any((i) {
+      if (i.product.id != item.product.id) return false;
+      if (uid.isEmpty) return i.uniqueId.trim().isEmpty;
+      return i.uniqueId.trim() == uid;
+    });
     if (existingItem) return;
 
     item.roundUpLineTotals = applyInvoiceRounding;
@@ -206,6 +235,9 @@ class ClientInvoiceViewController extends ChangeNotifier {
         selectedUnitName: commercial.selectedUnitName.isNotEmpty ? commercial.selectedUnitName : product.unitName,
         standardUnitName: product.defaultUnitName,
         standardUnitFactor: product.defaultUnitFactor,
+        expirationDate: commercial.expirationDate,
+        batchCode: commercial.batchCode,
+        uniqueId: commercial.uniqueId,
       );
     }).toList();
 
@@ -215,6 +247,12 @@ class ClientInvoiceViewController extends ChangeNotifier {
   CreateInvoice? generateCreateInvoice(BuildContext context) {
     final saleItems = createSaleItemFromCommercial();
     final currentClient = selectedClient;
+
+    final trackingError = SaleTrackingPolicy.validateDocument(saleItems);
+    if (trackingError != null) {
+      DialogManager.showErrorDialog(context, trackingError);
+      return null;
+    }
 
     if (currentClient == null) return null;
 

@@ -41,6 +41,8 @@ class BaseProduct {
   final int wholesaleUnitIndex;
   final int priceUnitFactor;
   final bool showBasicUnit;
+  final bool trackExpirationAndBatchInInvoice;
+  final bool trackUniqueIdInSale;
 
   bool get tracksInventory => productType.tracksInventory;
   bool get isService => productType.isService;
@@ -55,9 +57,13 @@ class BaseProduct {
   }
 
   int get defaultUnitFactor {
-    if (defaultUnitIndex == 0 || extraUnits.isEmpty) return 1;
+    if (defaultUnitIndex == 0 || extraUnits.isEmpty) {
+      return 1;
+    }
     final idx = defaultUnitIndex - 1;
-    if (idx >= 0 && idx < extraUnits.length) return extraUnits[idx].conversionFactor;
+    if (idx >= 0 && idx < extraUnits.length) {
+      return extraUnits[idx].conversionFactor;
+    }
     return 1;
   }
 
@@ -90,6 +96,8 @@ class BaseProduct {
     this.wholesaleUnitIndex = 0,
     this.priceUnitFactor = 1,
     this.showBasicUnit = true,
+    this.trackExpirationAndBatchInInvoice = false,
+    this.trackUniqueIdInSale = false,
   });
 
   factory BaseProduct.fromJson(Map<String, dynamic> json) {
@@ -116,6 +124,9 @@ class BaseProduct {
       wholesaleUnitIndex: (json['wholesaleUnitIndex'] as num?)?.toInt() ?? 0,
       priceUnitFactor: rawPriceFactor < 1 ? 1 : rawPriceFactor,
       showBasicUnit: json['showBasicUnit'] as bool? ?? true,
+      trackExpirationAndBatchInInvoice:
+          json['trackExpirationAndBatchInInvoice'] as bool? ?? false,
+      trackUniqueIdInSale: json['trackUniqueIdInSale'] as bool? ?? false,
     );
   }
 
@@ -139,6 +150,8 @@ class BaseProduct {
       'wholesaleUnitIndex': wholesaleUnitIndex,
       'priceUnitFactor': priceUnitFactor < 1 ? 1 : priceUnitFactor,
       'showBasicUnit': showBasicUnit,
+      'trackExpirationAndBatchInInvoice': trackExpirationAndBatchInInvoice,
+      'trackUniqueIdInSale': trackUniqueIdInSale,
     };
   }
 }
@@ -163,6 +176,8 @@ class CreateProduct extends BaseProduct {
     super.wholesaleUnitIndex,
     super.priceUnitFactor,
     super.showBasicUnit,
+    super.trackExpirationAndBatchInInvoice,
+    super.trackUniqueIdInSale,
   });
 
   factory CreateProduct.fromJson(Map json) {
@@ -189,6 +204,9 @@ class CreateProduct extends BaseProduct {
       wholesaleUnitIndex: (json['wholesaleUnitIndex'] as num?)?.toInt() ?? 0,
       priceUnitFactor: rawPriceFactor < 1 ? 1 : rawPriceFactor,
       showBasicUnit: json['showBasicUnit'] as bool? ?? true,
+      trackExpirationAndBatchInInvoice:
+          json['trackExpirationAndBatchInInvoice'] as bool? ?? false,
+      trackUniqueIdInSale: json['trackUniqueIdInSale'] as bool? ?? false,
     );
   }
 
@@ -212,6 +230,8 @@ class CreateProduct extends BaseProduct {
       wholesaleUnitIndex: wholesaleUnitIndex,
       priceUnitFactor: priceUnitFactor,
       showBasicUnit: showBasicUnit,
+      trackExpirationAndBatchInInvoice: trackExpirationAndBatchInInvoice,
+      trackUniqueIdInSale: trackUniqueIdInSale,
     );
   }
 }
@@ -236,6 +256,8 @@ class UpdateProduct {
   final int? wholesaleUnitIndex;
   final int? priceUnitFactor;
   final bool? showBasicUnit;
+  final bool? trackExpirationAndBatchInInvoice;
+  final bool? trackUniqueIdInSale;
 
   UpdateProduct({
     this.name,
@@ -256,6 +278,8 @@ class UpdateProduct {
     this.wholesaleUnitIndex,
     this.priceUnitFactor,
     this.showBasicUnit,
+    this.trackExpirationAndBatchInInvoice,
+    this.trackUniqueIdInSale,
   });
 
   factory UpdateProduct.fromJson(Map json) {
@@ -282,6 +306,9 @@ class UpdateProduct {
       wholesaleUnitIndex: (json['wholesaleUnitIndex'] as num?)?.toInt(),
       priceUnitFactor: (json['priceUnitFactor'] as num?)?.toInt(),
       showBasicUnit: json['showBasicUnit'] as bool?,
+      trackExpirationAndBatchInInvoice:
+          json['trackExpirationAndBatchInInvoice'] as bool?,
+      trackUniqueIdInSale: json['trackUniqueIdInSale'] as bool?,
     );
   }
 
@@ -305,6 +332,8 @@ class UpdateProduct {
       'wholesaleUnitIndex': wholesaleUnitIndex,
       'priceUnitFactor': priceUnitFactor,
       'showBasicUnit': showBasicUnit,
+      'trackExpirationAndBatchInInvoice': trackExpirationAndBatchInInvoice,
+      'trackUniqueIdInSale': trackUniqueIdInSale,
     };
     data.removeWhere((key, value) => value == null);
     return data;
@@ -337,6 +366,8 @@ class ProductInDb extends BaseProduct {
     super.wholesaleUnitIndex,
     super.priceUnitFactor,
     super.showBasicUnit,
+    super.trackExpirationAndBatchInInvoice,
+    super.trackUniqueIdInSale,
     this.isDeleted = false,
     required this.createdAt,
     this.updatedAt,
@@ -367,6 +398,9 @@ class ProductInDb extends BaseProduct {
       wholesaleUnitIndex: (json['wholesaleUnitIndex'] as num?)?.toInt() ?? 0,
       priceUnitFactor: rawPriceFactor < 1 ? 1 : rawPriceFactor,
       showBasicUnit: json['showBasicUnit'] as bool? ?? true,
+      trackExpirationAndBatchInInvoice:
+          json['trackExpirationAndBatchInInvoice'] as bool? ?? false,
+      trackUniqueIdInSale: json['trackUniqueIdInSale'] as bool? ?? false,
       isDeleted: json['isDeleted'] as bool? ?? false,
       createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt'] as int),
       updatedAt: json['updatedAt'] != null ? DateTime.fromMillisecondsSinceEpoch(json['updatedAt'] as int) : null,
@@ -410,6 +444,8 @@ class ProductInDbInBranch extends ProductInDb {
     super.wholesaleUnitIndex,
     super.priceUnitFactor,
     super.showBasicUnit,
+    super.trackExpirationAndBatchInInvoice,
+    super.trackUniqueIdInSale,
     super.isDeleted,
     required super.createdAt,
     super.updatedAt,
@@ -442,6 +478,9 @@ class ProductInDbInBranch extends ProductInDb {
       wholesaleUnitIndex: (json['wholesaleUnitIndex'] as num?)?.toInt() ?? 0,
       priceUnitFactor: rawPriceFactor < 1 ? 1 : rawPriceFactor,
       showBasicUnit: json['showBasicUnit'] as bool? ?? true,
+      trackExpirationAndBatchInInvoice:
+          json['trackExpirationAndBatchInInvoice'] as bool? ?? false,
+      trackUniqueIdInSale: json['trackUniqueIdInSale'] as bool? ?? false,
       isDeleted: json['isDeleted'] ?? false,
       createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt']),
       updatedAt: json['updatedAt'] != null ? DateTime.fromMillisecondsSinceEpoch(json['updatedAt']) : null,
@@ -483,6 +522,8 @@ class ProductInDbInBranch extends ProductInDb {
     int? wholesaleUnitIndex,
     int? priceUnitFactor,
     bool? showBasicUnit,
+    bool? trackExpirationAndBatchInInvoice,
+    bool? trackUniqueIdInSale,
   }) {
     return ProductInDbInBranch(
       id: id ?? this.id,
@@ -509,6 +550,11 @@ class ProductInDbInBranch extends ProductInDb {
       wholesaleUnitIndex: wholesaleUnitIndex ?? this.wholesaleUnitIndex,
       priceUnitFactor: priceUnitFactor ?? this.priceUnitFactor,
       showBasicUnit: showBasicUnit ?? this.showBasicUnit,
+      trackExpirationAndBatchInInvoice:
+          trackExpirationAndBatchInInvoice ??
+          this.trackExpirationAndBatchInInvoice,
+      trackUniqueIdInSale:
+          trackUniqueIdInSale ?? this.trackUniqueIdInSale,
     );
   }
 }

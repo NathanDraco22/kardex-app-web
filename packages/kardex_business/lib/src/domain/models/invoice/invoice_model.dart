@@ -13,10 +13,16 @@ class InvoiceDisplayConfig {
   const InvoiceDisplayConfig({
     this.showItemsSummary = false,
     this.showOrderCreator = false,
+    this.showExpirationAndBatch = false,
+    this.showUniqueId = false,
+    this.saleUniqueIdLabel = 'UID',
   });
 
   final bool showItemsSummary;
   final bool showOrderCreator;
+  final bool showExpirationAndBatch;
+  final bool showUniqueId;
+  final String saleUniqueIdLabel;
 }
 
 typedef InvoiceDisplayConfigResolver = InvoiceDisplayConfig Function();

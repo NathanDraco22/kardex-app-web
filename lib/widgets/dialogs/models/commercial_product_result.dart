@@ -51,6 +51,9 @@ class CommercialProductResult {
   int selectedUnitIndex = 0;
   int conversionFactor = 1;
   String selectedUnitName = '';
+  String expirationDate = '';
+  String batchCode = '';
+  String uniqueId = '';
 
   int get baseQuantity => (quantity * conversionFactor).round();
 
@@ -158,6 +161,9 @@ class CommercialProductResult {
     int? conversionFactor,
     String? selectedUnitName,
     bool? roundUpLineTotals,
+    String? expirationDate,
+    String? batchCode,
+    String? uniqueId,
   }) {
     final result = CommercialProductResult(
       product: product ?? this.product,
@@ -193,6 +199,9 @@ class CommercialProductResult {
     result.selectedUnitIndex = selectedUnitIndex ?? this.selectedUnitIndex;
     result.conversionFactor = conversionFactor ?? this.conversionFactor;
     result.selectedUnitName = selectedUnitName ?? this.selectedUnitName;
+    result.expirationDate = expirationDate ?? this.expirationDate;
+    result.batchCode = batchCode ?? this.batchCode;
+    result.uniqueId = uniqueId ?? this.uniqueId;
 
     return result;
   }

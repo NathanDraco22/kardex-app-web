@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/constants/feature_flags.dart';
@@ -96,6 +97,8 @@ class _CreateProductDialogState extends State<CreateProductDialog> {
     creationMap['hasIva'] = widget.product?.hasIva ?? false;
     creationMap['altCode'] = widget.product?.altCode ?? "";
     creationMap['productType'] = (widget.product?.productType ?? ProductType.item).apiValue;
+    creationMap['trackExpirationAndBatchInInvoice'] = widget.product?.trackExpirationAndBatchInInvoice ?? false;
+    creationMap['trackUniqueIdInSale'] = widget.product?.trackUniqueIdInSale ?? false;
   }
 
   @override

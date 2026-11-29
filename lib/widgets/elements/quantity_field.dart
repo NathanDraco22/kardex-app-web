@@ -190,6 +190,23 @@ class _QuantityFieldState extends State<QuantityField> {
         widget.onChanged(rounded);
       }
     }
+
+    // Sincroniza cambios externos de initialValue (por ejemplo, al forzar
+    // "1 unidad base" desde las reglas de UID). No interfiere con la escritura
+    // normal porque el valor parseado coincide con el nuevo initialValue.
+    if (widget.controller == null &&
+        widget.initialValue != null &&
+        widget.initialValue != oldWidget.initialValue) {
+      final currentValue = _parseCurrentValue();
+      if ((currentValue - widget.initialValue!).abs() > _comparisonTolerance) {
+        _controller.text = widget.initialValue == 0.0
+            ? ''
+            : UnitConversionTool.formatQuantity(
+                widget.initialValue!,
+                maxDecimals: _maxDecimals,
+              );
+      }
+    }
   }
 
   @override

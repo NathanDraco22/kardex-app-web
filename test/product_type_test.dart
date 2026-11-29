@@ -286,5 +286,33 @@ void main() {
       expect(result.account.lastCost, 0);
       expect(result.account.maximumCost, 0);
     });
+
+    test('updateWithProduct conserva showBasicUnit y los flags de tracking', () {
+      final now = DateTime.fromMillisecondsSinceEpoch(1700000000000);
+      final original = _buildBranchProduct(
+        id: 'p-2',
+        productType: ProductType.item,
+      );
+
+      final updatedBase = ProductInDb(
+        id: 'p-2',
+        name: 'Producto serializado',
+        unitName: 'Unidad',
+        categoryName: 'General',
+        tags: const [],
+        hasIva: true,
+        productType: ProductType.item,
+        branchId: 'branch-1',
+        showBasicUnit: false,
+        trackExpirationAndBatchInInvoice: true,
+        trackUniqueIdInSale: true,
+        createdAt: now,
+      );
+
+      final result = original.updateWithProduct(updatedBase);
+      expect(result.showBasicUnit, isFalse);
+      expect(result.trackExpirationAndBatchInInvoice, isTrue);
+      expect(result.trackUniqueIdInSale, isTrue);
+    });
   });
 }

@@ -110,6 +110,14 @@ class _RootScaffold extends StatelessWidget {
             }
             if (!await ShiftGuard.ensureShiftReady(context)) return;
             if (!context.mounted) return;
+            final trackingError = SaleTrackingPolicy.validateDocument(
+              selectedItems,
+            );
+            if (trackingError != null) {
+              await DialogManager.showErrorDialog(context, trackingError);
+              return;
+            }
+
             final total = selectedItems.fold<int>(
               0,
               (previousValue, element) => previousValue + element.total,

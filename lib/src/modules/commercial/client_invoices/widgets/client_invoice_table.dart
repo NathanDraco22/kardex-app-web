@@ -224,6 +224,16 @@ class _ClientInvoiceTableState extends State<ClientInvoiceTable> {
                             return;
                           }
 
+                          final trackingError = widget.controller.validateTracking(res);
+                          if (trackingError != null) {
+                            if (!context.mounted) return;
+                            await DialogManager.showErrorDialog(
+                              context,
+                              trackingError,
+                            );
+                            return;
+                          }
+
                           widget.controller.addItem(res);
                           if (!context.mounted) return;
                           ClientInvoiceWebMediator.of(context).viewController.refresh();
@@ -270,6 +280,12 @@ class _ClientInvoiceTableState extends State<ClientInvoiceTable> {
             return;
           }
           if (res.quantity <= 0) return;
+          final trackingError = controller.validateTracking(res, ignore: item);
+          if (trackingError != null) {
+            if (!context.mounted) return;
+            await DialogManager.showErrorDialog(context, trackingError);
+            return;
+          }
           controller.updateItem(item, res);
         },
         onEdit: (item) async {
@@ -291,6 +307,12 @@ class _ClientInvoiceTableState extends State<ClientInvoiceTable> {
             return;
           }
           if (res.quantity <= 0) return;
+          final trackingError = controller.validateTracking(res, ignore: item);
+          if (trackingError != null) {
+            if (!context.mounted) return;
+            await DialogManager.showErrorDialog(context, trackingError);
+            return;
+          }
           controller.updateItem(item, res);
         },
       );

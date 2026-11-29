@@ -7,4 +7,5 @@ export 'policies/app_settings/suggested_price.dart';
 export 'policies/cash_arqueo/user_cash_arqueo_policy.dart';
 export 'policies/cash_movements/cash_movement_policy.dart';
 export 'policies/clients/client_price_preference_policy.dart';
+export 'policies/commercial/sale_tracking_policy.dart';
 export 'policies/receipts/abono_payment_policy.dart';

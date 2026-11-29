@@ -47,6 +47,7 @@ class CommercialProductUnitSelector extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         DropdownButtonFormField<int>(
+          key: ValueKey(effectiveValue),
           focusNode: focusNode,
           initialValue: effectiveValue,
           isExpanded: true,

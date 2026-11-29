@@ -298,8 +298,7 @@ class _RootScaffold extends StatelessWidget {
                             String? shiftId;
                             if (shiftPolicy.linkToShift && getIt.isRegistered<ShiftCubit>()) {
                               final shiftCubit = getIt<ShiftCubit>();
-                              if (shiftCubit.hasOpenShift &&
-                                  shiftCubit.currentShift?.branchId == order.branchId) {
+                              if (shiftCubit.hasOpenShift && shiftCubit.currentShift?.branchId == order.branchId) {
                                 shiftId = shiftCubit.currentShift!.id;
                               }
                             }
@@ -504,7 +503,8 @@ class _BodyState extends State<_Body> {
                                       ),
                                       ButtonSegment<PaymentType>(
                                         value: PaymentType.credit,
-                                        enabled: !isSaleClient &&
+                                        enabled:
+                                            !isSaleClient &&
                                             AccessManager().hasCurrentCapability(
                                               RoleCapability.allowCreditInvoicing,
                                             ),
@@ -513,8 +513,8 @@ class _BodyState extends State<_Body> {
                                             : (!AccessManager().hasCurrentCapability(
                                                     RoleCapability.allowCreditInvoicing,
                                                   )
-                                                ? "Tu rol no tiene permitido facturar a crédito"
-                                                : null),
+                                                  ? "Tu rol no tiene permitido facturar a crédito"
+                                                  : null),
                                         label: const Text(
                                           "CRÉDITO",
                                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
@@ -705,10 +705,19 @@ class _BodyState extends State<_Body> {
                 : commercial.product.unitName,
             standardUnitName: commercial.product.defaultUnitName,
             standardUnitFactor: commercial.product.defaultUnitFactor,
+            expirationDate: commercial.expirationDate,
+            batchCode: commercial.batchCode,
+            uniqueId: commercial.uniqueId,
           );
 
           List<SaleItem> newItems = List.from(saleItems);
           newItems[i] = newItem;
+
+          final trackingError = SaleTrackingPolicy.validateDocument(newItems);
+          if (trackingError != null) {
+            await DialogManager.showErrorDialog(context, trackingError);
+            return;
+          }
 
           int newTotal = 0;
           int newTotalCost = 0;
@@ -813,8 +822,17 @@ class _BodyState extends State<_Body> {
                     : commercial.product.unitName,
                 standardUnitName: commercial.product.defaultUnitName,
                 standardUnitFactor: commercial.product.defaultUnitFactor,
+                expirationDate: commercial.expirationDate,
+                batchCode: commercial.batchCode,
+                uniqueId: commercial.uniqueId,
               ),
             );
+
+            final trackingError = SaleTrackingPolicy.validateDocument(newItems);
+            if (trackingError != null) {
+              await DialogManager.showErrorDialog(context, trackingError);
+              return;
+            }
 
             int newTotal = 0;
             int newTotalCost = 0;

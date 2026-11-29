@@ -164,6 +164,12 @@ La arquitectura es **Onion + BLoC/Cubit**: la UI consume cubits, los cubits cons
 | [`modules/home_and_navigation.md`](./modules/home_and_navigation.md) | Login, multi-sucursal, home y atajos. |
 | [`modules/advanced_tools.md`](./modules/advanced_tools.md) | Estadísticas y proyecciones. |
 
+### 📌 Observaciones y pendientes
+
+| Enlace | Qué encontrarás |
+| :--- | :--- |
+| [`observaciones_vencimiento_lote_uid.md`](./observaciones_vencimiento_lote_uid.md) | Pendientes MEDIO/BAJO de Vencimiento/Lote y UID, reglas implementadas y fallo preexistente ajeno. |
+
 ### 📋 Documentos de trabajo (fuera de la wiki)
 
 | Enlace | Qué encontrarás |
@@ -179,6 +185,7 @@ La arquitectura es **Onion + BLoC/Cubit**: la UI consume cubits, los cubits cons
 | Tarea | Edición | Archivos a abrir |
 | :--- | :--- | :--- |
 | POS / venta rápida | Ambas | `lib/src/modules/commercial/sale_terminal/`, [`modules/commercial.md`](./modules/commercial.md) |
+| Vencimiento/Lote y UID | Ambas | [`modules/commercial.md`](./modules/commercial.md#28-seguimiento-de-vencimientolote-y-uid-transversal), [`modules/settings.md`](./modules/settings.md), [`observaciones_vencimiento_lote_uid.md`](./observaciones_vencimiento_lote_uid.md) |
 | Facturación / proformas | Ambas | `lib/src/modules/commercial/client_invoices/`, `proforma/`, `current_proforma/` |
 | Notas de crédito | Ambas | `lib/src/modules/commercial/credit_notes/`, [`modules/credit_notes.md`](./modules/credit_notes.md) |
 | Cobros / recibos | Ambas | `lib/src/modules/commercial/receipt_history/`, `lib/src/modules/pending_accounts/` |

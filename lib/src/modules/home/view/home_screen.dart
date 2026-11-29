@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/cubits/shortcuts/shortcuts_cubit.dart';
+import 'package:kardex_app_front/src/modules/home/data/home_shortcut_resolver.dart';
 import 'package:kardex_app_front/cubits/toast/toast_cubit.dart';
 import 'package:kardex_app_front/cubits/near_expiration/near_expiration_cubit.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
@@ -91,7 +92,11 @@ class _RootScaffold extends StatelessWidget {
         final policy = context.watch<AppSettingsCubit>().policy;
         final businessName = authState.servin.name.trim().isNotEmpty ? authState.servin.name.trim() : "Neptuno App";
 
-        final hasShortcuts = context.watch<ShortcutsCubit>().state.shortcuts.isNotEmpty;
+        final shortcuts = context.watch<ShortcutsCubit>().state.shortcuts;
+        final shortcutResolver = HomeShortcutResolver.build(context);
+        final hasShortcuts = shortcuts.any(
+          (shortcut) => shortcutResolver.canAccess(shortcut.routeName),
+        );
         final showShortcutsFab = hasShortcuts && !context.isDesktop();
 
         return BlocListener<ToastCubit, ToastState>(

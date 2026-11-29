@@ -175,6 +175,14 @@ Future<void> saveAnonInvoiceAction(
     }
   }
 
+  final trackingError = SaleTrackingPolicy.validateDocument(
+    viewController.createSaleItemFromCommercial(),
+  );
+  if (trackingError != null) {
+    await DialogManager.showErrorDialog(context, trackingError);
+    return;
+  }
+
   if (!await ShiftGuard.ensureShiftReady(context)) return;
   if (!context.mounted) return;
 
