@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_state.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/shifts/cubit/shift_cash_movement_cubit/write_shift_cash_movements_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/shifts/dialogs/close_shift_dialog.dart';
@@ -541,6 +543,41 @@ class _ShiftViewerDialogState extends State<ShiftViewerDialog> {
     );
   }
 
+  Widget _buildCreateMovementButton(bool isOpen) {
+    final settingsCubit = getIt.isRegistered<AppSettingsCubit>()
+        ? getIt<AppSettingsCubit>()
+        : null;
+    if (settingsCubit == null) return const SizedBox.shrink();
+
+    return BlocBuilder<AppSettingsCubit, AppSettingsState>(
+      bloc: settingsCubit,
+      builder: (context, _) {
+        final canCreate = isOpen &&
+            settingsCubit.currentSettings != null &&
+            settingsCubit.policy.useShifts;
+        if (!canCreate) return const SizedBox.shrink();
+
+        return Align(
+          alignment: Alignment.centerRight,
+          child: FilledButton.icon(
+            onPressed: () async {
+              final created = await showCreateCashMovementDialog(
+                context,
+                shift: _shift,
+                branchId: _shift.branchId,
+              );
+              if (created != null && mounted) {
+                _loadArqueo();
+              }
+            },
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Nuevo Movimiento'),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildMovementsTab(bool isOpen) {
     if (_loading && _arqueo == null) {
       return const Center(child: CircularProgressIndicator());
@@ -551,23 +588,7 @@ class _ShiftViewerDialogState extends State<ShiftViewerDialog> {
 
     return Column(
       children: [
-        if (isOpen)
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton.icon(
-              onPressed: () async {
-                final created = await showCreateCashMovementDialog(
-                  context,
-                  shift: _shift,
-                );
-                if (created != null && mounted) {
-                  _loadArqueo();
-                }
-              },
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Nuevo Movimiento'),
-            ),
-          ),
+        _buildCreateMovementButton(isOpen),
         const SizedBox(height: 8),
         Expanded(
           child: list.isEmpty

@@ -29,6 +29,7 @@ export 'devolution/devolution.dart';
 export 'credit_note/credit_note.dart';
 export 'composite/client_pending_invoices_composite.dart';
 export 'composite/shift_arqueo_composite.dart';
+export 'composite/users_cash_arqueo_composite.dart';
 export 'entry_doc/entry_doc.dart';
 export 'entry_doc/entry_doc_model.dart';
 export 'entry_history/entry_history_model.dart';

@@ -31,7 +31,8 @@ lib/src/modules/commercial/
 ├── product_demand_vs_stock/             # Comparador de demanda proyectada vs existencia física
 ├── product_movements/                   # Movimientos comerciales de productos
 ├── product_price_setting/               # Configurador dinámico de precios de venta
-└── user_operations_results/             # Cierre y arqueo de operaciones por vendedor/cajero
+├── user_operations_results/             # Cierre y arqueo de operaciones por vendedor/cajero
+└── users_arqueo/                        # Arqueo de efectivo de varios usuarios en un día
 ```
 
 ---
@@ -92,6 +93,24 @@ lib/src/modules/commercial/
 - **`invoice_by_product`:** **Ventas de un Producto**. Consulta las facturas que incluyen un artículo específico con rango de fechas, filtro de cliente y usuario, resumen de facturas/unidades/monto y visor de factura al tocar. Excluye facturas anuladas.
 - **`user_operations_results`:** Muestra el desglose de ventas, cobros y anulaciones agrupados por usuario para el cierre de turno y arqueo de caja.
 
+### 2.7. Arqueo de Usuarios (`users_arqueo`)
+- **Propósito:** Consulta independiente del arqueo y resultados por usuario. Permite elegir **un solo día** y **varios usuarios** para ver el efectivo neto de cada uno.
+- **Estado inicial:** Sin usuarios preseleccionados; muestra “Selecciona uno o más usuarios para ver su arqueo”.
+- **Filtros:** Selector múltiple “Usuarios (N)” con búsqueda por nombre/rol, `DatePickerButton` de fecha única y botón de refresco. Un vendedor solo puede seleccionar su propio usuario.
+- **Tarjeta por usuario:** Cabecera con avatar, nombre y rol; fila expandible “Dinero en Efectivo”; entradas y salidas de caja. Al expandir muestra facturas de contado, abonos de contado, entradas, salidas, devoluciones confirmadas (resta) y notas de crédito de monto (informativo, no resta), cada uno con monto y cantidad.
+- **Fórmula:** `Dinero en Efectivo = facturas contado + abonos contado + entradas - salidas - devoluciones confirmadas`. Las notas de crédito `amount` se muestran como dato informativo y no afectan el neto. Las devoluciones se limitan a `status == "confirmed"` y factura original distinta de crédito; las notas a `type == "amount"` con estado aprobado/confirmado/aplicado.
+- **Carga:** mientras el cubit está ocupado (`isBusy`, que incluye carga y reintento), los filtros (usuarios, limpiar, fecha y refresco) se deshabilitan y se ignoran cargas o acciones concurrentes. Al terminar el reintento, el emit final reconstruye la barra habilitada.
+- **Movimientos de Caja asociados:** el acceso por usuario consulta solo el día actual; el encabezado muestra “Hoy” solo si el rango coincide y, con un rango personalizado, la fecha o el rango `dd/MM/yy - dd/MM/yy`.
+- **Policy:** `UserCashArqueoPolicy` en `packages/kardex_business/lib/src/core/policies/cash_arqueo/user_cash_arqueo_policy.dart`; `UserCashArqueoSummaryComposite.toSummary()` construye el summary y `UserCashArqueoPolicy.aggregate(...)` consolida los exitosos.
+- **Carga composite:** el cubit usa `CompositeRepository.getUsersCashArqueo(...)` y `GET /composite/users-cash-arqueo` para traer todos los resúmenes en una sola llamada. Los usuarios sin fila quedan en ceros y `UsersArqueoEntry.result` es null.
+- **Impresión bajo demanda:** al imprimir un usuario, la pantalla consulta `GET /reports/total-results-by-date-range` solo para ese usuario y fechas; el menú se ofrece con `summary != null`. El documento se genera con un resumen recalculado desde ese `TotalsResult` (`buildUserCashArqueoPrintSummary`), no con el summary del composite. La impresión del total usa los summaries del composite.
+- **Total consolidado:** `ReadUsersArqueoLoaded.totalSummary` alimenta `UsersCashArqueoTotalCard`, primera tarjeta de la lista, con “Total de 1 usuario” / “Total de N usuarios”, neto, entradas, salidas, “N con error”, “N recalculando” y el mismo desglose expandible. El encabezado usa color sólido y, si hay sucursal, ofrece impresión del consolidado.
+- **Impresión por usuario:** cada tarjeta con `summary` ofrece un menú de impresión reutilizable (`UserCashArqueoPrintMenu`) con “Ticket térmico” (`printUserCashArqueoTicket`) y “PDF A4” (`printUserCashArqueoPdf`). Si `entry.result` es null, la pantalla consulta el reporte de ese usuario antes de imprimir. El PDF usa `UserCashArqueoPdfTemplate` (A4, fuente base Noto Sans con soporte Unicode, resumen de caja física, movimientos y firmas); el ticket se genera en 58/80 mm. Sin sucursal activa se muestra un toast y no se imprime.
+- **Impresión del consolidado:** `UsersCashArqueoPdfTemplate` genera el A4 con resumen y tabla por usuario; `printUsersCashArqueoTicket`/`generateUsersCashArqueoTicketPdf` generan el ticket. Usan `UserCashArqueoPrintEntry` y el nombre `arqueo_usuarios_<yyyyMMdd>.pdf`.
+- **Backend:** `GET /reports/total-results-by-date-range` incluye `devolutionTotal`, `devolutionCount`, `creditNoteTotal` y `creditNoteCount` cuando se envía `userId`.
+- **Permisos:** Mismo gate que “Arqueo y Resultados por Usuario” (`CommercialSubModules.createInvoice`).
+- **Sincronización `main` → `lite`:** la policy, el modelo y el selector son compartidos; en `lite` deben replicarse la ruta y la exposición en su Home y menú Comercial.
+
 ---
 
 ### 2.6. Facturas por Cobrar y Cobranza Compuesta (`pending_invoice` & Composite API)
@@ -135,6 +154,7 @@ lib/src/modules/commercial/
 - `/commercial/invoice-cancellation-requests`: Solicitudes de anulación de factura (solicitud, aprobación/rechazo por Supervisor/Admin).
 - `/commercial/receipt-cancellation-requests`: Solicitudes de anulación de recibos (visibles según `useReceiptCancellations` en `AppSettings`).
 - `/commercial/user-operations-results`: Arqueo y resultados por usuario.
+- `/commercial/users-arqueo`: Arqueo de efectivo de varios usuarios para un solo día.
 
 ---
 

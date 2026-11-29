@@ -14,6 +14,10 @@ class TotalsResult {
     required this.detailInvoices,
     this.expenses,
     this.shiftCashMovements = const [],
+    this.devolutionTotal = 0,
+    this.devolutionCount = 0,
+    this.creditNoteTotal = 0,
+    this.creditNoteCount = 0,
   });
 
   String branchId;
@@ -23,6 +27,10 @@ class TotalsResult {
   List<ReceiptInDb> detailReceipts;
   final ExpenseTotals? expenses;
   final List<ShiftCashMovementInDb> shiftCashMovements;
+  final int devolutionTotal;
+  final int devolutionCount;
+  final int creditNoteTotal;
+  final int creditNoteCount;
 
   factory TotalsResult.fromJson(Map<String, dynamic> map) {
     return TotalsResult(
@@ -51,6 +59,10 @@ class TotalsResult {
               ?.map((e) => ShiftCashMovementInDb.fromJson(e as Map<String, dynamic>))
               .toList() ??
           [],
+      devolutionTotal: (map['devolutionTotal'] as num?)?.toInt() ?? 0,
+      devolutionCount: (map['devolutionCount'] as num?)?.toInt() ?? 0,
+      creditNoteTotal: (map['creditNoteTotal'] as num?)?.toInt() ?? 0,
+      creditNoteCount: (map['creditNoteCount'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -63,6 +75,10 @@ class TotalsResult {
       'detailInvoices': detailInvoices.map((e) => e.toJson()).toList(),
       if (expenses != null) 'expenses': expenses!.toJson(),
       'shiftCashMovements': shiftCashMovements.map((e) => e.toJson()).toList(),
+      'devolutionTotal': devolutionTotal,
+      'devolutionCount': devolutionCount,
+      'creditNoteTotal': creditNoteTotal,
+      'creditNoteCount': creditNoteCount,
     };
   }
 }

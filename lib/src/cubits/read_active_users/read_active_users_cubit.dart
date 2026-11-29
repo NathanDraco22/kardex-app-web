@@ -8,10 +8,10 @@ class ReadActiveUsersCubit extends Cubit<ReadActiveUsersState> {
 
   final UsersRepository usersRepository;
 
-  Future<void> loadActiveUsers() async {
+  Future<void> loadActiveUsers({String? branchId}) async {
     emit(ReadActiveUsersLoading());
     try {
-      final users = await usersRepository.getAllActiveUsers();
+      final users = await usersRepository.getAllActiveUsers(branchId: branchId);
       emit(ReadActiveUsersSuccess(users));
     } catch (error) {
       emit(ReadActiveUsersError(error.toString()));

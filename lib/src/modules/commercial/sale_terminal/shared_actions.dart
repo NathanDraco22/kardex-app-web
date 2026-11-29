@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/cubits/shift/shift_cubit.dart';
 import 'package:kardex_app_front/src/core/terminal_draft_manager.dart';
@@ -168,12 +169,28 @@ Future<void> openPendingClientsModal(
   }
 }
 
-/// Abre directamente el diálogo de movimientos de efectivo del turno activo
-/// en la sucursal actual.
+/// Abre directamente el diálogo de movimientos de efectivo.
+///
+/// Con turnos activos usa el turno abierto de la sucursal actual. Con turnos
+/// desactivados abre los Movimientos de Caja de la sucursal y el usuario
+/// actuales (Admin/root ven todos los usuarios).
 Future<void> openShiftCashMovementsModal(
   BuildContext context, {
   SaleTerminalViewController? viewController,
 }) async {
+  final settingsCubit = getIt.isRegistered<AppSettingsCubit>()
+      ? getIt<AppSettingsCubit>()
+      : null;
+  if (settingsCubit == null || settingsCubit.currentSettings == null) return;
+
+  if (!settingsCubit.policy.useShifts) {
+    await showUserCashMovements(context);
+    if (context.mounted) {
+      viewController?.requestSearchFocus();
+    }
+    return;
+  }
+
   final shiftCubit = getIt<ShiftCubit>();
   if (!shiftCubit.isOpenInCurrentBranch) return;
 

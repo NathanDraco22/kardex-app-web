@@ -101,6 +101,7 @@ Todos los filtros se exportan desde [`lib/widgets/gates/gates.dart`](../lib/widg
 | `OrdersGateFilter` | `orders_gate_filter.dart` | Verifica `AppSettingsCubit.useOrders == true`. | `AppSettingsCubit.stream` |
 | `QuotationsGateFilter` | `quotations_gate_filter.dart` | Verifica `AppSettingsCubit.useQuotations == true`. | `AppSettingsCubit.stream` |
 | `ShiftsGateFilter` | `shifts_gate_filter.dart` | Verifica `AppSettingsCubit.useShifts == true`. | `AppSettingsCubit.stream` |
+| `CashMovementsGateFilter` | `cash_movements_gate_filter.dart` | Verifica que `AppSettingsCubit.currentSettings` esté cargado y `useShifts == false`. Sin settings resueltos deniega. | `AppSettingsCubit.stream` |
 
 > Todos los filtros anteriores verifican `getIt.isRegistered<T>()` antes de resolver cubits globales y aceptan inyección opcional por constructor (`authCubit`, `appSettingsCubit`, `accessManager`) para facilitar pruebas unitarias aisladas.
 

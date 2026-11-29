@@ -13,10 +13,14 @@ import 'package:kardex_app_front/widgets/widgets.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:toastification/toastification.dart';
 
-/// Muestra el diálogo para registrar una entrada o salida libre de efectivo en [shift].
+/// Muestra el diálogo para registrar una entrada o salida libre de efectivo.
+///
+/// Con [shift] el movimiento queda vinculado al turno; sin turno queda anclado
+/// a [branchId] y al usuario creador.
 Future<ShiftCashMovementInDb?> showCreateCashMovementDialog(
   BuildContext context, {
-  required ShiftInDb shift,
+  ShiftInDb? shift,
+  required String branchId,
   CashMovementType? initialType,
 }) {
   return showDialog<ShiftCashMovementInDb?>(
@@ -28,6 +32,7 @@ Future<ShiftCashMovementInDb?> showCreateCashMovementDialog(
       ),
       child: CreateCashMovementDialog(
         shift: shift,
+        branchId: branchId,
         initialType: initialType,
       ),
     ),
@@ -35,23 +40,27 @@ Future<ShiftCashMovementInDb?> showCreateCashMovementDialog(
 }
 
 class CreateCashMovementDialog extends StatefulWidget {
-  final ShiftInDb shift;
+  final ShiftInDb? shift;
+  final String branchId;
   final CashMovementType? initialType;
 
   const CreateCashMovementDialog({
     super.key,
-    required this.shift,
+    this.shift,
+    required this.branchId,
     this.initialType,
   });
 
   static Future<ShiftCashMovementInDb?> show(
     BuildContext context, {
-    required ShiftInDb shift,
+    ShiftInDb? shift,
+    required String branchId,
     CashMovementType? initialType,
   }) =>
       showCreateCashMovementDialog(
         context,
         shift: shift,
+        branchId: branchId,
         initialType: initialType,
       );
 
@@ -122,8 +131,8 @@ class _CreateCashMovementDialogState extends State<CreateCashMovementDialog> {
     final isOut = _type == CashMovementType.outMovement;
 
     final request = CreateShiftCashMovement(
-      branchId: widget.shift.branchId,
-      shiftId: widget.shift.id,
+      branchId: widget.shift?.branchId ?? widget.branchId,
+      shiftId: widget.shift?.id,
       type: _type,
       amount: amount,
       reason: _reasonController.text.trim(),
@@ -139,8 +148,9 @@ class _CreateCashMovementDialogState extends State<CreateCashMovementDialog> {
         await context.read<WriteShiftCashMovementsCubit>().createMovement(request);
     if (!mounted) return;
     if (created != null) {
-      if (getIt.isRegistered<ShiftCubit>() &&
-          getIt<ShiftCubit>().currentShift?.id == widget.shift.id) {
+      if (widget.shift != null &&
+          getIt.isRegistered<ShiftCubit>() &&
+          getIt<ShiftCubit>().currentShift?.id == widget.shift!.id) {
         await getIt<ShiftCubit>().loadActiveShift();
       }
       if (!mounted) return;
@@ -150,7 +160,7 @@ class _CreateCashMovementDialogState extends State<CreateCashMovementDialog> {
           await printCashMovementTicket(
             created,
             branch,
-            shiftDocNumber: widget.shift.docNumber,
+            shiftDocNumber: widget.shift?.docNumber,
           );
         }
       }
@@ -172,6 +182,9 @@ class _CreateCashMovementDialogState extends State<CreateCashMovementDialog> {
   @override
   Widget build(BuildContext context) {
     final isOut = _type == CashMovementType.outMovement;
+    final shift = widget.shift;
+    final branch = getIt<AuthCubit>().currentBranch;
+    final branchLabel = branch?.name ?? widget.branchId;
 
     return BlocConsumer<WriteShiftCashMovementsCubit, WriteShiftCashMovementsState>(
       listener: (context, state) {
@@ -209,12 +222,15 @@ class _CreateCashMovementDialogState extends State<CreateCashMovementDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Movimiento de Efectivo',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                    Text(
+                      shift != null ? 'Movimiento de Efectivo' : 'Movimiento de Caja',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     Text(
-                      'Turno #${widget.shift.docNumber}',
+                      shift != null ? 'Turno #${shift.docNumber}' : branchLabel,
                       style: const TextStyle(fontSize: 12, color: Colors.black54),
                     ),
                   ],
@@ -257,48 +273,50 @@ class _CreateCashMovementDialogState extends State<CreateCashMovementDialog> {
                             },
                     ),
                     const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppThemeTokens.surfaceLight,
-                        borderRadius: AppThemeTokens.borderRadiusMd,
-                        border: Border.all(color: AppThemeTokens.borderLight),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.payments_outlined,
-                            size: 20,
-                            color: AppThemeTokens.indigo,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Efectivo esperado en caja del turno:',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: AppThemeTokens.neutral,
-                                  ),
-                                ),
-                                Text(
-                                  NumberFormatter.convertToMoneyLike(
-                                    widget.shift.expectedCash,
-                                  ),
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
+                    if (shift != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppThemeTokens.surfaceLight,
+                          borderRadius: AppThemeTokens.borderRadiusMd,
+                          border: Border.all(color: AppThemeTokens.borderLight),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.payments_outlined,
+                              size: 20,
+                              color: AppThemeTokens.indigo,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Efectivo esperado en caja del turno:',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: AppThemeTokens.neutral,
+                                    ),
+                                  ),
+                                  Text(
+                                    NumberFormatter.convertToMoneyLike(
+                                      shift.expectedCash,
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 16),
+                    ],
                     TextFormField(
                       controller: _amountController,
                       enabled: !isLoading,
@@ -382,9 +400,11 @@ class _CreateCashMovementDialogState extends State<CreateCashMovementDialog> {
                                 'Registrar como gasto operativo',
                                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                               ),
-                              subtitle: const Text(
-                                'Crea automáticamente un gasto pagado vinculado a este turno',
-                                style: TextStyle(fontSize: 12),
+                              subtitle: Text(
+                                shift != null
+                                    ? 'Crea automáticamente un gasto pagado vinculado a este turno'
+                                    : 'Crea automáticamente un gasto pagado vinculado a este movimiento',
+                                style: const TextStyle(fontSize: 12),
                               ),
                               controlAffinity: ListTileControlAffinity.leading,
                             ),

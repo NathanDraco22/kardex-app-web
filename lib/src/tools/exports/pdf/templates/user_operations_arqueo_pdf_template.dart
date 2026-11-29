@@ -104,7 +104,7 @@ class UserOperationsArqueoPdfTemplate implements PdfTemplate {
             if (activeMovements.isNotEmpty) ...[
               pw.SizedBox(height: 18),
               _sectionTitle(
-                "Movimientos de Caja en Turnos (${activeMovements.length})",
+                "Movimientos de Caja (${activeMovements.length})",
                 trailing:
                     "Entradas: ${NumberFormatter.convertToMoneyLike(cashInTotal)} | Salidas: ${NumberFormatter.convertToMoneyLike(cashOutTotal)}",
               ),
