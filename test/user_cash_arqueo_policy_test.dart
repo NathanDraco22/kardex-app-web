@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kardex_app_front/src/modules/commercial/users_arqueo/utils/user_cash_arqueo_print_summary.dart';
 import 'package:kardex_business/kardex_business.dart';
 
 UserInfo _user() => const UserInfo(id: 'user-1', name: 'Cajero');
@@ -252,6 +253,30 @@ void main() {
       expect(total.cashOutMovementsCount, 0);
       expect(total.devolutionCount, 0);
       expect(total.creditNoteCount, 0);
+    });
+
+    test('el resumen de impresión se recalcula desde el TotalsResult', () {
+      const compositeSummary = UserCashArqueoSummary(
+        cashInvoicesTotal: 99_000,
+        cashInvoicesCount: 9,
+      );
+      final result = _result(
+        invoices: [
+          InvoiceTotals(
+            paymentType: 'cash',
+            total: 7_000,
+            totalCost: 0,
+            count: 1,
+          ),
+        ],
+      );
+
+      final printSummary = buildUserCashArqueoPrintSummary(result);
+
+      expect(compositeSummary.netCash, 99_000);
+      expect(printSummary.cashInvoicesTotal, 7_000);
+      expect(printSummary.cashInvoicesCount, 1);
+      expect(printSummary.netCash, 7_000);
     });
   });
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/users_arqueo/cubit/read_users_arqueo_cubit.dart';
+import 'package:kardex_app_front/src/modules/commercial/users_arqueo/utils/user_cash_arqueo_print_summary.dart';
 import 'package:kardex_app_front/src/modules/commercial/users_arqueo/widgets/user_cash_arqueo_card.dart';
 import 'package:kardex_app_front/src/modules/commercial/users_arqueo/widgets/users_arqueo_filter_bar.dart';
 import 'package:kardex_app_front/src/modules/commercial/users_arqueo/widgets/users_cash_arqueo_total_card.dart';
@@ -18,12 +19,12 @@ class UsersArqueoScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reportsRepository = context.read<ReportsRepository>();
+    final compositeRepository = context.read<CompositeRepository>();
     final branchId = getIt<AuthCubit>().currentBranchId;
 
     return BlocProvider(
       create: (context) => ReadUsersArqueoCubit(
-        reportsRepository: reportsRepository,
+        compositeRepository: compositeRepository,
       )..loadReports(branchId),
       child: const _UsersArqueoScaffold(),
     );
@@ -33,15 +34,30 @@ class UsersArqueoScreen extends StatelessWidget {
 class _UsersArqueoScaffold extends StatelessWidget {
   const _UsersArqueoScaffold();
 
+  Future<TotalsResult?> _resolveResult(
+    BuildContext context,
+    UsersArqueoEntry entry,
+    DateTime date, {
+    required String branchId,
+  }) async {
+    if (entry.result != null) return entry.result;
+
+    final params = TotalsQueryParams()
+      ..branchId = branchId
+      ..startDate = date
+      ..endDate = date.add(const Duration(days: 1))
+      ..userId = entry.user.id;
+
+    return context.read<ReportsRepository>().getTotalResultsByDateRange(params);
+  }
+
   Future<void> _printTicket(
     BuildContext context,
     UsersArqueoEntry entry,
     BranchInDb? branch,
     DateTime date,
   ) async {
-    final result = entry.result;
-    final summary = entry.summary;
-    if (result == null || summary == null) return;
+    if (entry.summary == null) return;
 
     if (branch == null) {
       _showPrintError(
@@ -51,12 +67,33 @@ class _UsersArqueoScaffold extends StatelessWidget {
       return;
     }
 
+    TotalsResult? result;
+    try {
+      result = await _resolveResult(
+        context,
+        entry,
+        date,
+        branchId: branch.id,
+      );
+    } catch (error) {
+      if (context.mounted) {
+        _showPrintError(
+          context,
+          'No se pudo consultar el arqueo del usuario: $error',
+        );
+      }
+      return;
+    }
+    if (result == null || !context.mounted) return;
+
+    final snapshotSummary = buildUserCashArqueoPrintSummary(result);
+
     final printed = await printUserCashArqueoTicket(
       result: result,
       user: entry.user,
       branch: branch,
       date: date,
-      summary: summary,
+      summary: snapshotSummary,
     );
 
     if (!printed && context.mounted) {
@@ -70,9 +107,7 @@ class _UsersArqueoScaffold extends StatelessWidget {
     BranchInDb? branch,
     DateTime date,
   ) async {
-    final result = entry.result;
-    final summary = entry.summary;
-    if (result == null || summary == null) return;
+    if (entry.summary == null) return;
 
     if (branch == null) {
       _showPrintError(
@@ -82,12 +117,33 @@ class _UsersArqueoScaffold extends StatelessWidget {
       return;
     }
 
+    TotalsResult? result;
+    try {
+      result = await _resolveResult(
+        context,
+        entry,
+        date,
+        branchId: branch.id,
+      );
+    } catch (error) {
+      if (context.mounted) {
+        _showPrintError(
+          context,
+          'No se pudo consultar el arqueo del usuario: $error',
+        );
+      }
+      return;
+    }
+    if (result == null || !context.mounted) return;
+
+    final snapshotSummary = buildUserCashArqueoPrintSummary(result);
+
     await printUserCashArqueoPdf(
       result: result,
       user: entry.user,
       branch: branch,
       date: date,
-      summary: summary,
+      summary: snapshotSummary,
     );
   }
 
@@ -169,8 +225,7 @@ class _UsersArqueoScaffold extends StatelessWidget {
             Expanded(
               child: BlocBuilder<ReadUsersArqueoCubit, ReadUsersArqueoState>(
                 builder: (context, state) {
-                  if (state is ReadUsersArqueoInitial ||
-                      state is ReadUsersArqueoLoading) {
+                  if (state is ReadUsersArqueoInitial || state is ReadUsersArqueoLoading) {
                     return const _LoadingView();
                   }
 
@@ -202,32 +257,28 @@ class _UsersArqueoScaffold extends StatelessWidget {
                       errorCount: state.errorCount,
                       loadingCount: state.loadingCount,
                       onRetry: (entry) => cubit.retryUser(entry.user),
-                      onPrintTicket: (entry) =>
-                          _printTicket(context, entry, branch, date),
-                      onPrintPdf: (entry) =>
-                          _printPdf(context, entry, branch, date),
-                      onPrintTotalTicket:
-                          totalSummary == null || branch == null
-                              ? null
-                              : () => _printTotalTicket(
-                                    context,
-                                    printEntries,
-                                    totalSummary,
-                                    branch,
-                                    date,
-                                    state.errorCount,
-                                  ),
-                      onPrintTotalPdf:
-                          totalSummary == null || branch == null
-                              ? null
-                              : () => _printTotalPdf(
-                                    context,
-                                    printEntries,
-                                    totalSummary,
-                                    branch,
-                                    date,
-                                    state.errorCount,
-                                  ),
+                      onPrintTicket: (entry) => _printTicket(context, entry, branch, date),
+                      onPrintPdf: (entry) => _printPdf(context, entry, branch, date),
+                      onPrintTotalTicket: totalSummary == null || branch == null
+                          ? null
+                          : () => _printTotalTicket(
+                              context,
+                              printEntries,
+                              totalSummary,
+                              branch,
+                              date,
+                              state.errorCount,
+                            ),
+                      onPrintTotalPdf: totalSummary == null || branch == null
+                          ? null
+                          : () => _printTotalPdf(
+                              context,
+                              printEntries,
+                              totalSummary,
+                              branch,
+                              date,
+                              state.errorCount,
+                            ),
                     );
                   }
 
@@ -301,7 +352,7 @@ class _EntriesList extends StatelessWidget {
                 }
 
                 final entry = entries[hasTotal ? index - 1 : index];
-                final canPrint = entry.summary != null && entry.result != null;
+                final canPrint = entry.summary != null;
 
                 return UserCashArqueoCard(
                   key: ValueKey(entry.user.id),

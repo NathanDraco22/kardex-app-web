@@ -58,7 +58,7 @@ class UsersArqueoEntry {
 
   factory UsersArqueoEntry.success({
     required UserInDb user,
-    required TotalsResult result,
+    TotalsResult? result,
     required UserCashArqueoSummary summary,
   }) {
     return UsersArqueoEntry._(

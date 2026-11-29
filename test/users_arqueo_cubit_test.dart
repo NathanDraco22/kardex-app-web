@@ -8,19 +8,37 @@ import 'package:kardex_app_front/widgets/date_picker_listile.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _FakeReportsDataSource implements ReportsDataSource {
+class _FakeCompositeDataSource implements CompositeDataSource {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakeReportsRepository extends ReportsRepository {
-  _FakeReportsRepository(this.handler) : super(_FakeReportsDataSource());
+typedef _CompositeHandler =
+    Future<UsersCashArqueoComposite> Function({
+      required String branchId,
+      required DateTime startDate,
+      required DateTime endDate,
+      required List<String> userIds,
+    });
 
-  final Future<TotalsResult> Function(TotalsQueryParams params) handler;
+class _FakeCompositeRepository extends CompositeRepository {
+  _FakeCompositeRepository(this.handler) : super(_FakeCompositeDataSource());
+
+  final _CompositeHandler handler;
 
   @override
-  Future<TotalsResult> getTotalResultsByDateRange(TotalsQueryParams params) {
-    return handler(params);
+  Future<UsersCashArqueoComposite> getUsersCashArqueo({
+    required String branchId,
+    required DateTime startDate,
+    required DateTime endDate,
+    required List<String> userIds,
+  }) {
+    return handler(
+      branchId: branchId,
+      startDate: startDate,
+      endDate: endDate,
+      userIds: userIds,
+    );
   }
 }
 
@@ -35,126 +53,204 @@ UserInDb _user(String id, String username) {
   );
 }
 
-TotalsResult _totals({
-  int cashInvoiceTotal = 0,
-  int cashInvoiceCount = 0,
+UserCashArqueoSummaryComposite _summary(
+  String userId, {
+  int cashInvoicesTotal = 0,
+  int cashInvoicesCount = 0,
 }) {
-  return TotalsResult(
-    branchId: 'branch-1',
-    receipts: const [],
-    detailReceipts: const [],
-    invoices: [
-      if (cashInvoiceTotal > 0)
-        InvoiceTotals(
-          paymentType: 'cash',
-          total: cashInvoiceTotal,
-          totalCost: 0,
-          count: cashInvoiceCount,
-        ),
-    ],
-    detailInvoices: const [],
+  return UserCashArqueoSummaryComposite(
+    userId: userId,
+    cashInvoicesTotal: cashInvoicesTotal,
+    cashInvoicesCount: cashInvoicesCount,
   );
+}
+
+UsersCashArqueoComposite _composite(
+  List<UserCashArqueoSummaryComposite> users,
+) {
+  return UsersCashArqueoComposite(branchId: 'branch-1', users: users);
 }
 
 void main() {
   group('ReadUsersArqueoCubit', () {
-    test('carga dos usuarios en paralelo y calcula sus resúmenes', () async {
-      final requestedUserIds = <String>[];
-      final repository = _FakeReportsRepository((params) async {
-        requestedUserIds.add(params.userId!);
-        return _totals(
-          cashInvoiceTotal: params.userId == 'user-1' ? 10_000 : 20_000,
-          cashInvoiceCount: 1,
-        );
-      });
+    test('hace una sola llamada composite para dos usuarios', () async {
+      var calls = 0;
+      List<String>? requestedUserIds;
+      DateTime? requestedStartDate;
+      DateTime? requestedEndDate;
+      String? requestedBranchId;
+
+      final repository = _FakeCompositeRepository(
+        ({
+          required branchId,
+          required startDate,
+          required endDate,
+          required userIds,
+        }) async {
+          calls++;
+          requestedBranchId = branchId;
+          requestedStartDate = startDate;
+          requestedEndDate = endDate;
+          requestedUserIds = userIds;
+          return _composite([
+            _summary(
+              'user-1',
+              cashInvoicesTotal: 10_000,
+              cashInvoicesCount: 1,
+            ),
+            _summary(
+              'user-2',
+              cashInvoicesTotal: 20_000,
+              cashInvoicesCount: 1,
+            ),
+          ]);
+        },
+      );
       final cubit = ReadUsersArqueoCubit(
-        reportsRepository: repository,
+        compositeRepository: repository,
         initialDate: DateTime(2026, 11, 28),
       );
 
       await cubit.setUsers([_user('user-1', 'Ana'), _user('user-2', 'Luis')]);
       await cubit.loadReports('branch-1');
 
-      final state = cubit.state;
-      expect(state, isA<ReadUsersArqueoLoaded>());
-      final entries = (state as ReadUsersArqueoLoaded).entries;
-      expect(entries, hasLength(2));
-      expect(entries[0].user.id, 'user-1');
-      expect(entries[0].summary?.netCash, 10_000);
-      expect(entries[1].user.id, 'user-2');
-      expect(entries[1].summary?.netCash, 20_000);
-      expect(entries.every((entry) => !entry.hasError), isTrue);
-      expect(requestedUserIds, containsAll(['user-1', 'user-2']));
+      expect(calls, 1);
+      expect(requestedBranchId, 'branch-1');
+      expect(requestedStartDate, DateTime(2026, 11, 28));
+      expect(requestedEndDate, DateTime(2026, 11, 29));
+      expect(requestedUserIds, ['user-1', 'user-2']);
+
+      final state = cubit.state as ReadUsersArqueoLoaded;
+      expect(state.entries, hasLength(2));
+      expect(state.entries[0].summary?.netCash, 10_000);
+      expect(state.entries[1].summary?.netCash, 20_000);
+      expect(state.entries.every((entry) => entry.result == null), isTrue);
+    });
+
+    test('usuario sin fila en el composite queda en ceros', () async {
+      final repository = _FakeCompositeRepository(
+        ({
+          required branchId,
+          required startDate,
+          required endDate,
+          required userIds,
+        }) async {
+          return _composite([
+            _summary('user-1', cashInvoicesTotal: 5_000, cashInvoicesCount: 1),
+          ]);
+        },
+      );
+      final cubit = ReadUsersArqueoCubit(
+        compositeRepository: repository,
+        initialDate: DateTime(2026, 11, 28),
+      );
+
+      await cubit.setUsers([_user('user-1', 'Ana'), _user('user-2', 'Luis')]);
+      await cubit.loadReports('branch-1');
+
+      final entries = (cubit.state as ReadUsersArqueoLoaded).entries;
+      expect(entries[0].summary?.netCash, 5_000);
+      expect(entries[1].summary?.netCash, 0);
+      expect(entries[1].summary?.cashInvoicesCount, 0);
     });
 
     test('sin usuarios seleccionados emite una lista vacía y no consulta', () async {
       var calls = 0;
-      final repository = _FakeReportsRepository((params) async {
-        calls++;
-        return _totals();
-      });
-      final cubit = ReadUsersArqueoCubit(reportsRepository: repository);
-
-      await cubit.loadReports('branch-1');
-
-      final state = cubit.state;
-      expect(state, isA<ReadUsersArqueoLoaded>());
-      expect((state as ReadUsersArqueoLoaded).entries, isEmpty);
-      expect(calls, 0);
-    });
-
-    test('un error por usuario no tumba el resto de la carga', () async {
-      final repository = _FakeReportsRepository((params) async {
-        if (params.userId == 'user-1') {
-          throw Exception('fallo de red');
-        }
-        return _totals(cashInvoiceTotal: 5_000, cashInvoiceCount: 1);
-      });
-      final cubit = ReadUsersArqueoCubit(
-        reportsRepository: repository,
-        initialDate: DateTime(2026, 11, 28),
+      final repository = _FakeCompositeRepository(
+        ({
+          required branchId,
+          required startDate,
+          required endDate,
+          required userIds,
+        }) async {
+          calls++;
+          return _composite(const []);
+        },
       );
+      final cubit = ReadUsersArqueoCubit(compositeRepository: repository);
 
-      await cubit.setUsers([_user('user-1', 'Ana'), _user('user-2', 'Luis')]);
       await cubit.loadReports('branch-1');
 
       final state = cubit.state as ReadUsersArqueoLoaded;
-      expect(state.entries, hasLength(2));
-      expect(state.entries[0].hasError, isTrue);
-      expect(state.entries[0].error, contains('fallo de red'));
-      expect(state.entries[1].hasError, isFalse);
-      expect(state.entries[1].summary?.netCash, 5_000);
+      expect(state.entries, isEmpty);
+      expect(calls, 0);
     });
 
-    test('reintenta solo el usuario que falló', () async {
-      var failFirstAttempt = true;
-      final repository = _FakeReportsRepository((params) async {
-        if (params.userId == 'user-1' && failFirstAttempt) {
-          failFirstAttempt = false;
-          throw Exception('timeout');
-        }
-        return _totals(cashInvoiceTotal: 7_000, cashInvoiceCount: 1);
-      });
+    test('un error global emite ReadUsersArqueoError', () async {
+      final repository = _FakeCompositeRepository(
+        ({
+          required branchId,
+          required startDate,
+          required endDate,
+          required userIds,
+        }) async {
+          throw Exception('fallo de red');
+        },
+      );
       final cubit = ReadUsersArqueoCubit(
-        reportsRepository: repository,
+        compositeRepository: repository,
+        initialDate: DateTime(2026, 11, 28),
+      );
+
+      await cubit.setUsers([_user('user-1', 'Ana')]);
+      await cubit.loadReports('branch-1');
+
+      final state = cubit.state;
+      expect(state, isA<ReadUsersArqueoError>());
+      expect((state as ReadUsersArqueoError).message, contains('fallo de red'));
+    });
+
+    test('el reintento recarga el composite completo', () async {
+      var calls = 0;
+      final repository = _FakeCompositeRepository(
+        ({
+          required branchId,
+          required startDate,
+          required endDate,
+          required userIds,
+        }) async {
+          calls++;
+          return _composite([
+            _summary(
+              'user-1',
+              cashInvoicesTotal: calls == 1 ? 1_000 : 7_000,
+              cashInvoicesCount: 1,
+            ),
+          ]);
+        },
+      );
+      final cubit = ReadUsersArqueoCubit(
+        compositeRepository: repository,
         initialDate: DateTime(2026, 11, 28),
       );
       final user = _user('user-1', 'Ana');
 
       await cubit.setUsers([user]);
       await cubit.loadReports('branch-1');
-      expect((cubit.state as ReadUsersArqueoLoaded).entries.single.hasError, isTrue);
+      expect(
+        (cubit.state as ReadUsersArqueoLoaded).entries.single.summary?.netCash,
+        1_000,
+      );
 
       await cubit.retryUser(user);
 
-      final entry = (cubit.state as ReadUsersArqueoLoaded).entries.single;
-      expect(entry.hasError, isFalse);
-      expect(entry.summary?.netCash, 7_000);
+      expect(calls, 2);
+      expect(
+        (cubit.state as ReadUsersArqueoLoaded).entries.single.summary?.netCash,
+        7_000,
+      );
     });
 
     test('clearSelection deja el estado cargado vacío', () async {
-      final repository = _FakeReportsRepository((params) async => _totals());
-      final cubit = ReadUsersArqueoCubit(reportsRepository: repository);
+      final repository = _FakeCompositeRepository(
+        ({
+          required branchId,
+          required startDate,
+          required endDate,
+          required userIds,
+        }) async => _composite(const []),
+      );
+      final cubit = ReadUsersArqueoCubit(compositeRepository: repository);
 
       await cubit.setUsers([_user('user-1', 'Ana')]);
       cubit.clearSelection();
@@ -165,11 +261,9 @@ void main() {
     });
 
     test('los getters del estado consolidan exitosos y errores', () {
-      final result = _totals(cashInvoiceTotal: 1_000, cashInvoiceCount: 1);
       final loaded = ReadUsersArqueoLoaded([
         UsersArqueoEntry.success(
           user: _user('user-1', 'Ana'),
-          result: result,
           summary: const UserCashArqueoSummary(
             cashInvoicesTotal: 1_000,
             cashInvoicesCount: 1,
@@ -177,7 +271,6 @@ void main() {
         ),
         UsersArqueoEntry.success(
           user: _user('user-2', 'Luis'),
-          result: result,
           summary: const UserCashArqueoSummary(
             cashInvoicesTotal: 2_000,
             cashInvoicesCount: 2,
@@ -217,17 +310,30 @@ void main() {
     });
 
     test('bloquea cargas y acciones concurrentes mientras está cargando', () async {
-      final firstLoadCompleter = Completer<TotalsResult>();
+      final firstLoadCompleter = Completer<UsersCashArqueoComposite>();
       var calls = 0;
-      final repository = _FakeReportsRepository((params) {
-        calls++;
-        if (calls == 1) return firstLoadCompleter.future;
-        return Future.value(
-          _totals(cashInvoiceTotal: 6_000, cashInvoiceCount: 1),
-        );
-      });
+      final repository = _FakeCompositeRepository(
+        ({
+          required branchId,
+          required startDate,
+          required endDate,
+          required userIds,
+        }) {
+          calls++;
+          if (calls == 1) return firstLoadCompleter.future;
+          return Future.value(
+            _composite([
+              _summary(
+                'user-1',
+                cashInvoicesTotal: 6_000,
+                cashInvoicesCount: 1,
+              ),
+            ]),
+          );
+        },
+      );
       final cubit = ReadUsersArqueoCubit(
-        reportsRepository: repository,
+        compositeRepository: repository,
         initialDate: DateTime(2026, 11, 28),
       );
       final user = _user('user-1', 'Ana');
@@ -251,7 +357,9 @@ void main() {
       expect(cubit.state, isA<ReadUsersArqueoLoading>());
 
       firstLoadCompleter.complete(
-        _totals(cashInvoiceTotal: 1_000, cashInvoiceCount: 1),
+        _composite([
+          _summary('user-1', cashInvoicesTotal: 1_000, cashInvoicesCount: 1),
+        ]),
       );
       await firstLoad;
       expect(cubit.isBusy, isFalse);
@@ -265,24 +373,43 @@ void main() {
     });
 
     test('el reintento bloquea fecha y carga, y se libera al terminar', () async {
-      final retryCompleter = Completer<TotalsResult>();
+      final retryCompleter = Completer<UsersCashArqueoComposite>();
       var calls = 0;
       final requestedDates = <DateTime>[];
-      final repository = _FakeReportsRepository((params) {
-        calls++;
-        requestedDates.add(params.startDate!);
-        if (calls == 1) {
+      final repository = _FakeCompositeRepository(
+        ({
+          required branchId,
+          required startDate,
+          required endDate,
+          required userIds,
+        }) {
+          calls++;
+          requestedDates.add(startDate);
+          if (calls == 1) {
+            return Future.value(
+              _composite([
+                _summary(
+                  'user-1',
+                  cashInvoicesTotal: 1_000,
+                  cashInvoicesCount: 1,
+                ),
+              ]),
+            );
+          }
+          if (calls == 2) return retryCompleter.future;
           return Future.value(
-            _totals(cashInvoiceTotal: 1_000, cashInvoiceCount: 1),
+            _composite([
+              _summary(
+                'user-1',
+                cashInvoicesTotal: 9_000,
+                cashInvoicesCount: 1,
+              ),
+            ]),
           );
-        }
-        if (calls == 2) return retryCompleter.future;
-        return Future.value(
-          _totals(cashInvoiceTotal: 9_000, cashInvoiceCount: 1),
-        );
-      });
+        },
+      );
       final cubit = ReadUsersArqueoCubit(
-        reportsRepository: repository,
+        compositeRepository: repository,
         initialDate: DateTime(2026, 11, 28),
       );
       final user = _user('user-1', 'Ana');
@@ -290,10 +417,6 @@ void main() {
       await cubit.setUsers([user]);
       await cubit.loadReports('branch-1');
       expect(cubit.isBusy, isFalse);
-      expect(
-        (cubit.state as ReadUsersArqueoLoaded).entries.single.summary?.netCash,
-        1_000,
-      );
 
       final retry = cubit.retryUser(user);
       await Future<void>.delayed(Duration.zero);
@@ -309,7 +432,9 @@ void main() {
       expect(requestedDates.last, DateTime(2026, 11, 28));
 
       retryCompleter.complete(
-        _totals(cashInvoiceTotal: 7_000, cashInvoiceCount: 1),
+        _composite([
+          _summary('user-1', cashInvoicesTotal: 7_000, cashInvoicesCount: 1),
+        ]),
       );
       await retry;
 
@@ -333,12 +458,17 @@ void main() {
     testWidgets('deshabilita los controles del filtro mientras carga', (
       tester,
     ) async {
-      final loadCompleter = Completer<TotalsResult>();
-      final repository = _FakeReportsRepository(
-        (params) => loadCompleter.future,
+      final loadCompleter = Completer<UsersCashArqueoComposite>();
+      final repository = _FakeCompositeRepository(
+        ({
+          required branchId,
+          required startDate,
+          required endDate,
+          required userIds,
+        }) => loadCompleter.future,
       );
       final cubit = ReadUsersArqueoCubit(
-        reportsRepository: repository,
+        compositeRepository: repository,
         initialDate: DateTime(2026, 11, 28),
       );
 
@@ -381,7 +511,7 @@ void main() {
       expect(filterButton.onPressed, isNull);
       expect(datePicker.isActive, isFalse);
 
-      loadCompleter.complete(_totals());
+      loadCompleter.complete(_composite(const []));
       await load;
       await tester.pump();
 
@@ -402,19 +532,32 @@ void main() {
     testWidgets('la barra se rehabilita al terminar el reintento', (
       tester,
     ) async {
-      final retryCompleter = Completer<TotalsResult>();
+      final retryCompleter = Completer<UsersCashArqueoComposite>();
       var calls = 0;
-      final repository = _FakeReportsRepository((params) {
-        calls++;
-        if (calls == 1) {
-          return Future.value(
-            _totals(cashInvoiceTotal: 1_000, cashInvoiceCount: 1),
-          );
-        }
-        return retryCompleter.future;
-      });
+      final repository = _FakeCompositeRepository(
+        ({
+          required branchId,
+          required startDate,
+          required endDate,
+          required userIds,
+        }) {
+          calls++;
+          if (calls == 1) {
+            return Future.value(
+              _composite([
+                _summary(
+                  'user-1',
+                  cashInvoicesTotal: 1_000,
+                  cashInvoicesCount: 1,
+                ),
+              ]),
+            );
+          }
+          return retryCompleter.future;
+        },
+      );
       final cubit = ReadUsersArqueoCubit(
-        reportsRepository: repository,
+        compositeRepository: repository,
         initialDate: DateTime(2026, 11, 28),
       );
       final user = _user('user-1', 'Ana');
@@ -452,7 +595,9 @@ void main() {
       expect(datePicker().isActive, isFalse);
 
       retryCompleter.complete(
-        _totals(cashInvoiceTotal: 7_000, cashInvoiceCount: 1),
+        _composite([
+          _summary('user-1', cashInvoicesTotal: 7_000, cashInvoicesCount: 1),
+        ]),
       );
       await retry;
       await tester.pumpAndSettle();

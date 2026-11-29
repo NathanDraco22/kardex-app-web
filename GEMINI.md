@@ -881,3 +881,18 @@ Esta estructura se ha seguido para módulos como 'Historial de Facturas', 'Histo
 - **Tests:** encabezado sin gradiente, menú del total, 360 px, PDF consolidado con 2 usuarios acentuados y ticket consolidado. **34 passed** en los seis archivos indicados; `flutter analyze --no-pub` sin issues.
 - **Sin commit.**
 
+### Arqueo de Usuarios con composite (2026-11-28)
+- **Modelo:** `UsersCashArqueoComposite` y `UserCashArqueoSummaryComposite` en `domain/models/composite/`, con `toSummary()` hacia `UserCashArqueoSummary`; exportados en `models.dart`.
+- **Data layer:** `CompositeDataSource.getUsersCashArqueo(...)` llama `GET /composite/users-cash-arqueo` con `branchId`, fechas y `userIds` unidos por coma. `CompositeRepository` parsea el modelo.
+- **Cubit:** `ReadUsersArqueoCubit` usa `CompositeRepository` y hace **una sola llamada** para N usuarios. Mapea cada `userId` a su `UserInDb`; los ausentes quedan en ceros. `UsersArqueoEntry.success` ya no requiere `TotalsResult` (`result` null). `retryUser` recarga el composite completo. Se mantienen `isBusy`, `setUsers`, `setDate`, `clearSelection` y `clearFilters`.
+- **Impresión bajo demanda:** la pantalla conserva `ReportsRepository`; si `entry.result` es null, consulta `GET /reports/total-results-by-date-range` solo para ese usuario y fechas antes de imprimir. `canPrint` depende únicamente de `entry.summary != null`. La impresión del total sigue usando los summaries del composite.
+- **Tests:** fake `CompositeRepository` con una sola llamada, usuario sin fila en ceros, error global, reintento, concurrencia y controles deshabilitados. **53 passed** en los ocho archivos indicados; `flutter analyze --no-pub` sin issues.
+- **Sin commit.**
+
+### Corrección A1 — resumen de impresión individual (2026-11-28)
+- **Snapshot:** tras resolver el `TotalsResult` bajo demanda, `_printTicket`/`_printPdf` recalculan `snapshotSummary` con `UserCashArqueoPolicy.summarize(result)` mediante el helper puro `buildUserCashArqueoPrintSummary`. El ticket/PDF individual usan ese snapshot, no el summary del composite.
+- **Guard:** la impresión individual sigue disponible con `entry.summary != null`; la impresión del total sigue usando los summaries del composite.
+- **Sucursal de impresión:** `_resolveResult` recibe el `branchId` capturado de la sucursal mostrada en la pantalla, en lugar de leer `AuthCubit.currentBranchId` al momento de imprimir.
+- **Tests:** nuevo caso en `user_cash_arqueo_policy_test.dart` con un summary composite distinto al `TotalsResult` para verificar que el snapshot se recalcula. **36 passed** en los seis archivos indicados; `flutter analyze --no-pub` sin issues.
+- **Sin commit.**
+
