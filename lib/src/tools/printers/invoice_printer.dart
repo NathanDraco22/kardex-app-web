@@ -380,6 +380,25 @@ Future<Uint8List> generateTicketPdfFromInvoice(
                                 fontSize: TicketSettings.contentFontSize(paperSize),
                               ),
                             ),
+                            ...item
+                                .trackingDetailLines(
+                                  uniqueIdLabel:
+                                      effectiveDisplayConfig.saleUniqueIdLabel,
+                                  showExpirationAndBatch:
+                                      effectiveDisplayConfig.showExpirationAndBatch,
+                                  showUniqueId:
+                                      effectiveDisplayConfig.showUniqueId,
+                                )
+                                .map(
+                                  (line) => pw.Text(
+                                    line,
+                                    style: pw.TextStyle(
+                                      fontSize:
+                                          TicketSettings.contentFontSize(paperSize) - 1,
+                                      color: PdfColors.grey700,
+                                    ),
+                                  ),
+                                ),
                           ],
                         ),
                       ),

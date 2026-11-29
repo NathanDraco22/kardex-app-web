@@ -57,6 +57,7 @@ class _Body extends StatelessWidget {
               RoleCapabilityGateFilter(
                 capability: RoleCapability.allowInvoicing,
               ),
+              SaleTerminalGateFilter(),
             ],
             child: ShortcutAddableListTile(
               routeName: RouteNames.saleTerminal,

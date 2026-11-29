@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
 import 'package:kardex_app_front/constants/feature_flags.dart';
 import 'package:kardex_app_front/constants/route_names.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/src/core/access_manager.dart';
 import 'package:kardex_app_front/src/modules/commercial/product_demand_vs_stock/product_demand_vs_stock_screen.dart';
@@ -290,6 +291,13 @@ class AppRouter {
           GoRoute(
             path: "sale-terminal",
             name: "sale-terminal",
+            redirect: (context, state) {
+              if (!getIt.isRegistered<AppSettingsCubit>()) return null;
+              final cubit = getIt<AppSettingsCubit>();
+              if (cubit.currentSettings == null) return null;
+              if (cubit.policy.canUseSaleTerminal) return null;
+              return "/commercial";
+            },
             builder: (context, state) => const SaleTerminalScreen(),
           ),
 
@@ -423,15 +431,13 @@ class AppRouter {
           GoRoute(
             path: "invoice-cancellation-requests",
             name: RouteNames.invoiceCancellationRequests,
-            builder: (context, state) =>
-                const InvoiceCancellationRequestsScreen(),
+            builder: (context, state) => const InvoiceCancellationRequestsScreen(),
           ),
 
           GoRoute(
             path: "receipt-cancellation-requests",
             name: RouteNames.receiptCancellationRequests,
-            builder: (context, state) =>
-                const ReceiptCancellationRequestsScreen(),
+            builder: (context, state) => const ReceiptCancellationRequestsScreen(),
           ),
 
           GoRoute(

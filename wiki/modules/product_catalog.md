@@ -93,6 +93,14 @@ lib/src/modules/product_catalog/
 
 ---
 
+### 2.6. Seguimiento de Vencimiento/Lote y UID
+
+- **Flags de producto:** `trackExpirationAndBatchInInvoice` y `trackUniqueIdInSale` (ambos `false` por defecto) se editan en el alta/edición solo para productos **inventariables** (`ProductType.item`). Servicios y no inventariables no muestran los switches y, al convertirlos, se resetean a `false`.
+- **Modo `some`:** habilita los switches por producto. **Modo `all`:** aplica a todos los productos inventariables, aunque no tengan el flag; no incluye servicios ni no inventariables.
+- **Advertencia UID:** se muestra debajo del switch. El UID solo aplica a la **unidad base**; no se recomienda para productos por peso, volumen, caja o fracción. No hay bloqueo automático por escala: el administrador decide.
+- **Relación con escalas:** un producto con unidades extra puede seguir usando UID si se captura por unidad base; la venta debe forzar `selectedUnitIndex == 0` y `conversionFactor == 1` cuando el UID tiene valor.
+- **Documentación transversal:** ver [`commercial.md`](./commercial.md#28-seguimiento-de-vencimientolote-y-uid-transversal) y [`settings.md`](./settings.md).
+
 ## 3. Repositorios y Fuentes de Datos Involucrados
 
 | Submódulo | DataSource | Repositorio |

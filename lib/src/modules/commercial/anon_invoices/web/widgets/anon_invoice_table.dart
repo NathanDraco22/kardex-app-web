@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kardex_app_front/widgets/buttons/elevated_ctrl_button.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/anon_invoices/view_controller.dart';
 import 'package:kardex_app_front/src/modules/commercial/client_invoices/widgets/more_action_row_button.dart';
 import 'package:kardex_business/kardex_business.dart';
@@ -22,6 +24,13 @@ class AnonInvoiceTable extends StatefulWidget {
 }
 
 class _AnonInvoiceTableState extends State<AnonInvoiceTable> {
+  bool get _trackingEnabled {
+    if (!getIt.isRegistered<AppSettingsCubit>()) return false;
+    final policy = getIt<AppSettingsCubit>().policy;
+    return policy.saleUniqueIdMode != ProductFeatureScope.none ||
+        policy.invoiceExpirationAndBatchMode != ProductFeatureScope.none;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -84,7 +93,7 @@ class _AnonInvoiceTableState extends State<AnonInvoiceTable> {
                         onPressed: () async {
                           final res = await showSearchProductCommercialDialog(
                             context,
-                            isDirectSale: true,
+                            isDirectSale: !_trackingEnabled,
                           );
                           if (!context.mounted) return;
                           if (res == null) return;
@@ -96,6 +105,14 @@ class _AnonInvoiceTableState extends State<AnonInvoiceTable> {
                             DialogManager.showInfoDialog(
                               context,
                               "No hay stock disponible",
+                            );
+                            return;
+                          }
+                          final trackingError = widget.controller.validateTracking(res);
+                          if (trackingError != null) {
+                            await DialogManager.showErrorDialog(
+                              context,
+                              trackingError,
                             );
                             return;
                           }
@@ -127,7 +144,7 @@ class _AnonInvoiceTableState extends State<AnonInvoiceTable> {
           final res = await showSearchProductCommercialDialog(
             context,
             product: item.product,
-            isDirectSale: true,
+            isDirectSale: !_trackingEnabled,
           );
           if (res == null) return;
           // La venta directa agrega la fila sin cantidad para capturarla
@@ -139,6 +156,12 @@ class _AnonInvoiceTableState extends State<AnonInvoiceTable> {
               context,
               "No hay stock disponible",
             );
+            return;
+          }
+          final trackingError = controller.validateTracking(res, ignore: item);
+          if (trackingError != null) {
+            if (!context.mounted) return;
+            await DialogManager.showErrorDialog(context, trackingError);
             return;
           }
           controller.updateItem(item, res);
@@ -164,6 +187,12 @@ class _AnonInvoiceTableState extends State<AnonInvoiceTable> {
               context,
               "No hay stock disponible",
             );
+            return;
+          }
+          final trackingError = controller.validateTracking(res, ignore: item);
+          if (trackingError != null) {
+            if (!context.mounted) return;
+            await DialogManager.showErrorDialog(context, trackingError);
             return;
           }
           controller.updateItem(item, res);
@@ -209,8 +238,8 @@ class _InvoiceTableRowState extends State<InvoiceTableRow> with AutomaticKeepAli
     final maxDisplayQuantity = !product.tracksInventory
         ? null
         : isSuperiorUnit
-            ? (product.account.availableStock / widget.item.conversionFactor).floorToDouble()
-            : product.account.availableStock / widget.item.conversionFactor;
+        ? (product.account.availableStock / widget.item.conversionFactor).floorToDouble()
+        : product.account.availableStock / widget.item.conversionFactor;
 
     final price = NumberFormatter.convertToMoneyLike(
       UnitConversionTool.toDisplayPriceOrCost(
@@ -331,6 +360,7 @@ class _InvoiceTableRowState extends State<InvoiceTableRow> with AutomaticKeepAli
                   key: ValueKey("${widget.item.product.id}_${widget.item.selectedUnitIndex}"),
                   showButtons: false,
                   showTitle: false,
+                  readOnly: widget.item.uniqueId.trim().isNotEmpty,
                   conversionFactor: widget.item.conversionFactor,
                   allowDecimals: widget.item.selectedUnitIndex > 0 && !isSuperiorUnit,
                   step: isSuperiorUnit ? 1 : null,

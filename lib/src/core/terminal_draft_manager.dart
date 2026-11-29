@@ -19,6 +19,9 @@ extension HoldSaleItemToCommercial on HoldSaleItem {
     result.selectedDiscount = selectedDiscount;
     result.manualDiscountType = manualDiscountType;
     result.manualDiscountValue = manualDiscountValue;
+    result.expirationDate = expirationDate;
+    result.batchCode = batchCode;
+    result.uniqueId = uniqueId;
     return result;
   }
 }
@@ -36,6 +39,9 @@ extension CommercialProductResultToHoldSaleItem on CommercialProductResult {
       selectedDiscount: selectedDiscount,
       manualDiscountType: manualDiscountType,
       manualDiscountValue: manualDiscountValue,
+      expirationDate: expirationDate,
+      batchCode: batchCode,
+      uniqueId: uniqueId,
     );
   }
 }

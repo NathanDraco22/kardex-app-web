@@ -1,5 +1,6 @@
 import 'app_currency.dart';
 import 'app_tax_id_label.dart';
+import 'product_feature_scope.dart';
 
 class AppSettingModel {
   /// Configuración de respaldo cuando todavía no se cargaron los ajustes.
@@ -41,6 +42,9 @@ class AppSettingModel {
   final bool showInvoiceOrderCreator;
   final String? companyLogoUrl;
   final String taxIdLabel;
+  final ProductFeatureScope invoiceExpirationAndBatchMode;
+  final ProductFeatureScope saleUniqueIdMode;
+  final String saleUniqueIdLabel;
   final int createdAt;
   final int? updatedAt;
 
@@ -76,6 +80,9 @@ class AppSettingModel {
     this.showInvoiceOrderCreator = false,
     this.companyLogoUrl,
     this.taxIdLabel = 'RUC',
+    this.invoiceExpirationAndBatchMode = ProductFeatureScope.none,
+    this.saleUniqueIdMode = ProductFeatureScope.none,
+    this.saleUniqueIdLabel = 'UID',
     required this.createdAt,
     this.updatedAt,
   });
@@ -128,6 +135,15 @@ class AppSettingModel {
           json['showInvoiceOrderCreator'] as bool? ?? false,
       companyLogoUrl: json['companyLogoUrl'] as String?,
       taxIdLabel: AppTaxIdLabel.normalize(json['taxIdLabel'] as String?),
+      invoiceExpirationAndBatchMode: ProductFeatureScope.fromApi(
+        json['invoiceExpirationAndBatchMode'] as String?,
+      ),
+      saleUniqueIdMode: ProductFeatureScope.fromApi(
+        json['saleUniqueIdMode'] as String?,
+      ),
+      saleUniqueIdLabel: _normalizeUniqueIdLabel(
+        json['saleUniqueIdLabel'] as String?,
+      ),
       createdAt: json['createdAt'] as int? ?? 0,
       updatedAt: json['updatedAt'] as int?,
     );
@@ -167,6 +183,9 @@ class AppSettingModel {
       'showInvoiceOrderCreator': showInvoiceOrderCreator,
       'companyLogoUrl': companyLogoUrl,
       'taxIdLabel': taxIdLabel,
+      'invoiceExpirationAndBatchMode': invoiceExpirationAndBatchMode.apiValue,
+      'saleUniqueIdMode': saleUniqueIdMode.apiValue,
+      'saleUniqueIdLabel': saleUniqueIdLabel,
       'createdAt': createdAt,
       'updatedAt': updatedAt,
     };
@@ -204,6 +223,9 @@ class AppSettingModel {
     bool? showInvoiceOrderCreator,
     String? companyLogoUrl,
     String? taxIdLabel,
+    ProductFeatureScope? invoiceExpirationAndBatchMode,
+    ProductFeatureScope? saleUniqueIdMode,
+    String? saleUniqueIdLabel,
     int? createdAt,
     int? updatedAt,
   }) {
@@ -255,9 +277,18 @@ class AppSettingModel {
           showInvoiceOrderCreator ?? this.showInvoiceOrderCreator,
       companyLogoUrl: companyLogoUrl ?? this.companyLogoUrl,
       taxIdLabel: taxIdLabel ?? this.taxIdLabel,
+      invoiceExpirationAndBatchMode:
+          invoiceExpirationAndBatchMode ?? this.invoiceExpirationAndBatchMode,
+      saleUniqueIdMode: saleUniqueIdMode ?? this.saleUniqueIdMode,
+      saleUniqueIdLabel: saleUniqueIdLabel ?? this.saleUniqueIdLabel,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
+  }
+
+  static String _normalizeUniqueIdLabel(String? raw) {
+    final trimmed = raw?.trim() ?? '';
+    return trimmed.isEmpty ? 'UID' : trimmed;
   }
 }
 
@@ -292,6 +323,9 @@ class UpdateAppSetting {
   final bool? showInvoiceOrderCreator;
   final String? companyLogoUrl;
   final String? taxIdLabel;
+  final ProductFeatureScope? invoiceExpirationAndBatchMode;
+  final ProductFeatureScope? saleUniqueIdMode;
+  final String? saleUniqueIdLabel;
 
   const UpdateAppSetting({
     this.useDefaultProfitMargin,
@@ -324,6 +358,9 @@ class UpdateAppSetting {
     this.showInvoiceOrderCreator,
     this.companyLogoUrl,
     this.taxIdLabel,
+    this.invoiceExpirationAndBatchMode,
+    this.saleUniqueIdMode,
+    this.saleUniqueIdLabel,
   });
 
   Map<String, dynamic> toJson() {
@@ -418,6 +455,16 @@ class UpdateAppSetting {
     }
     if (taxIdLabel != null && taxIdLabel!.trim().isNotEmpty) {
       data['taxIdLabel'] = taxIdLabel!.trim();
+    }
+    if (invoiceExpirationAndBatchMode != null) {
+      data['invoiceExpirationAndBatchMode'] =
+          invoiceExpirationAndBatchMode!.apiValue;
+    }
+    if (saleUniqueIdMode != null) {
+      data['saleUniqueIdMode'] = saleUniqueIdMode!.apiValue;
+    }
+    if (saleUniqueIdLabel != null && saleUniqueIdLabel!.trim().isNotEmpty) {
+      data['saleUniqueIdLabel'] = saleUniqueIdLabel!.trim();
     }
     return data;
   }

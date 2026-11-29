@@ -305,6 +305,22 @@ class SingleInvoiceTemplate implements PdfTemplate {
                         saleItem.displayUnitName,
                         style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey600),
                       ),
+                      ...saleItem
+                          .trackingDetailLines(
+                            uniqueIdLabel: _effectiveDisplayConfig.saleUniqueIdLabel,
+                            showExpirationAndBatch:
+                                _effectiveDisplayConfig.showExpirationAndBatch,
+                            showUniqueId: _effectiveDisplayConfig.showUniqueId,
+                          )
+                          .map(
+                            (line) => pw.Text(
+                              line,
+                              style: const pw.TextStyle(
+                                fontSize: 9,
+                                color: PdfColors.grey700,
+                              ),
+                            ),
+                          ),
                     ],
                   ),
                 ),

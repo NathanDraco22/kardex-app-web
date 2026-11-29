@@ -17,6 +17,9 @@ class HoldSaleItem {
   final Discount? selectedDiscount;
   final DiscountType? manualDiscountType;
   final int manualDiscountValue;
+  final String expirationDate;
+  final String batchCode;
+  final String uniqueId;
 
   HoldSaleItem({
     required this.product,
@@ -29,6 +32,9 @@ class HoldSaleItem {
     this.selectedDiscount,
     this.manualDiscountType,
     this.manualDiscountValue = 0,
+    this.expirationDate = '',
+    this.batchCode = '',
+    this.uniqueId = '',
   });
 
   double get displayQuantity => conversionFactor <= 1
@@ -53,6 +59,9 @@ class HoldSaleItem {
       manualDiscountType:
           DiscountType.tryFromApi(json['manualDiscountType'] as String?),
       manualDiscountValue: json['manualDiscountValue'] as int? ?? 0,
+      expirationDate: json['expirationDate'] as String? ?? '',
+      batchCode: json['batchCode'] as String? ?? '',
+      uniqueId: json['uniqueId'] as String? ?? '',
     );
   }
 
@@ -69,6 +78,9 @@ class HoldSaleItem {
       if (manualDiscountType != null)
         'manualDiscountType': manualDiscountType!.apiValue,
       'manualDiscountValue': manualDiscountValue,
+      'expirationDate': expirationDate,
+      'batchCode': batchCode,
+      'uniqueId': uniqueId,
     };
   }
 }
@@ -169,10 +181,14 @@ class UpdateHoldSale {
     if (selectedPriceLevel != null) map['selectedPriceLevel'] = selectedPriceLevel;
     if (isWholesale != null) map['isWholesale'] = isWholesale;
     if (selectedPaymentType != null) map['selectedPaymentType'] = selectedPaymentType!.name;
-    if (items != null) map['items'] = items!.map((e) => e.toJson()).toList();
+    if (items != null) {
+      map['items'] = items!.map((e) => e.toJson()).toList();
+    }
     if (discountType != null) map['discountType'] = discountType!.apiValue;
     if (discountValue != null) map['discountValue'] = discountValue;
-    if (totalQuantity != null) map['totalQuantity'] = totalQuantity;
+    if (totalQuantity != null) {
+      map['totalQuantity'] = totalQuantity;
+    }
     if (totalAmount != null) map['totalAmount'] = totalAmount;
     return map;
   }

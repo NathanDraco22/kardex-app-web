@@ -327,6 +327,9 @@ class SaleTerminalViewController extends ChangeNotifier {
         selectedUnitName: commercial.selectedUnitName.isNotEmpty ? commercial.selectedUnitName : product.unitName,
         standardUnitName: product.defaultUnitName,
         standardUnitFactor: product.defaultUnitFactor,
+        expirationDate: commercial.expirationDate,
+        batchCode: commercial.batchCode,
+        uniqueId: commercial.uniqueId,
       );
     }).toList();
 

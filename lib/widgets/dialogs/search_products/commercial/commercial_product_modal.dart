@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/src/tools/tools.dart';
@@ -10,6 +11,7 @@ import '../widgets/commercial_product_unit_selector.dart';
 import '../widgets/price_level_dropdown_selector.dart';
 import '../widgets/product_discount_controls.dart';
 import '../widgets/product_header_info.dart';
+import '../widgets/product_sale_tracking_fields.dart';
 import 'package:kardex_app_front/widgets/title_label.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
 
@@ -81,7 +83,10 @@ Future<CommercialProductResult?> showCommercialProductModalFromId(
             ..quantity = resolvedQuantity
             ..selectedPriceLevel = previousSaleItem.selectedPrice
             ..newPrice = previousSaleItem.price
-            ..selectedDiscount = appliedDiscount;
+            ..selectedDiscount = appliedDiscount
+            ..expirationDate = previousSaleItem.expirationDate
+            ..batchCode = previousSaleItem.batchCode
+            ..uniqueId = previousSaleItem.uniqueId;
     }
 
     return await showCommercialProductModal(
@@ -160,6 +165,23 @@ class _CommercialProductModalState extends State<CommercialProductModal> {
         preferredUnitType: widget.preferredUnitType,
       );
     }
+
+    final settingsCubit = getIt.isRegistered<AppSettingsCubit>()
+        ? getIt<AppSettingsCubit>()
+        : null;
+    if (settingsCubit != null) {
+      final policy = settingsCubit.policy;
+      if (!policy.shouldCaptureUniqueId(commercialProductResult.product)) {
+        commercialProductResult.uniqueId = '';
+      }
+      if (!policy.shouldCaptureExpirationAndBatch(
+        commercialProductResult.product,
+      )) {
+        commercialProductResult.expirationDate = '';
+        commercialProductResult.batchCode = '';
+      }
+    }
+
     discountsAvailable = widget.product.saleProfile.discounts.map(
       (e) {
         return DropdownMenuItem(
@@ -390,6 +412,10 @@ class _CommercialProductModalState extends State<CommercialProductModal> {
                               onChanged: () => setState(() {}),
                             ),
                           ),
+                          ProductSaleTrackingFields(
+                            result: commercialProductResult,
+                            onChanged: () => setState(() {}),
+                          ),
                           SecondaryMenuButton(
                             onPressed: () {
                               final priceString = NumberFormatter.convertToMoneyLike(commercialProductResult.newPrice);
@@ -496,6 +522,28 @@ class _CommercialProductModalState extends State<CommercialProductModal> {
                       onPressed: () {
                         if (commercialProductResult.newPrice == 0) {
                           DialogManager.showErrorDialog(context, "El producto no tiene precio de venta");
+                          return;
+                        }
+
+                        final settingsCubit = getIt.isRegistered<AppSettingsCubit>()
+                            ? getIt<AppSettingsCubit>()
+                            : null;
+                        final captureUniqueId =
+                            settingsCubit?.policy.shouldCaptureUniqueId(
+                                  commercialProductResult.product,
+                                ) ??
+                                false;
+
+                        if (captureUniqueId &&
+                            commercialProductResult.uniqueId.trim().isNotEmpty &&
+                            (commercialProductResult.baseQuantity != 1 ||
+                                commercialProductResult.selectedUnitIndex != 0 ||
+                                commercialProductResult.conversionFactor != 1)) {
+                          DialogManager.showErrorDialog(
+                            context,
+                            "Con UID, la cantidad debe ser 1 unidad base y sin bonificación. "
+                            "Usa 'Usar 1 unidad base' o quita el UID.",
+                          );
                           return;
                         }
 

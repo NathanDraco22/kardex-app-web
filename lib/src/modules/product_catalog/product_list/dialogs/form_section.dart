@@ -82,6 +82,10 @@ class _FormContentState extends State<_FormContent> {
         widget.creationMap['wholesaleUnitIndex'] = 0;
         widget.creationMap['priceUnitFactor'] = 1;
       }
+      if (!nextType.tracksInventory) {
+        widget.creationMap['trackExpirationAndBatchInInvoice'] = false;
+        widget.creationMap['trackUniqueIdInSale'] = false;
+      }
     });
   }
 
@@ -674,6 +678,62 @@ class _InnerContent extends StatelessWidget {
                   widget.creationMap['isActive'] = value;
                   setState(() {});
                 },
+              );
+            },
+          ),
+
+          Builder(
+            builder: (context) {
+              final policy = context.watch<AppSettingsCubit>().policy;
+              if (!selectedType.tracksInventory ||
+                  (!policy.showProductExpirationAndBatchToggle && !policy.showProductUniqueIdToggle)) {
+                return const SizedBox.shrink();
+              }
+              return Column(
+                children: [
+                  if (policy.showProductExpirationAndBatchToggle)
+                    StatefulBuilder(
+                      builder: (context, setState) {
+                        return SwitchListTile(
+                          value: widget.creationMap['trackExpirationAndBatchInInvoice'] ?? false,
+                          tileColor: Colors.grey.shade100,
+                          title: const Text("Vencimiento y Lote en facturas"),
+                          onChanged: (value) {
+                            widget.creationMap['trackExpirationAndBatchInInvoice'] = value;
+                            setState(() {});
+                          },
+                        );
+                      },
+                    ),
+                  if (policy.showProductUniqueIdToggle) ...[
+                    StatefulBuilder(
+                      builder: (context, setState) {
+                        return SwitchListTile(
+                          value: widget.creationMap['trackUniqueIdInSale'] ?? false,
+                          tileColor: Colors.grey.shade100,
+                          title: Text("Usar ${policy.saleUniqueIdLabel} en ventas"),
+                          onChanged: (value) {
+                            widget.creationMap['trackUniqueIdInSale'] = value;
+                            setState(() {});
+                          },
+                        );
+                      },
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Text(
+                        "Solo para productos que se venden por unidad base "
+                        "(ej. teléfono, auto, equipo con serie). No lo actives "
+                        "para productos por peso, volumen, caja o fracción; "
+                        "para esos usa Lote y Vencimiento.",
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.orange.shade900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               );
             },
           ),

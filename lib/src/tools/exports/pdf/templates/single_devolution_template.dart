@@ -253,6 +253,21 @@ class SingleDevolutionTemplate implements PdfTemplate {
                         item.displayUnitName,
                         style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey600),
                       ),
+                      ...item
+                          .trackingDetailLines(
+                            uniqueIdLabel: BaseInvoice.displayConfig.saleUniqueIdLabel,
+                            showExpirationAndBatch: BaseInvoice.displayConfig.showExpirationAndBatch,
+                            showUniqueId: BaseInvoice.displayConfig.showUniqueId,
+                          )
+                          .map(
+                            (line) => pw.Text(
+                              line,
+                              style: const pw.TextStyle(
+                                fontSize: 9,
+                                color: PdfColors.grey700,
+                              ),
+                            ),
+                          ),
                     ],
                   ),
                 ),

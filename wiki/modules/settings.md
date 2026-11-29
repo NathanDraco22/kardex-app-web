@@ -70,6 +70,9 @@ lib/src/modules/settings/
   - `useDefaultProfitMargin` (bool): Habilitar o no el cálculo automático de margen de ganancia por defecto.
   - `defaultProfitMargin` (double): Porcentaje de margen sugerido (ej. 20.0%).
   - `useExpirationDates` (bool): Habilitar seguimiento de lotes y alertas de caducidad.
+  - `invoiceExpirationAndBatchMode` (`ProductFeatureScope`): Controla la captura informativa de **Vencimiento** (`MM/yy` o `MM/yyyy`) y **Lote** por línea en facturas y órdenes/cotizaciones (`none` por defecto). `none` no muestra los campos; `some` los muestra solo en productos con `trackExpirationAndBatchInInvoice`; `all` los muestra en todos los productos **inventariables** (nunca servicios ni no inventariables). No se integra con `expiration_logs` ni con el lote real descontado del inventario; tampoco se indexa. Límites: `expirationDate` 12 caracteres, `batchCode` 64.
+  - `saleUniqueIdMode` (`ProductFeatureScope`): Controla el **Identificador Único** por línea (`none` por defecto). Con `none` todo se comporta como antes y la Terminal de Venta sigue visible. Con `all` o `some` la Terminal se oculta (Home, menú, atajos y ruta directa) y se aplica la regla de UID: si el campo está vacío la cantidad es normal; si tiene valor exige exactamente **1 unidad base**, sin bonificación (`bonQuantity == 0`), `conversionFactor == 1` y sin repetir el UID dentro del documento. `some` solo aplica a productos con `trackUniqueIdInSale`; `all` solo a productos inventariables. Límite: 64 caracteres.
+  - `saleUniqueIdLabel` (String): Etiqueta visible del identificador único (`UID` por defecto, máx. 32). Se usa en captura, visores e impresión; no cambia la regla de negocio.
   - `useOrders` (bool): Habilitar módulo comercial de órdenes y pedidos.
   - `useQuotations` (bool): Habilitar emisión de cotizaciones y presupuestos/proformas.
   - `allowNegativeStock` (bool): Permitir ventas aun sin existencias físicas en la sucursal.
@@ -99,6 +102,14 @@ lib/src/modules/settings/
   - `useClientPreferredPrices` (bool): Habilita los precios preferenciales por cliente (**`true` por defecto** para conservar el comportamiento histórico). Encendido muestra el selector de nivel de precio en el alta/edición de clientes y aplica ese nivel al seleccionar el cliente en terminal de venta y facturación (incluidas órdenes y cotizaciones creadas desde esos flujos). Apagado oculta el selector y el carrito conserva los precios actuales. La decisión vive en `ClientPricePreferencePolicy`; “Sin Preferencia” se representa con `usePreferredPrice = false` y nivel `1`.
   - `useAbonoReceivedAmount` (bool): Muestra el campo "Dinero Recibido" en el abono rápido y calcula el cambio contra el monto abonado (`false` por defecto). Apagado conserva el flujo histórico de un solo monto; encendido permite abonar 300 y recibir 500 con cambio 200. La decisión vive en `AbonoPaymentPolicy`. Tarjeta/transferencia no cambian.
   - `companyLogoUrl` (`String?`): URL pública de la imagen corporativa global de la empresa. Es un parámetro **solo estético**; no se usa en facturas, tickets, reportes ni cálculos.
+
+#### Regla de negocio: Vencimiento/Lote y UID
+
+- **Vencimiento y Lote son informativos.** No consumen lotes reales, no validan caducidad contra la fecha actual y no se indexan. Su captura y visualización se controla con `invoiceExpirationAndBatchMode`; `all` solo cubre productos inventariables.
+- **UID es opcional por línea.** Con `uniqueId` vacío se permite la cantidad y bonificación normales. Con `uniqueId` no vacío se exige una unidad base (`quantity == 1`, `bonQuantity == 0`, `conversionFactor == 1`) y el UID no puede repetirse dentro del mismo documento. Se permite otro `SaleItem` del mismo producto con otro UID.
+- **Alcance por documento.** La unicidad del UID no es global y no usa índice; un serial devuelto puede volver a venderse en otro documento. La Terminal de Venta se oculta con `saleUniqueIdMode != none` porque agrupa líneas por producto y no puede representar dos unidades serializadas del mismo producto.
+- **Aplicación transversal:** la regla vive en `SaleTrackingPolicy` y se valida en facturación de clientes, anónima, proforma/pedidos, notas de crédito y devoluciones; `WriteInvoiceCubit` valida también facturas, órdenes y cotizaciones. El backend repite la validación al escribir y deja tolerantes los modelos de lectura históricos.
+- **Detalle operativo:** ver [`commercial.md`](./commercial.md#28-seguimiento-de-vencimientolote-y-uid-transversal) y las observaciones pendientes en [`observaciones_vencimiento_lote_uid.md`](../observaciones_vencimiento_lote_uid.md).
 
 #### Reglas de negocio: conversión de órdenes/cotizaciones a factura con turnos
 

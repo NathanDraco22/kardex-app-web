@@ -3,8 +3,10 @@ import 'package:kardex_business/src/core/policies/receipts/abono_payment_policy.
 import 'package:kardex_business/src/domain/models/app_setting/app_currency.dart';
 import 'package:kardex_business/src/domain/models/app_setting/app_setting_model.dart';
 import 'package:kardex_business/src/domain/models/app_setting/app_tax_id_label.dart';
+import 'package:kardex_business/src/domain/models/app_setting/product_feature_scope.dart';
 import 'package:kardex_business/src/domain/models/client/client_model.dart';
 import 'package:kardex_business/src/domain/models/invoice/invoice_model.dart';
+import 'package:kardex_business/src/domain/models/product/product_model.dart';
 
 import 'converted_order_shift_policy.dart';
 import 'secondary_currency_availability.dart';
@@ -38,6 +40,18 @@ final class AppSettingsPolicy {
   String get taxIdLabel {
     final value = settings.taxIdLabel.trim();
     return value.isEmpty ? 'RUC' : value;
+  }
+
+  ProductFeatureScope get invoiceExpirationAndBatchMode =>
+      settings.invoiceExpirationAndBatchMode;
+  ProductFeatureScope get saleUniqueIdMode => settings.saleUniqueIdMode;
+
+  /// La Terminal de Venta no está disponible mientras el UID esté activo.
+  bool get canUseSaleTerminal => saleUniqueIdMode == ProductFeatureScope.none;
+
+  String get saleUniqueIdLabel {
+    final value = settings.saleUniqueIdLabel.trim();
+    return value.isEmpty ? 'UID' : value;
   }
 
   // ── Banderas simples ────────────────────────────────────────────────────
@@ -96,6 +110,30 @@ final class AppSettingsPolicy {
   bool get showsExchangeRateStatus =>
       secondaryCurrency != currency &&
       (allowSecondaryCurrencyPayment || showInvoiceTotalInSecondaryCurrency);
+
+  bool get showProductExpirationAndBatchToggle =>
+      invoiceExpirationAndBatchMode == ProductFeatureScope.some;
+
+  bool get showProductUniqueIdToggle =>
+      saleUniqueIdMode == ProductFeatureScope.some;
+
+  bool shouldCaptureExpirationAndBatch(BaseProduct product) {
+    if (!product.tracksInventory) return false;
+    return switch (invoiceExpirationAndBatchMode) {
+      ProductFeatureScope.none => false,
+      ProductFeatureScope.all => true,
+      ProductFeatureScope.some => product.trackExpirationAndBatchInInvoice,
+    };
+  }
+
+  bool shouldCaptureUniqueId(BaseProduct product) {
+    if (!product.tracksInventory) return false;
+    return switch (saleUniqueIdMode) {
+      ProductFeatureScope.none => false,
+      ProductFeatureScope.all => true,
+      ProductFeatureScope.some => product.trackUniqueIdInSale,
+    };
+  }
 
   /// La función de cobro está activa aunque falte la tasa (para mostrar la
   /// advertencia correspondiente).
@@ -190,5 +228,9 @@ final class AppSettingsPolicy {
   InvoiceDisplayConfig get invoiceDisplayConfig => InvoiceDisplayConfig(
     showItemsSummary: showInvoiceItemsSummary,
     showOrderCreator: showInvoiceOrderCreator,
+    showExpirationAndBatch:
+        invoiceExpirationAndBatchMode != ProductFeatureScope.none,
+    showUniqueId: saleUniqueIdMode != ProductFeatureScope.none,
+    saleUniqueIdLabel: saleUniqueIdLabel,
   );
 }

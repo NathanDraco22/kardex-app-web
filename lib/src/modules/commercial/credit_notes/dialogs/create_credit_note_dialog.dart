@@ -317,8 +317,17 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
             standardUnitName: item.standardUnitName,
             standardUnitFactor: item.standardUnitFactor,
             invoiceItemIndex: index,
+            expirationDate: item.expirationDate,
+            batchCode: item.batchCode,
+            uniqueId: item.uniqueId,
           ),
         );
+      }
+
+      final trackingError = SaleTrackingPolicy.validateDocument(itemsToReturn);
+      if (trackingError != null) {
+        DialogManager.showErrorDialog(context, trackingError);
+        return;
       }
 
       if (itemsToReturn.isEmpty) {

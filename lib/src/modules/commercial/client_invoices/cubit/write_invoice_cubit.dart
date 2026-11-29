@@ -34,6 +34,15 @@ class WriteInvoiceCubit extends Cubit<WriteInvoiceState> {
   ) async {
     emit(WriteInvoiceInProgress());
     try {
+      final trackingError = SaleTrackingPolicy.validateDocument(
+        createInvoice.saleItems,
+      );
+      if (trackingError != null) {
+        emit(WriteInvoiceError(trackingError));
+        emit(WriteInvoiceInitial());
+        return;
+      }
+
       CreateInvoice currentInvoice = createInvoice;
       currentInvoice.ensureCostAndTotal(applyRounding: !isOrder);
       if (createInvoice.paymentType != PaymentType.credit) {

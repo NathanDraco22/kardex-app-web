@@ -230,6 +230,22 @@ class _DevolutionViewer extends StatelessWidget {
                                             item.displayUnitName,
                                             style: const TextStyle(color: Colors.grey, fontSize: 12),
                                           ),
+                                          ...item
+                                              .trackingDetailLines(
+                                                uniqueIdLabel: BaseInvoice.displayConfig.saleUniqueIdLabel,
+                                                showExpirationAndBatch:
+                                                    BaseInvoice.displayConfig.showExpirationAndBatch,
+                                                showUniqueId: BaseInvoice.displayConfig.showUniqueId,
+                                              )
+                                              .map(
+                                                (line) => Text(
+                                                  line,
+                                                  style: const TextStyle(
+                                                    color: Colors.blueGrey,
+                                                    fontSize: 11,
+                                                  ),
+                                                ),
+                                              ),
                                         ],
                                       ),
                                     ),

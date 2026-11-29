@@ -106,6 +106,7 @@ lib/src/modules/inventory/
 - **Propósito:** Supervisión de lotes próximos a caducar para prevenir pérdidas operativas.
 - **Vistas:** `ExpirationLogsScreen`.
 - **Cubits:** `ExpirationLogsCubit`.
+- **Relación con facturación:** el Vencimiento/Lote capturado en facturas u órdenes es **informativo**. No consume lotes de esta bitácora, no valida caducidad contra la fecha actual y no altera el stock por lote. Para el control real de caducidad sigue aplicando `useExpirationDates` + `ExpirationDateGateFilter`.
 
 ---
 

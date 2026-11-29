@@ -1,3 +1,17 @@
+## Vencimiento/Lote informativos y UID por unidad base (2026-11-29)
+
+- **Objetivo:** capturar Vencimiento/Lote de forma informativa y un identificador único (UID/IMEI/Serie) por línea, con reglas de unidad base y unicidad por documento.
+- **Configuración:** `invoiceExpirationAndBatchMode` y `saleUniqueIdMode` (`none`/`all`/`some`) más `saleUniqueIdLabel` en `AppSettingModel`, `UpdateAppSetting` y `AppSettingsPolicy`. `all` solo aplica a productos inventariables; servicios y no inventariables quedan fuera. Los switches de producto solo existen para inventariables.
+- **Terminal de Venta:** se oculta (Home, menú comercial, atajos y ruta directa) cuando `saleUniqueIdMode != none`; `SaleTerminalGateFilter` se suscribe a `AppSettingsCubit`. También se agregó fallback en `SaleTerminalScreen` y redirect en `app_router.dart`.
+- **Regla UID:** `uniqueId` vacío permite cantidad/bonificación normales. Con UID se exige exactamente `quantity == 1`, `bonQuantity == 0`, `conversionFactor == 1` y UID único dentro del documento; se permite otro `SaleItem` del mismo producto con otro UID. `SaleTrackingPolicy` centraliza la validación y se aplica en facturación de clientes, anónima, proforma/pedidos, notas de crédito y devoluciones; `WriteInvoiceCubit` valida también antes de crear factura/orden/cotización.
+- **UI de captura:** `ProductSaleTrackingFields` muestra UID/Lote/Vencimiento, advertencia de unidad base y acciones “Usar 1 unidad base” y “Quitar UID”. `QuantityField` sincroniza cambios externos de `initialValue`. La facturación anónima web bloquea la cantidad inline cuando hay UID y valida el documento antes de cobrar.
+- **Documentos:** nota de crédito y devolución copian y muestran los campos; viewers/PDFs de factura, orden, nota de crédito y devolución usan `InvoiceDisplayConfig.showExpirationAndBatch/showUniqueId` y omiten valores vacíos.
+- **Límites:** `uniqueId` 64, `batchCode` 64, `expirationDate` 12 (`MM/yy` o `MM/yyyy`). Sin índices para los tres campos.
+- **Tests:** `test/invoice_item_tracking_test.dart` (11), `test/quantity_field_sync_test.dart`; suite completa 574 OK.
+- **Verificación:** `flutter analyze --no-pub` sin issues; `flutter test --no-pub` 574 OK.
+- **Documentación:** `wiki/modules/settings.md`, `wiki/modules/commercial.md`, `wiki/modules/product_catalog.md`, `wiki/modules/inventory.md`, `wiki/modules/credit_notes.md` y nuevo `wiki/observaciones_vencimiento_lote_uid.md`.
+- **Regla `main`/`lite`:** cambios compartidos de `kardex_business`, POS y viewers; pendiente evaluar/sincronizar `lite`.
+
 ## Auto Agregar con Código en Terminal de Venta (2026-11-29)
 
 - **Objetivo:** hacer configurable el auto-agregado al carrito cuando el texto escrito o escaneado en la Terminal de Venta coincide exactamente con el código de un producto, conservando el comportamiento actual por defecto.

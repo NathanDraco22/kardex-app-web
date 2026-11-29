@@ -30,15 +30,12 @@ class AnonInvoiceViewController extends ChangeNotifier {
       discountValue: invoiceDiscountValue,
       baseAmount: itemsNetTotal,
     );
-    return InvoiceRounding.isEnabled
-        ? InvoiceRounding.roundDownToWholeUnit(raw)
-        : raw;
+    return InvoiceRounding.isEnabled ? InvoiceRounding.roundDownToWholeUnit(raw) : raw;
   }
 
   int get totalDiscount => itemDiscounts + invoiceDiscountAmount;
 
-  int get totalAmount =>
-      (itemsNetTotal - invoiceDiscountAmount).clamp(0, itemsNetTotal);
+  int get totalAmount => (itemsNetTotal - invoiceDiscountAmount).clamp(0, itemsNetTotal);
 
   void setInvoiceDiscount(DiscountType? type, int value) {
     if (type == null || value <= 0) {
@@ -46,9 +43,7 @@ class AnonInvoiceViewController extends ChangeNotifier {
       invoiceDiscountValue = 0;
     } else {
       invoiceDiscountType = type;
-      invoiceDiscountValue = type == DiscountType.percentage
-          ? value.clamp(0, 100)
-          : value.clamp(0, itemsNetTotal);
+      invoiceDiscountValue = type == DiscountType.percentage ? value.clamp(0, 100) : value.clamp(0, itemsNetTotal);
     }
     notifyListeners();
   }
@@ -60,8 +55,36 @@ class AnonInvoiceViewController extends ChangeNotifier {
     notifyListeners();
   }
 
+  String? validateTracking(
+    CommercialProductResult item, {
+    CommercialProductResult? ignore,
+  }) {
+    final uid = item.uniqueId.trim();
+    if (uid.isEmpty) return null;
+
+    if (item.baseQuantity != 1 ||
+        item.selectedUnitIndex != 0 ||
+        item.conversionFactor != 1) {
+      return 'Con UID, la cantidad debe ser 1 unidad base, sin bonificación y en la unidad base.';
+    }
+
+    final duplicated = items.any(
+      (i) => i != ignore && i.uniqueId.trim() == uid,
+    );
+    if (duplicated) {
+      return 'El UID "$uid" ya está agregado en este documento.';
+    }
+
+    return null;
+  }
+
   void addItem(CommercialProductResult item) {
-    final existingItem = items.any((i) => i.product.id == item.product.id);
+    final uid = item.uniqueId.trim();
+    final existingItem = items.any((i) {
+      if (i.product.id != item.product.id) return false;
+      if (uid.isEmpty) return i.uniqueId.trim().isEmpty;
+      return i.uniqueId.trim() == uid;
+    });
     if (existingItem) return;
 
     item.roundUpLineTotals = true;
@@ -118,6 +141,9 @@ class AnonInvoiceViewController extends ChangeNotifier {
         selectedUnitName: commercial.selectedUnitName.isNotEmpty ? commercial.selectedUnitName : product.unitName,
         standardUnitName: product.defaultUnitName,
         standardUnitFactor: product.defaultUnitFactor,
+        expirationDate: commercial.expirationDate,
+        batchCode: commercial.batchCode,
+        uniqueId: commercial.uniqueId,
       );
     }).toList();
 

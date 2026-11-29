@@ -48,23 +48,50 @@ class _SaleTerminalScreenState extends State<SaleTerminalScreen> {
     final invoicesRepo = context.read<InvoicesRepository>();
     final productsRepo = context.read<ProductsRepository>();
 
-    return ShortcutContainer(
-      child: MultiBlocProvider(
-        providers: [
-          BlocProvider(
-            create: (context) => ReadTerminalProductCubit(
-              productsRepository: productsRepo,
-              branchId: authState.branch.id,
-            )..loadProducts(),
-          ),
-          BlocProvider(
-            create: (context) => WriteTerminalInvoiceCubit(
-              invoicesRepository: invoicesRepo,
-              viewController: viewController,
+    return Gate(
+      filters: const [SaleTerminalGateFilter()],
+      fallback: Scaffold(
+        appBar: AppBar(title: const Text("Terminal de Venta")),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.info_outline, size: 48),
+                const SizedBox(height: 12),
+                const Text(
+                  "La Terminal de Venta no está disponible mientras el identificador único esté activo.",
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  child: const Text("Volver"),
+                ),
+              ],
             ),
           ),
-        ],
-        child: const _RootScaffold(),
+        ),
+      ),
+      child: ShortcutContainer(
+        child: MultiBlocProvider(
+          providers: [
+            BlocProvider(
+              create: (context) => ReadTerminalProductCubit(
+                productsRepository: productsRepo,
+                branchId: authState.branch.id,
+              )..loadProducts(),
+            ),
+            BlocProvider(
+              create: (context) => WriteTerminalInvoiceCubit(
+                invoicesRepository: invoicesRepo,
+                viewController: viewController,
+              ),
+            ),
+          ],
+          child: const _RootScaffold(),
+        ),
       ),
     );
   }
