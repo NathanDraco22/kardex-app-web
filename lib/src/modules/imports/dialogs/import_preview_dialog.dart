@@ -59,7 +59,8 @@ class ImportPreviewDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasErrors = !preview.isValid || preview.errors.isNotEmpty;
     final isInventory = preview.importType == "initialInventory" ||
-        preview.importType == "inventory";
+        preview.importType == "inventory" ||
+        preview.importType == "branchInventory";
     final isClients = preview.importType == "clients";
     final isAccountsPayable = preview.importType == "accountsPayable";
 

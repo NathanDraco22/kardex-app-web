@@ -1,1 +1,1 @@
-enum ImportType { initialInventory, inventory, clients, suppliers, accountsPayable }
+enum ImportType { initialInventory, inventory, branchInventory, clients, suppliers, accountsPayable }

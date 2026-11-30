@@ -44,6 +44,12 @@ class ImportsRepository {
         fileName: fileName,
         branchId: branchId,
       ),
+      ImportType.branchInventory =>
+        await importsDataSource.importBranchInventory(
+          bytes: bytes,
+          fileName: fileName,
+          branchId: branchId,
+        ),
       ImportType.clients => await importsDataSource.importClients(
         bytes: bytes,
         fileName: fileName,
