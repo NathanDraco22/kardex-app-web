@@ -214,7 +214,7 @@ El módulo Comercial interactúa de forma directa y reactiva con la configuraci�
 
 | Bandera en `AppSettings` | Filtro Asociado | Herramientas y Submódulos Afectados | Comportamiento si está Deshabilitado |
 | :--- | :--- | :--- | :--- |
-| `useOrders` | `OrdersGateFilter` | Órdenes de Compra (`current-orders`), Crear Orden (`sale-order`), Crear Orden Mayorista (`sale-order-wholesale`), Productos en Órdenes (`daily-product-in-orders`). | Oculta automáticamente las tarjetas y opciones en Desktop y Móvil. |
+| `useOrders` | `OrdersGateFilter` | Órdenes de Compra (`current-orders`), Crear Orden (`sale-order`), Crear Orden Mayorista (`sale-order-wholesale`). *(Nota: Productos en Pedidos `daily-product-in-orders` permanece siempre visible aunque `useOrders` esté deshabilitado).* | Oculta automáticamente las tarjetas y opciones en Desktop y Móvil. |
 | `useQuotations` | `QuotationsGateFilter` | Crear Cotización (`proforma`), Crear Cotización Mayorista (`proforma-wholesale`), Cotizaciones vs Existencias (`product-demand-vs-stock`). | Oculta las opciones y el separador completo de sección de cotizaciones. |
 | `useOrders` o `useQuotations` | `AnyGateFilter([QuotationsGateFilter(), OrdersGateFilter()])` | Cotizaciones (`quotation-order-search`): historial, filtros y conversión de cotizaciones y órdenes. | Solo se muestra si al menos una de las dos modalidades está activa en la configuración. |
 | `useExpirationDates` | `ExpirationDateGateFilter` | Bitácora de Vencimientos (`expiration-logs`), columnas de lotes y fechas de caducidad. | Oculta la herramienta si la sucursal o las configuraciones globales tienen apagado el control de caducidad. |
