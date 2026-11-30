@@ -34,6 +34,19 @@ class ImportTemplates {
     "price4",
   ];
 
+  static const _branchInventoryColumns = [
+    "code",
+    "name",
+    "brandName",
+    "unitScale",
+    "quantity",
+    "cost",
+    "price",
+    "price2",
+    "price3",
+    "price4",
+  ];
+
   static const _clientColumns = [
     "name",
     "cardId",
@@ -70,6 +83,11 @@ class ImportTemplates {
       ),
       ImportType.inventory => _productTemplate(
         fileName: "plantilla_inventario.csv",
+      ),
+      ImportType.branchInventory => ImportTemplate(
+        fileName: "plantilla_inventario_sucursal.csv",
+        content: "${_branchInventoryColumns.join(",")}\n",
+        columns: _branchInventoryColumns,
       ),
       ImportType.clients => ImportTemplate(
         fileName: "plantilla_clientes.csv",

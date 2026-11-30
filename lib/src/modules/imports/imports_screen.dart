@@ -82,6 +82,7 @@ class _ImportsView extends StatelessWidget {
                       ),
                       _buildCard(context, ImportType.initialInventory, loadingState),
                       _buildCard(context, ImportType.inventory, loadingState),
+                      _buildCard(context, ImportType.branchInventory, loadingState),
                       const MenuSectionDivider(title: "Catálogos"),
                       _buildCard(context, ImportType.clients, loadingState),
                       _buildCard(context, ImportType.suppliers, loadingState),
@@ -363,6 +364,18 @@ class _ImportCardConfig {
         warning:
             "Crea productos nuevos y carga existencias. No actualiza productos "
             "existentes ni detecta códigos duplicados.",
+      ),
+      ImportType.branchInventory => const _ImportCardConfig(
+        title: "Importar a sucursal",
+        description:
+            "Carga existencias, costos y precios en la sucursal activa para "
+            "productos que ya existen en el catálogo.",
+        badgeLabel: "Productos existentes",
+        icon: Icons.store_mall_directory_rounded,
+        accentColor: Color(0xFF0284C7),
+        warning:
+            "Identifica productos existentes por 'code' (o 'name' + 'brandName'). "
+            "No crea productos nuevos y requiere que el producto no tenga existencias previas en esta sucursal.",
       ),
       ImportType.clients => const _ImportCardConfig(
         title: "Importar clientes",

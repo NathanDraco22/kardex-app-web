@@ -38,6 +38,19 @@ class ImportsDataSource with HttpService {
     );
   }
 
+  Future<Map<String, dynamic>> importBranchInventory({
+    required Uint8List bytes,
+    required String fileName,
+    required String branchId,
+  }) {
+    return _importFile(
+      "/branch-inventory",
+      bytes: bytes,
+      fileName: fileName,
+      branchId: branchId,
+    );
+  }
+
   Future<Map<String, dynamic>> importClients({
     required Uint8List bytes,
     required String fileName,

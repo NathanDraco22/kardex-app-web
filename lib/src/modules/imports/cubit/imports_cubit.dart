@@ -77,6 +77,7 @@ class ImportsCubit extends Cubit<ImportsState> {
           break;
         case ImportType.initialInventory:
         case ImportType.inventory:
+        case ImportType.branchInventory:
           break;
       }
     } catch (_) {
