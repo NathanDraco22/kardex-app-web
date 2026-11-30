@@ -427,7 +427,7 @@ List<HomeModuleCategory> getHomeModuleCategories(
           ),
           const HomeSubmoduleItem(
             section: "Consultas y Existencias",
-            title: "Productos en Órdenes de Compra",
+            title: "Productos en Pedidos",
             subtitle: "Artículos comprometidos en pedidos",
             icon: Icons.list,
             accentColor: Color(0xFFEA580C),

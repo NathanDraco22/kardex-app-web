@@ -338,7 +338,6 @@ class _Body extends StatelessWidget {
           ),
           Gate(
             filters: const [
-              OrdersGateFilter(),
               RolePermissionGateFilter(
                 permissions: [CommercialSubModules.createInvoice],
               ),
@@ -348,7 +347,7 @@ class _Body extends StatelessWidget {
               child: MenuOptionCard(
                 icon: Icons.list,
                 accentColor: Colors.orange.shade600,
-                title: "Productos en Órdenes de Compra",
+                title: "Productos en Pedidos",
                 subtitle: "Seguimiento de pedidos activos",
                 onTap: () => context.pushNamed("daily-product-in-orders"),
               ),

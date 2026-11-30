@@ -92,7 +92,7 @@ class ShortcutRouteRegistry {
       color: Color(0xFFEF6C00),
     ),
     RouteNames.dailyProductInOrders: const ShortcutInfo(
-      title: "Productos en Órdenes de Compra",
+      title: "Productos en Pedidos",
       icon: Icons.list,
       color: Color(0xFFFB8C00),
     ),

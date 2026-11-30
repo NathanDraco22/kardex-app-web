@@ -144,11 +144,11 @@ class _HeaderSectionState extends State<_HeaderSection> {
                             if (option == ExportOption.csv) {
                               await CsvExportTool.exportProductSalesToCSV(
                                 products: state.productTotals,
-                                fileName: "productos_en_ordenes_compra",
+                                fileName: "productos_en_pedidos",
                               );
                             } else if (option == ExportOption.pdf) {
                               final template = ProductByUserTemplate(
-                                title: "Productos en Órdenes de Compra",
+                                title: "Productos en Pedidos",
                                 branchName: getIt<AuthCubit>().currentBranchName,
                                 userInfo: currentSelectedUser != null
                                     ? UserInfo(id: currentSelectedUser!.id, name: currentSelectedUser!.username)
@@ -163,7 +163,7 @@ class _HeaderSectionState extends State<_HeaderSection> {
 
                               await PdfExportTool.export(
                                 template,
-                                fileName: "productos_en_ordenes_compra.pdf",
+                                fileName: "productos_en_pedidos.pdf",
                               );
                             }
                           },

@@ -36,7 +36,7 @@ class _RootScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Productos en Órdenes de Compra")),
+      appBar: AppBar(title: const Text("Productos en Pedidos")),
       body: const _Body(),
     );
   }
