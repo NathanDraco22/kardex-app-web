@@ -46,12 +46,16 @@ class PurchaseEntryStatusChip extends StatelessWidget {
         children: [
           Icon(icon, size: compact ? 12 : 14, color: color),
           const SizedBox(width: 4),
-          Text(
-            status.label,
-            style: TextStyle(
-              fontSize: compact ? 10.5 : 11.5,
-              fontWeight: FontWeight.w800,
-              color: color,
+          Flexible(
+            child: Text(
+              status.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: compact ? 10.5 : 11.5,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
             ),
           ),
         ],

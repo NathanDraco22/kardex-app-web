@@ -337,6 +337,7 @@ class _MobileFiltersState extends State<_MobileFilters> {
                 key: ValueKey('status_${_status}_$_clearGeneration'),
                 initialValue: _status,
                 isDense: true,
+                isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Estado',
                   border: OutlineInputBorder(),
@@ -358,6 +359,7 @@ class _MobileFiltersState extends State<_MobileFilters> {
                 key: ValueKey('payment_${_paymentType}_$_clearGeneration'),
                 initialValue: _paymentType,
                 isDense: true,
+                isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Tipo de pago',
                   border: OutlineInputBorder(),

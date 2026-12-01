@@ -116,6 +116,7 @@ class _ListHeaderSectionState extends State<_ListHeaderSection> {
                     key: ValueKey('status_${_status}_$_clearGeneration'),
                     initialValue: _status,
                     isDense: true,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Estado',
                       border: OutlineInputBorder(),
@@ -149,6 +150,7 @@ class _ListHeaderSectionState extends State<_ListHeaderSection> {
                     ),
                     initialValue: _paymentType,
                     isDense: true,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Tipo de pago',
                       border: OutlineInputBorder(),

@@ -83,7 +83,7 @@ class _WebScaffold extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                height: 230,
+                height: 300,
                 child: PurchaseEntryHeaderFields(
                   viewController: viewController,
                   isEditing: isEditing,
