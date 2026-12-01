@@ -196,14 +196,16 @@ class PurchaseEntryDetailMobileScreen extends StatelessWidget {
             )
           else
             PurchaseEntryItemCards(entry: entry),
-          const SizedBox(height: 10),
-          Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: PurchaseEntryActions(entry: entry, compact: true),
+          if (entry.status == PurchaseEntryStatus.pending) ...[
+            const SizedBox(height: 10),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: PurchaseEntryActions(entry: entry, compact: true),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
