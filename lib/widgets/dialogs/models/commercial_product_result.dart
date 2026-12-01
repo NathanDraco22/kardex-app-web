@@ -47,6 +47,7 @@ class CommercialProductResult {
   int manualDiscountValue = 0;
   double quantity = 0.0;
   bool roundUpLineTotals = false;
+  bool isManualPriceOverride = false;
   
   int selectedUnitIndex = 0;
   int conversionFactor = 1;
@@ -80,6 +81,18 @@ class CommercialProductResult {
     manualDiscountType = null;
     manualDiscountValue = 0;
     _newPrice = value;
+  }
+
+  /// Aplica una resolución de precio sin limpiar descuentos si ni el nivel ni
+  /// el precio cambiaron, o si la resolución no debe aplicarse (`unchanged` / `manual`).
+  SalePriceResolution applySalePriceResolution(SalePriceResolution resolution) {
+    if (!resolution.shouldApply) return resolution;
+    if (selectedPriceLevel != resolution.priceLevel ||
+        _newPrice != resolution.priceInCents) {
+      selectedPriceLevel = resolution.priceLevel;
+      newPrice = resolution.priceInCents;
+    }
+    return resolution;
   }
 
   void applyPredefinedDiscount(Discount? discount) {
@@ -161,6 +174,7 @@ class CommercialProductResult {
     int? conversionFactor,
     String? selectedUnitName,
     bool? roundUpLineTotals,
+    bool? isManualPriceOverride,
     String? expirationDate,
     String? batchCode,
     String? uniqueId,
@@ -172,6 +186,8 @@ class CommercialProductResult {
 
     result.roundUpLineTotals =
         roundUpLineTotals ?? this.roundUpLineTotals;
+    result.isManualPriceOverride =
+        isManualPriceOverride ?? this.isManualPriceOverride;
     if (newPrice != null) {
       result.newPrice = newPrice;
     } else {

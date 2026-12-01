@@ -435,8 +435,42 @@ class UserCashArqueoBreakdown extends StatelessWidget {
             isNegative: true,
           ),
           _BreakdownRow(
+            icon: Icons.credit_card_rounded,
+            label: 'Facturas con tarjeta',
+            count: summary.cardInvoicesCount,
+            amount: summary.cardInvoicesTotal,
+            accent: AppThemeTokens.info,
+            isNegative: false,
+          ),
+          _BreakdownRow(
+            icon: Icons.account_balance_rounded,
+            label: 'Facturas por transferencia',
+            count: summary.transferInvoicesCount,
+            amount: summary.transferInvoicesTotal,
+            accent: AppThemeTokens.info,
+            isNegative: false,
+          ),
+          _BreakdownRow(
+            icon: Icons.summarize_rounded,
+            label: 'Total (efectivo + tarjetas + transferencias)',
+            count: summary.cashInvoicesCount +
+                summary.cardInvoicesCount +
+                summary.transferInvoicesCount,
+            amount: summary.totalGeneral,
+            accent: AppThemeTokens.success,
+            isNegative: false,
+          ),
+          _BreakdownRow(
+            icon: Icons.request_quote_rounded,
+            label: 'Facturas a crédito',
+            count: summary.creditInvoicesCount,
+            amount: summary.creditInvoicesTotal,
+            accent: AppThemeTokens.indigo,
+            isNegative: false,
+          ),
+          _BreakdownRow(
             icon: Icons.credit_score_rounded,
-            label: 'Notas de crédito (informativo)',
+            label: 'Notas de crédito',
             count: summary.creditNoteCount,
             amount: summary.creditNoteTotal,
             accent: AppThemeTokens.purple,

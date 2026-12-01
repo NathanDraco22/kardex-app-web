@@ -5,13 +5,24 @@ import 'package:kardex_business/kardex_business.dart';
 
 part 'read_quotation_order_search_state.dart';
 
+enum QuotationOrderStatusFilter {
+  pending('Pendientes'),
+  completed('Completadas'),
+  cancelled('Canceladas'),
+  all('Todas');
+
+  const QuotationOrderStatusFilter(this.label);
+  final String label;
+}
+
 class ReadQuotationOrderSearchCubit extends Cubit<ReadQuotationOrderSearchState> {
   ReadQuotationOrderSearchCubit({
     required this.ordersRepository,
     this.defaultCreatorId,
   }) : super(ReadQuotationOrderSearchInitial()) {
-    startDate = DateTimeTool.getTodayMidnight();
-    endDate = startDate;
+    final today = DateTimeTool.getTodayMidnight();
+    startDate = today.subtract(const Duration(days: 29));
+    endDate = today;
     userCreatorId = defaultCreatorId;
     _subscription = ordersRepository.eventStream.listen(_handleRepoEvent);
   }
@@ -26,6 +37,7 @@ class ReadQuotationOrderSearchCubit extends Cubit<ReadQuotationOrderSearchState>
   DateTime? startDate;
   DateTime? endDate;
   String? clientId;
+  QuotationOrderStatusFilter statusFilter = QuotationOrderStatusFilter.pending;
 
   int offset = 0;
   bool isLastPage = false;
@@ -114,10 +126,25 @@ class ReadQuotationOrderSearchCubit extends Cubit<ReadQuotationOrderSearchState>
     final effectiveUserCreatorId = defaultCreatorId ?? userCreatorId;
     final topEndDate = endDate?.add(const Duration(days: 1));
 
+    OrderStatus? status;
+    bool? onlyPending;
+    switch (statusFilter) {
+      case QuotationOrderStatusFilter.pending:
+        onlyPending = true;
+      case QuotationOrderStatusFilter.completed:
+        status = OrderStatus.completed;
+      case QuotationOrderStatusFilter.cancelled:
+        status = OrderStatus.cancelled;
+      case QuotationOrderStatusFilter.all:
+        break;
+    }
+
     return OrderQueryParams(
       skip: offset,
       limit: 1000,
       branchId: branchId,
+      status: status,
+      onlyPending: onlyPending,
       clientId: clientId,
       startDate: startDate?.millisecondsSinceEpoch,
       endDate: topEndDate?.millisecondsSinceEpoch,
@@ -126,8 +153,10 @@ class ReadQuotationOrderSearchCubit extends Cubit<ReadQuotationOrderSearchState>
   }
 
   void clearFilters(String branchId) {
-    startDate = DateTimeTool.getTodayMidnight();
-    endDate = startDate;
+    final today = DateTimeTool.getTodayMidnight();
+    startDate = today.subtract(const Duration(days: 29));
+    endDate = today;
+    statusFilter = QuotationOrderStatusFilter.pending;
     clientId = null;
     userCreatorId = defaultCreatorId;
     offset = 0;
@@ -256,6 +285,14 @@ class ReadQuotationOrderSearchCubit extends Cubit<ReadQuotationOrderSearchState>
 
   bool _matchesFilters(OrderInDb item) {
     if (_branchId != null && item.branchId != _branchId) return false;
+    final matchesStatus = switch (statusFilter) {
+      QuotationOrderStatusFilter.pending =>
+        item.status != OrderStatus.completed && item.status != OrderStatus.cancelled,
+      QuotationOrderStatusFilter.completed => item.status == OrderStatus.completed,
+      QuotationOrderStatusFilter.cancelled => item.status == OrderStatus.cancelled,
+      QuotationOrderStatusFilter.all => true,
+    };
+    if (!matchesStatus) return false;
     final effectiveCreator = defaultCreatorId ?? userCreatorId;
     if (effectiveCreator != null && item.createdBy.id != effectiveCreator) return false;
     if (clientId != null && item.clientId != clientId) return false;

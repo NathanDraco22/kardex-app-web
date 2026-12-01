@@ -75,6 +75,34 @@ class _HeaderSectionState extends State<_HeaderSection> {
                           },
                         ),
                       ),
+                      SizedBox(
+                        width: 175,
+                        child: DropdownButtonFormField<QuotationOrderStatusFilter>(
+                          key: ValueKey('status_${readCubit.statusFilter.name}_$_clearGeneration'),
+                          initialValue: readCubit.statusFilter,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Estado',
+                            isDense: true,
+                            border: OutlineInputBorder(),
+                            contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                          ),
+                          items: QuotationOrderStatusFilter.values
+                              .map(
+                                (filter) => DropdownMenuItem<QuotationOrderStatusFilter>(
+                                  value: filter,
+                                  child: Text(filter.label),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value == null) return;
+                            readCubit.statusFilter = value;
+                            setState(() {});
+                            readCubit.loadDocuments(getIt<AuthCubit>().currentBranchId);
+                          },
+                        ),
+                      ),
                       SecondaryMenuButton(
                         onPressed: () async {
                           final client = await showClientSelectionDialog(context);

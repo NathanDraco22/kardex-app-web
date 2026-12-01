@@ -32,12 +32,14 @@ class AppSettingModel {
   final bool useDiscounts;
   final bool roundUpInvoiceTotals;
   final bool useClientPreferredPrices;
+  final bool usePriceConditions;
   final AppCurrency currency;
   final AppCurrency secondaryCurrency;
   final double exchangeRate;
   final bool showInvoiceTotalInSecondaryCurrency;
   final bool allowSecondaryCurrencyPayment;
   final bool useAbonoReceivedAmount;
+  final bool confirmPaymentOnOrderConversion;
   final bool showInvoiceItemsSummary;
   final bool showInvoiceOrderCreator;
   final String? companyLogoUrl;
@@ -70,12 +72,14 @@ class AppSettingModel {
     this.useDiscounts = false,
     this.roundUpInvoiceTotals = false,
     this.useClientPreferredPrices = true,
+    this.usePriceConditions = false,
     this.currency = AppCurrency.nio,
     this.secondaryCurrency = AppCurrency.usd,
     this.exchangeRate = 0.0,
     this.showInvoiceTotalInSecondaryCurrency = false,
     this.allowSecondaryCurrencyPayment = false,
     this.useAbonoReceivedAmount = false,
+    this.confirmPaymentOnOrderConversion = true,
     this.showInvoiceItemsSummary = false,
     this.showInvoiceOrderCreator = false,
     this.companyLogoUrl,
@@ -118,6 +122,7 @@ class AppSettingModel {
       roundUpInvoiceTotals: json['roundUpInvoiceTotals'] as bool? ?? false,
       useClientPreferredPrices:
           json['useClientPreferredPrices'] as bool? ?? true,
+      usePriceConditions: json['usePriceConditions'] as bool? ?? false,
       currency: AppCurrency.fromCode(json['currency'] as String?),
       secondaryCurrency: AppCurrency.fromCode(
         json['secondaryCurrency'] as String?,
@@ -129,6 +134,8 @@ class AppSettingModel {
       allowSecondaryCurrencyPayment:
           json['allowSecondaryCurrencyPayment'] as bool? ?? false,
       useAbonoReceivedAmount: json['useAbonoReceivedAmount'] as bool? ?? false,
+      confirmPaymentOnOrderConversion:
+          json['confirmPaymentOnOrderConversion'] as bool? ?? true,
       showInvoiceItemsSummary:
           json['showInvoiceItemsSummary'] as bool? ?? false,
       showInvoiceOrderCreator:
@@ -172,6 +179,7 @@ class AppSettingModel {
       'useDiscounts': useDiscounts,
       'roundUpInvoiceTotals': roundUpInvoiceTotals,
       'useClientPreferredPrices': useClientPreferredPrices,
+      'usePriceConditions': usePriceConditions,
       'currency': currency.code,
       'secondaryCurrency': secondaryCurrency.code,
       'exchangeRate': exchangeRate,
@@ -179,6 +187,7 @@ class AppSettingModel {
           showInvoiceTotalInSecondaryCurrency,
       'allowSecondaryCurrencyPayment': allowSecondaryCurrencyPayment,
       'useAbonoReceivedAmount': useAbonoReceivedAmount,
+      'confirmPaymentOnOrderConversion': confirmPaymentOnOrderConversion,
       'showInvoiceItemsSummary': showInvoiceItemsSummary,
       'showInvoiceOrderCreator': showInvoiceOrderCreator,
       'companyLogoUrl': companyLogoUrl,
@@ -213,12 +222,14 @@ class AppSettingModel {
     bool? useDiscounts,
     bool? roundUpInvoiceTotals,
     bool? useClientPreferredPrices,
+    bool? usePriceConditions,
     AppCurrency? currency,
     AppCurrency? secondaryCurrency,
     double? exchangeRate,
     bool? showInvoiceTotalInSecondaryCurrency,
     bool? allowSecondaryCurrencyPayment,
     bool? useAbonoReceivedAmount,
+    bool? confirmPaymentOnOrderConversion,
     bool? showInvoiceItemsSummary,
     bool? showInvoiceOrderCreator,
     String? companyLogoUrl,
@@ -261,6 +272,7 @@ class AppSettingModel {
       roundUpInvoiceTotals: roundUpInvoiceTotals ?? this.roundUpInvoiceTotals,
       useClientPreferredPrices:
           useClientPreferredPrices ?? this.useClientPreferredPrices,
+      usePriceConditions: usePriceConditions ?? this.usePriceConditions,
       currency: currency ?? this.currency,
       secondaryCurrency: secondaryCurrency ?? this.secondaryCurrency,
       exchangeRate: exchangeRate ?? this.exchangeRate,
@@ -271,6 +283,9 @@ class AppSettingModel {
           allowSecondaryCurrencyPayment ?? this.allowSecondaryCurrencyPayment,
       useAbonoReceivedAmount:
           useAbonoReceivedAmount ?? this.useAbonoReceivedAmount,
+      confirmPaymentOnOrderConversion:
+          confirmPaymentOnOrderConversion ??
+          this.confirmPaymentOnOrderConversion,
       showInvoiceItemsSummary:
           showInvoiceItemsSummary ?? this.showInvoiceItemsSummary,
       showInvoiceOrderCreator:
@@ -313,12 +328,14 @@ class UpdateAppSetting {
   final bool? useDiscounts;
   final bool? roundUpInvoiceTotals;
   final bool? useClientPreferredPrices;
+  final bool? usePriceConditions;
   final AppCurrency? currency;
   final AppCurrency? secondaryCurrency;
   final double? exchangeRate;
   final bool? showInvoiceTotalInSecondaryCurrency;
   final bool? allowSecondaryCurrencyPayment;
   final bool? useAbonoReceivedAmount;
+  final bool? confirmPaymentOnOrderConversion;
   final bool? showInvoiceItemsSummary;
   final bool? showInvoiceOrderCreator;
   final String? companyLogoUrl;
@@ -348,12 +365,14 @@ class UpdateAppSetting {
     this.useDiscounts,
     this.roundUpInvoiceTotals,
     this.useClientPreferredPrices,
+    this.usePriceConditions,
     this.currency,
     this.secondaryCurrency,
     this.exchangeRate,
     this.showInvoiceTotalInSecondaryCurrency,
     this.allowSecondaryCurrencyPayment,
     this.useAbonoReceivedAmount,
+    this.confirmPaymentOnOrderConversion,
     this.showInvoiceItemsSummary,
     this.showInvoiceOrderCreator,
     this.companyLogoUrl,
@@ -425,6 +444,9 @@ class UpdateAppSetting {
     if (useClientPreferredPrices != null) {
       data['useClientPreferredPrices'] = useClientPreferredPrices;
     }
+    if (usePriceConditions != null) {
+      data['usePriceConditions'] = usePriceConditions;
+    }
     if (currency != null) {
       data['currency'] = currency!.code;
     }
@@ -443,6 +465,9 @@ class UpdateAppSetting {
     }
     if (useAbonoReceivedAmount != null) {
       data['useAbonoReceivedAmount'] = useAbonoReceivedAmount;
+    }
+    if (confirmPaymentOnOrderConversion != null) {
+      data['confirmPaymentOnOrderConversion'] = confirmPaymentOnOrderConversion;
     }
     if (showInvoiceItemsSummary != null) {
       data['showInvoiceItemsSummary'] = showInvoiceItemsSummary;

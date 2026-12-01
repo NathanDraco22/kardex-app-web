@@ -7,6 +7,12 @@ import 'package:kardex_business/kardex_business.dart';
 const _summary = UserCashArqueoSummary(
   cashInvoicesTotal: 10_000,
   cashInvoicesCount: 2,
+  cardInvoicesTotal: 4_500,
+  cardInvoicesCount: 3,
+  transferInvoicesTotal: 2_500,
+  transferInvoicesCount: 2,
+  creditInvoicesTotal: 6_200,
+  creditInvoicesCount: 1,
   cashReceiptsTotal: 3_000,
   cashReceiptsCount: 1,
   cashInMovementsTotal: 2_000,

@@ -51,34 +51,46 @@ Future<bool?> showConfirmOrderInvoiceModal(
                   ),
                   const SizedBox(height: 8),
                   Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: order.paymentType == PaymentType.cash ? Colors.green.shade50 : Colors.indigo.shade50,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: order.paymentType == PaymentType.cash ? Colors.green.shade300 : Colors.indigo.shade300,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            order.paymentType == PaymentType.cash ? Icons.payments_outlined : Icons.credit_score_outlined,
-                            size: 16,
-                            color: order.paymentType == PaymentType.cash ? Colors.green.shade800 : Colors.indigo.shade800,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            "Condición: ${order.paymentType == PaymentType.cash ? 'CONTADO' : 'CRÉDITO'}",
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: order.paymentType == PaymentType.cash ? Colors.green.shade800 : Colors.indigo.shade800,
+                    child: Builder(
+                      builder: (context) {
+                        final (label, icon, color) = switch (order.paymentType) {
+                          PaymentType.cash => ('CONTADO', Icons.payments_outlined, Colors.green),
+                          PaymentType.card => ('TARJETA', Icons.credit_card_outlined, Colors.teal),
+                          PaymentType.transfer => ('TRANSFERENCIA', Icons.account_balance_outlined, Colors.blue),
+                          PaymentType.check => ('CHEQUE', Icons.receipt_long_outlined, Colors.amber),
+                          PaymentType.other => ('OTRO', Icons.payments_outlined, Colors.blueGrey),
+                          PaymentType.credit => ('CRÉDITO', Icons.credit_score_outlined, Colors.indigo),
+                        };
+                        return Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: color.shade50,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: color.shade300,
                             ),
                           ),
-                        ],
-                      ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                icon,
+                                size: 16,
+                                color: color.shade800,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                "Condición: $label",
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: color.shade800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(

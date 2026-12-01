@@ -18,6 +18,12 @@ UserInDb _user() {
 const _summary = UserCashArqueoSummary(
   cashInvoicesTotal: 10_000,
   cashInvoicesCount: 2,
+  cardInvoicesTotal: 4_500,
+  cardInvoicesCount: 3,
+  transferInvoicesTotal: 2_500,
+  transferInvoicesCount: 2,
+  creditInvoicesTotal: 6_200,
+  creditInvoicesCount: 1,
   cashReceiptsTotal: 3_000,
   cashReceiptsCount: 1,
   cashInMovementsTotal: 2_000,
@@ -69,7 +75,11 @@ void main() {
     expect(find.text('Entradas de caja'), findsOneWidget);
     expect(find.text('Salidas de caja'), findsOneWidget);
     expect(find.text('Devoluciones confirmadas'), findsOneWidget);
-    expect(find.text('Notas de crédito (informativo)'), findsOneWidget);
+    expect(find.text('Facturas con tarjeta'), findsOneWidget);
+    expect(find.text('Facturas por transferencia'), findsOneWidget);
+    expect(find.text('Total (efectivo + tarjetas + transferencias)'), findsOneWidget);
+    expect(find.text('Facturas a crédito'), findsOneWidget);
+    expect(find.text('Notas de crédito'), findsOneWidget);
     expect(
       find.text(NumberFormatter.convertToMoneyLike(_summary.creditNoteTotal)),
       findsOneWidget,

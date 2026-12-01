@@ -363,6 +363,17 @@ class UserOperationsArqueoPdfTemplate implements PdfTemplate {
                   ],
                 ),
               ],
+              pw.SizedBox(height: 6),
+              pw.Align(
+                alignment: pw.Alignment.centerLeft,
+                child: pw.Text(
+                  UserCashArqueoPolicy.informativePaymentsNote,
+                  style: const pw.TextStyle(
+                    fontSize: 8,
+                    color: PdfColors.grey700,
+                  ),
+                ),
+              ),
             ],
           ),
         ),

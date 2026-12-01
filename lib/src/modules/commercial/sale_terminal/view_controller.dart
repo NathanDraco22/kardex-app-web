@@ -28,6 +28,7 @@ class SaleTerminalViewController extends ChangeNotifier {
   ClientInDb? get selectedClient => _selectedClient;
 
   int _selectedPriceLevel = 1;
+  bool _priceLevelFromClientPreference = false;
 
   int get selectedPriceLevel => _selectedPriceLevel;
 
@@ -51,9 +52,96 @@ class SaleTerminalViewController extends ChangeNotifier {
     _selectedClient = value;
     final preferredPriceLevel = _preferredPriceLevelFor(value);
     if (preferredPriceLevel != null) {
-      selectedPriceLevel = preferredPriceLevel;
+      _priceLevelFromClientPreference = true;
+      _selectedPriceLevel = preferredPriceLevel;
+      final resolver = getIt<AppSettingsCubit>().policy.salePriceResolver;
+      items = items.map((item) {
+        if (item.selectedPriceLevel == 0) return item;
+        final resolution = resolver.resolve(
+          product: item.product,
+          baseQuantity: item.baseQuantity,
+          client: value,
+          fallbackPriceLevel: preferredPriceLevel,
+          currentPriceLevel: item.selectedPriceLevel,
+          currentPriceInCents: item.newPrice,
+        );
+        return item.copyWith(
+          newPrice: resolution.priceInCents,
+          selectedPriceLevel: resolution.priceLevel,
+          isManualPriceOverride: false,
+        );
+      }).toList();
+    } else if (value == null && _priceLevelFromClientPreference) {
+      _priceLevelFromClientPreference = false;
+      _selectedPriceLevel = 1;
+      for (final item in items) {
+        if (item.selectedPriceLevel == 0 || item.isManualPriceOverride) continue;
+        _resetItemToConditionOrBase(item, client: null, fallbackLevel: 1);
+      }
+    } else {
+      for (final item in items) {
+        _applyPriceConditionsToItem(item);
+      }
     }
     notifyListeners();
+  }
+
+  void _resetItemToConditionOrBase(
+    CommercialProductResult item, {
+    required ClientInDb? client,
+    required int fallbackLevel,
+  }) {
+    if (getIt.isRegistered<AppSettingsCubit>()) {
+      final appSettings = getIt<AppSettingsCubit>();
+      if (appSettings.currentSettings != null) {
+        final resolution = appSettings.policy.salePriceResolver.resolve(
+          product: item.product,
+          baseQuantity: item.baseQuantity,
+          client: client,
+          fallbackPriceLevel: fallbackLevel,
+          currentPriceLevel: item.selectedPriceLevel,
+          currentPriceInCents: item.newPrice,
+        );
+        if (resolution.shouldApply) {
+          item.applySalePriceResolution(resolution);
+          return;
+        }
+      }
+    }
+    final fallbackPrice = PriceConditionPolicy.priceForLevel(
+      item.product.saleProfile,
+      fallbackLevel,
+    );
+    item.applySalePriceResolution(
+      SalePriceResolution(
+        priceLevel: fallbackPrice > 0 ? fallbackLevel : 1,
+        priceInCents:
+            fallbackPrice > 0 ? fallbackPrice : item.product.saleProfile.salePrice,
+        source: SalePriceSource.defaultLevel,
+      ),
+    );
+  }
+
+  bool get hasClientPricePreference =>
+      _preferredPriceLevelFor(_selectedClient) != null;
+
+  void _applyPriceConditionsToItem(CommercialProductResult item) {
+    if (!getIt.isRegistered<AppSettingsCubit>()) return;
+    final appSettings = getIt<AppSettingsCubit>();
+    if (appSettings.currentSettings == null) return;
+
+    final resolution = appSettings.policy.salePriceResolver.resolve(
+      product: item.product,
+      baseQuantity: item.baseQuantity,
+      client: _selectedClient,
+      fallbackPriceLevel: selectedPriceLevel,
+      isManualOverride: item.isManualPriceOverride || item.selectedPriceLevel == 0,
+      currentPriceLevel: item.selectedPriceLevel,
+      currentPriceInCents: item.newPrice,
+    );
+    if (resolution.shouldApply) {
+      item.applySalePriceResolution(resolution);
+    }
   }
 
   /// Resuelve la preferencia del cliente sin acoplar el controlador a la
@@ -69,20 +157,23 @@ class SaleTerminalViewController extends ChangeNotifier {
   }
 
   set selectedPriceLevel(int value) {
+    _priceLevelFromClientPreference = false;
     _selectedPriceLevel = value;
-    final priceMap = {
-      1: (CommercialProductResult item) => item.product.saleProfile.salePrice,
-      2: (CommercialProductResult item) => item.product.saleProfile.salePrice2,
-      3: (CommercialProductResult item) => item.product.saleProfile.salePrice3,
-      4: (CommercialProductResult item) => item.product.saleProfile.salePrice4,
-    };
-    final priceResolver = priceMap[value];
-    if (priceResolver != null) {
+    if (value >= 1 && value <= 4) {
       items = items.map((item) {
-        final newPrice = priceResolver(item);
+        if (item.selectedPriceLevel == 0) return item;
+        final candidatePrice = PriceConditionPolicy.priceForLevel(
+          item.product.saleProfile,
+          value,
+        );
+        final resolvedLevel = candidatePrice > 0 ? value : 1;
+        final resolvedPrice = candidatePrice > 0
+            ? candidatePrice
+            : item.product.saleProfile.salePrice;
         return item.copyWith(
-          newPrice: newPrice,
-          selectedPriceLevel: value,
+          newPrice: resolvedPrice,
+          selectedPriceLevel: resolvedLevel,
+          isManualPriceOverride: false,
         );
       }).toList();
     }
@@ -156,16 +247,19 @@ class SaleTerminalViewController extends ChangeNotifier {
       existing.roundUpLineTotals = true;
       if (!existing.product.tracksInventory) {
         existing.quantity += 1.0;
+        _applyPriceConditionsToItem(existing);
         notifyListeners();
         return;
       }
       final maxQuantity = existing.product.account.availableStock / existing.conversionFactor;
       if (existing.quantity + 1.0 <= maxQuantity) {
         existing.quantity += 1.0;
+        _applyPriceConditionsToItem(existing);
         notifyListeners();
       }
       return;
     }
+    _applyPriceConditionsToItem(item);
     items = [...items, item];
     notifyListeners();
   }
@@ -215,16 +309,28 @@ class SaleTerminalViewController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void incrementItemQuantity(CommercialProductResult item) {
+    if (item.product.tracksInventory) {
+      final maxQuantity = item.product.account.availableStock / item.conversionFactor;
+      if (item.quantity + 1.0 > maxQuantity) return;
+    }
+    item.quantity += 1.0;
+    _applyPriceConditionsToItem(item);
+    notifyListeners();
+  }
+
   /// Decrementa la cantidad de [item] en 1.0 hasta llegar a 0.0; si ya estaba
   /// en 0.0 (o menor), elimina el ítem del carrito.
   void decrementItemQuantity(CommercialProductResult item) {
     if (item.quantity > 1.0) {
       item.quantity -= 1.0;
+      _applyPriceConditionsToItem(item);
       notifyListeners();
       return;
     }
     if (item.quantity > 0.0) {
       item.quantity = 0.0;
+      _applyPriceConditionsToItem(item);
       notifyListeners();
       return;
     }
@@ -250,6 +356,7 @@ class SaleTerminalViewController extends ChangeNotifier {
     invoiceDiscountType = null;
     invoiceDiscountValue = 0;
     _selectedClient = null;
+    _priceLevelFromClientPreference = false;
     _selectedPriceLevel = 1;
     selectedPaymentType = PaymentType.cash;
     notifyListeners();

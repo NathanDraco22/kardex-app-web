@@ -274,7 +274,8 @@ class _RootScaffold extends StatelessWidget {
                             String? bankReference;
                             PaymentDetail? paymentDetail;
 
-                            if (order.paymentType == PaymentType.credit) {
+                            if (order.paymentType == PaymentType.credit ||
+                                !policy.confirmPaymentOnOrderConversion) {
                               final res = await showConfirmOrderInvoiceModal(context, order);
                               if (res != true || !context.mounted) return;
                             } else {

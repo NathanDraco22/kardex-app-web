@@ -17,6 +17,8 @@ export 'dialogs/search_products/search_product_dialog.dart';
 export 'dialogs/personal_references_editor_dialog.dart';
 export 'dialogs/personal_references_viewer_dialog.dart';
 export 'dialogs/extra_units_editor_dialog.dart';
+export 'dialogs/price_conditions_editor_dialog.dart';
+export 'dialogs/price_conditions_section.dart';
 export 'dialogs/unit_scale_preset_selector_dialog.dart';
 export 'empty_scaffold.dart';
 export 'no_item.dart';

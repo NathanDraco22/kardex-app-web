@@ -1,4 +1,6 @@
 import 'package:kardex_business/src/core/policies/clients/client_price_preference_policy.dart';
+import 'package:kardex_business/src/core/policies/commercial/price_condition_policy.dart';
+import 'package:kardex_business/src/core/policies/commercial/sale_price_resolver.dart';
 import 'package:kardex_business/src/core/policies/receipts/abono_payment_policy.dart';
 import 'package:kardex_business/src/domain/models/app_setting/app_currency.dart';
 import 'package:kardex_business/src/domain/models/app_setting/app_setting_model.dart';
@@ -77,6 +79,7 @@ final class AppSettingsPolicy {
   bool get useDiscounts => settings.useDiscounts;
   bool get roundUpInvoiceTotals => settings.roundUpInvoiceTotals;
   bool get useClientPreferredPrices => settings.useClientPreferredPrices;
+  bool get usePriceConditions => settings.usePriceConditions;
   bool get useDefaultProfitMargin => settings.useDefaultProfitMargin;
   double get defaultProfitMargin => settings.defaultProfitMargin;
   bool get showInvoiceItemsSummary => settings.showInvoiceItemsSummary;
@@ -86,6 +89,8 @@ final class AppSettingsPolicy {
   bool get allowSecondaryCurrencyPayment =>
       settings.allowSecondaryCurrencyPayment;
   bool get useAbonoReceivedAmount => settings.useAbonoReceivedAmount;
+  bool get confirmPaymentOnOrderConversion =>
+      settings.confirmPaymentOnOrderConversion;
 
   /// Política de captura del abono rápido. La bandera decide si se usa el
   /// modo histórico de un monto o el modo de abono + dinero recibido.
@@ -97,6 +102,16 @@ final class AppSettingsPolicy {
       ClientPricePreferencePolicy(
         client: client,
         enabled: useClientPreferredPrices,
+      );
+
+  /// Política de condiciones de precios por cantidad mínima.
+  PriceConditionPolicy get priceConditionPolicy =>
+      PriceConditionPolicy(enabled: usePriceConditions);
+
+  /// Coordinador unificado de precio comercial (manual > cliente > condición > base).
+  SalePriceResolver get salePriceResolver => SalePriceResolver(
+        useClientPreferredPrices: useClientPreferredPrices,
+        usePriceConditions: usePriceConditions,
       );
 
   // ── Decisiones binarias derivadas ───────────────────────────────────────

@@ -507,6 +507,10 @@ class _InnerContent extends StatelessWidget {
               },
             ),
           ],
+          PriceConditionsSection(
+            creationMap: widget.creationMap,
+            currentProduct: widget.currentProduct,
+          ),
           const SizedBox(height: 12),
           Row(
             children: [

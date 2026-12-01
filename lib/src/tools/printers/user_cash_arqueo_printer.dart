@@ -183,16 +183,46 @@ Future<Uint8List> generateUserCashArqueoTicketPdf({
             'Devoluciones (${summary.devolutionCount}):',
             '-${NumberFormatter.convertToMoneyLike(summary.devolutionTotal)}',
           ),
-          pw.SizedBox(height: 2),
+          pw.Divider(),
           row(
-            'Notas crédito (info) (${summary.creditNoteCount}):',
-            NumberFormatter.convertToMoneyLike(summary.creditNoteTotal),
+            'TOTAL DE EFECTIVO:',
+            NumberFormatter.convertToMoneyLike(summary.netCash),
+            bold: true,
           ),
           pw.Divider(),
           row(
-            'DINERO EN EFECTIVO:',
-            NumberFormatter.convertToMoneyLike(summary.netCash),
+            'TOTAL TARJETAS (${summary.cardInvoicesCount}):',
+            NumberFormatter.convertToMoneyLike(summary.cardInvoicesTotal),
+          ),
+          pw.SizedBox(height: 2),
+          row(
+            'TOTAL TRANSFERENCIAS (${summary.transferInvoicesCount}):',
+            NumberFormatter.convertToMoneyLike(summary.transferInvoicesTotal),
+          ),
+          pw.Divider(),
+          row(
+            'TOTAL:',
+            NumberFormatter.convertToMoneyLike(summary.totalGeneral),
             bold: true,
+          ),
+          pw.SizedBox(height: 4),
+          row(
+            'TOTAL DE CRÉDITOS (${summary.creditInvoicesCount}):',
+            NumberFormatter.convertToMoneyLike(summary.creditInvoicesTotal),
+            bold: true,
+          ),
+          pw.SizedBox(height: 2),
+          row(
+            'Notas crédito (${summary.creditNoteCount}):',
+            NumberFormatter.convertToMoneyLike(summary.creditNoteTotal),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            UserCashArqueoPolicy.informativePaymentsNote,
+            style: pw.TextStyle(
+              fontSize: contentSize - 1,
+              color: PdfColors.grey700,
+            ),
           ),
           if (activeMovements.isNotEmpty) ...[
             pw.Divider(),
@@ -439,16 +469,46 @@ Future<Uint8List> generateUsersCashArqueoTicketPdf({
             'Devoluciones (${totalSummary.devolutionCount}):',
             '-${NumberFormatter.convertToMoneyLike(totalSummary.devolutionTotal)}',
           ),
-          pw.SizedBox(height: 2),
+          pw.Divider(),
           row(
-            'Notas crédito (info) (${totalSummary.creditNoteCount}):',
-            NumberFormatter.convertToMoneyLike(totalSummary.creditNoteTotal),
+            'TOTAL DE EFECTIVO:',
+            NumberFormatter.convertToMoneyLike(totalSummary.netCash),
+            bold: true,
           ),
           pw.Divider(),
           row(
-            'DINERO EN EFECTIVO:',
-            NumberFormatter.convertToMoneyLike(totalSummary.netCash),
+            'TOTAL TARJETAS (${totalSummary.cardInvoicesCount}):',
+            NumberFormatter.convertToMoneyLike(totalSummary.cardInvoicesTotal),
+          ),
+          pw.SizedBox(height: 2),
+          row(
+            'TOTAL TRANSFERENCIAS (${totalSummary.transferInvoicesCount}):',
+            NumberFormatter.convertToMoneyLike(totalSummary.transferInvoicesTotal),
+          ),
+          pw.Divider(),
+          row(
+            'TOTAL:',
+            NumberFormatter.convertToMoneyLike(totalSummary.totalGeneral),
             bold: true,
+          ),
+          pw.SizedBox(height: 4),
+          row(
+            'TOTAL DE CRÉDITOS (${totalSummary.creditInvoicesCount}):',
+            NumberFormatter.convertToMoneyLike(totalSummary.creditInvoicesTotal),
+            bold: true,
+          ),
+          pw.SizedBox(height: 2),
+          row(
+            'Notas crédito (${totalSummary.creditNoteCount}):',
+            NumberFormatter.convertToMoneyLike(totalSummary.creditNoteTotal),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            UserCashArqueoPolicy.informativePaymentsNote,
+            style: pw.TextStyle(
+              fontSize: contentSize - 1,
+              color: PdfColors.grey700,
+            ),
           ),
           if (entries.isNotEmpty) ...[
             pw.Divider(),

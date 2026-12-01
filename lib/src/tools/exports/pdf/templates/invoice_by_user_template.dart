@@ -8,6 +8,7 @@ class InvoiceByUserTemplate implements PdfTemplate {
   final String title;
   final UserInfo? userInfo;
   final String? clientLabel;
+  final String? paymentTypeLabel;
   final DateTime? startDate;
   final DateTime? endDate;
   final int count;
@@ -18,6 +19,7 @@ class InvoiceByUserTemplate implements PdfTemplate {
     required this.title,
     this.userInfo,
     this.clientLabel,
+    this.paymentTypeLabel,
     this.startDate,
     this.endDate,
     required this.count,
@@ -96,6 +98,10 @@ class InvoiceByUserTemplate implements PdfTemplate {
               if (clientLabel != null && clientLabel!.isNotEmpty) ...[
                 pw.SizedBox(height: 4),
                 pw.Text("Cliente: $clientLabel"),
+              ],
+              if (paymentTypeLabel != null && paymentTypeLabel!.isNotEmpty) ...[
+                pw.SizedBox(height: 4),
+                pw.Text("Método de pago: $paymentTypeLabel"),
               ],
               pw.SizedBox(height: 4),
               pw.Text("Periodo: $dateRangeStr"),

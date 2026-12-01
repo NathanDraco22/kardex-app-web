@@ -7,6 +7,7 @@ import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/widgets/dialogs/search_products/widgets/display_product_code.dart';
 import 'package:kardex_app_front/widgets/dialogs/models/commercial_product_result.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 
 /// Calcula la cantidad que debe guardarse en el carrito de la búsqueda rápida.
@@ -44,6 +45,7 @@ Future<List<CommercialProductResult>?> showQuickCommercialProductSearchDelegate(
   bool restrictStock = true,
   int defaultPriceLevel = 1,
   String preferredUnitType = 'min',
+  bool hasClientPricePreference = false,
 }) async {
   return await Navigator.push<List<CommercialProductResult>?>(
     context,
@@ -52,6 +54,7 @@ Future<List<CommercialProductResult>?> showQuickCommercialProductSearchDelegate(
         restrictStock: restrictStock,
         defaultPriceLevel: defaultPriceLevel,
         preferredUnitType: preferredUnitType,
+        hasClientPricePreference: hasClientPricePreference,
       ),
     ),
   );
@@ -63,12 +66,14 @@ class QuickProductSearchDelegate extends StatefulWidget {
     this.restrictStock = true,
     this.defaultPriceLevel = 1,
     this.preferredUnitType = 'min',
+    this.hasClientPricePreference = false,
     this.initialProducts = const [],
   });
 
   final bool restrictStock;
   final int defaultPriceLevel;
   final String preferredUnitType;
+  final bool hasClientPricePreference;
   final List<ProductInDbInBranch> initialProducts;
 
   @override
@@ -88,10 +93,27 @@ class _QuickProductSearchDelegateState extends State<QuickProductSearchDelegate>
     products = List.of(widget.initialProducts);
   }
 
+  void _applyPriceCondition(CommercialProductResult item) {
+    if (!getIt.isRegistered<AppSettingsCubit>()) return;
+    final resolution = getIt<AppSettingsCubit>().policy.salePriceResolver.resolve(
+      product: item.product,
+      baseQuantity: item.baseQuantity,
+      hasClientPricePreferenceOverride: widget.hasClientPricePreference,
+      fallbackPriceLevel: widget.defaultPriceLevel,
+      isManualOverride: item.isManualPriceOverride || item.selectedPriceLevel == 0,
+      currentPriceLevel: item.selectedPriceLevel,
+      currentPriceInCents: item.newPrice,
+    );
+    if (resolution.shouldApply) {
+      item.applySalePriceResolution(resolution);
+    }
+  }
+
   void _incrementProduct(ProductInDbInBranch product) {
     setState(() {
       if (_cart.containsKey(product.id)) {
         _cart[product.id]!.quantity += 1;
+        _applyPriceCondition(_cart[product.id]!);
       } else {
         final result = CommercialProductResult(
           product: product,
@@ -99,6 +121,7 @@ class _QuickProductSearchDelegateState extends State<QuickProductSearchDelegate>
           preferredUnitType: widget.preferredUnitType,
         );
         result.quantity = 1.0;
+        _applyPriceCondition(result);
         _cart[product.id] = result;
       }
     });
@@ -109,6 +132,7 @@ class _QuickProductSearchDelegateState extends State<QuickProductSearchDelegate>
       if (_cart.containsKey(product.id)) {
         if (_cart[product.id]!.quantity > 1) {
           _cart[product.id]!.quantity -= 1;
+          _applyPriceCondition(_cart[product.id]!);
         } else {
           _cart.remove(product.id);
         }
@@ -144,6 +168,7 @@ class _QuickProductSearchDelegateState extends State<QuickProductSearchDelegate>
         );
       }
       _cart[product.id]!.quantity = finalQuantity;
+      _applyPriceCondition(_cart[product.id]!);
     });
 
     return finalQuantity ?? 0.0;

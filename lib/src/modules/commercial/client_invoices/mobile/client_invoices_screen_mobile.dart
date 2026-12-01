@@ -102,6 +102,7 @@ class _RootScaffold extends StatelessWidget {
                 restrictStock: isRestrictStock,
                 defaultPriceLevel: viewController.selectedPriceLevel,
                 preferredUnitType: viewController.isWholesale ? 'max' : 'min',
+                hasClientPricePreference: viewController.hasClientPricePreference,
               );
               if (items == null || items.isEmpty) return;
               for (final item in items) {
@@ -116,6 +117,7 @@ class _RootScaffold extends StatelessWidget {
               defaultPriceLevel: viewController.selectedPriceLevel,
               preferredUnitType: viewController.isWholesale ? 'max' : 'min',
               restrictStock: isRestrictStock,
+              hasClientPricePreference: viewController.hasClientPricePreference,
             );
             if (res == null) return;
             if (isRestrictStock &&
@@ -363,7 +365,9 @@ class _Body extends StatelessWidget {
                             context,
                             product: currentCommercial.product,
                             commercialProductResult: currentCommercial,
+                            defaultPriceLevel: viewController.selectedPriceLevel,
                             restrictStock: isRestrictStock,
+                            hasClientPricePreference: viewController.hasClientPricePreference,
                           );
                           if (res == null) return;
                           if (isRestrictStock &&
@@ -401,6 +405,7 @@ class _Body extends StatelessWidget {
                             defaultPriceLevel: viewController.selectedPriceLevel,
                             preferredUnitType: viewController.isWholesale ? 'max' : 'min',
                             restrictStock: isRestrictStock,
+                            hasClientPricePreference: viewController.hasClientPricePreference,
                           );
                           if (res == null) return;
                           if (isRestrictStock &&

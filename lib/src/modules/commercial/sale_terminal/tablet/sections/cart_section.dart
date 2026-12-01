@@ -139,10 +139,7 @@ class _TabletCartSectionState extends State<_TabletCartSection> {
                                 onRemove: () => viewController.removeItem(item),
                                 onEdit: () => _editItem(context, viewController, item),
                                 onQuantityIncrement: canIncrement
-                                    ? () {
-                                        item.quantity += 1.0;
-                                        viewController.refresh();
-                                      }
+                                    ? () => viewController.incrementItemQuantity(item)
                                     : null,
                                 onQuantityDecrement: () => viewController.decrementItemQuantity(item),
                               );
@@ -180,6 +177,8 @@ class _TabletCartSectionState extends State<_TabletCartSection> {
       context,
       product: item.product,
       commercialProductResult: item,
+      defaultPriceLevel: viewController.selectedPriceLevel,
+      hasClientPricePreference: viewController.hasClientPricePreference,
     );
     if (!context.mounted) return;
     if (res == null) {

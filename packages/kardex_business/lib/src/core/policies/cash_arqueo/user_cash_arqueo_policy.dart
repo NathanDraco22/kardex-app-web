@@ -10,6 +10,12 @@ class UserCashArqueoSummary {
   const UserCashArqueoSummary({
     this.cashInvoicesTotal = 0,
     this.cashInvoicesCount = 0,
+    this.cardInvoicesTotal = 0,
+    this.cardInvoicesCount = 0,
+    this.transferInvoicesTotal = 0,
+    this.transferInvoicesCount = 0,
+    this.creditInvoicesTotal = 0,
+    this.creditInvoicesCount = 0,
     this.cashReceiptsTotal = 0,
     this.cashReceiptsCount = 0,
     this.cashInMovementsTotal = 0,
@@ -24,6 +30,12 @@ class UserCashArqueoSummary {
 
   final int cashInvoicesTotal;
   final int cashInvoicesCount;
+  final int cardInvoicesTotal;
+  final int cardInvoicesCount;
+  final int transferInvoicesTotal;
+  final int transferInvoicesCount;
+  final int creditInvoicesTotal;
+  final int creditInvoicesCount;
   final int cashReceiptsTotal;
   final int cashReceiptsCount;
   final int cashInMovementsTotal;
@@ -46,19 +58,41 @@ class UserCashArqueoSummary {
       cashInMovementsTotal -
       cashOutMovementsTotal -
       devolutionTotal;
+
+  /// Total cobrado (efectivo neto + facturas con tarjeta + transferencias), sin incluir créditos.
+  int get totalGeneral => netCash + cardInvoicesTotal + transferInvoicesTotal;
 }
 
 /// Reglas puras del arqueo de efectivo por usuario.
 class UserCashArqueoPolicy {
   const UserCashArqueoPolicy();
 
+  /// Nota informativa para los comprobantes impresos del arqueo.
+  static const String informativePaymentsNote =
+      'Nota: Las ventas a crédito, con tarjeta o transferencia son informativas y no se suman al dinero en efectivo.';
+
   static UserCashArqueoSummary summarize(TotalsResult result) {
     var cashInvoicesTotal = 0;
     var cashInvoicesCount = 0;
+    var cardInvoicesTotal = 0;
+    var cardInvoicesCount = 0;
+    var transferInvoicesTotal = 0;
+    var transferInvoicesCount = 0;
+    var creditInvoicesTotal = 0;
+    var creditInvoicesCount = 0;
     for (final invoice in result.invoices) {
       if (invoice.paymentType == 'cash') {
         cashInvoicesTotal += invoice.total;
         cashInvoicesCount += invoice.count;
+      } else if (invoice.paymentType == 'card') {
+        cardInvoicesTotal += invoice.total;
+        cardInvoicesCount += invoice.count;
+      } else if (invoice.paymentType == 'transfer') {
+        transferInvoicesTotal += invoice.total;
+        transferInvoicesCount += invoice.count;
+      } else if (invoice.paymentType == 'credit') {
+        creditInvoicesTotal += invoice.total;
+        creditInvoicesCount += invoice.count;
       }
     }
 
@@ -91,6 +125,12 @@ class UserCashArqueoPolicy {
     return UserCashArqueoSummary(
       cashInvoicesTotal: cashInvoicesTotal,
       cashInvoicesCount: cashInvoicesCount,
+      cardInvoicesTotal: cardInvoicesTotal,
+      cardInvoicesCount: cardInvoicesCount,
+      transferInvoicesTotal: transferInvoicesTotal,
+      transferInvoicesCount: transferInvoicesCount,
+      creditInvoicesTotal: creditInvoicesTotal,
+      creditInvoicesCount: creditInvoicesCount,
       cashReceiptsTotal: cashReceiptsTotal,
       cashReceiptsCount: cashReceiptsCount,
       cashInMovementsTotal: cashInMovementsTotal,
@@ -112,6 +152,12 @@ class UserCashArqueoPolicy {
   ) {
     var cashInvoicesTotal = 0;
     var cashInvoicesCount = 0;
+    var cardInvoicesTotal = 0;
+    var cardInvoicesCount = 0;
+    var transferInvoicesTotal = 0;
+    var transferInvoicesCount = 0;
+    var creditInvoicesTotal = 0;
+    var creditInvoicesCount = 0;
     var cashReceiptsTotal = 0;
     var cashReceiptsCount = 0;
     var cashInMovementsTotal = 0;
@@ -126,6 +172,12 @@ class UserCashArqueoPolicy {
     for (final summary in summaries) {
       cashInvoicesTotal += summary.cashInvoicesTotal;
       cashInvoicesCount += summary.cashInvoicesCount;
+      cardInvoicesTotal += summary.cardInvoicesTotal;
+      cardInvoicesCount += summary.cardInvoicesCount;
+      transferInvoicesTotal += summary.transferInvoicesTotal;
+      transferInvoicesCount += summary.transferInvoicesCount;
+      creditInvoicesTotal += summary.creditInvoicesTotal;
+      creditInvoicesCount += summary.creditInvoicesCount;
       cashReceiptsTotal += summary.cashReceiptsTotal;
       cashReceiptsCount += summary.cashReceiptsCount;
       cashInMovementsTotal += summary.cashInMovementsTotal;
@@ -141,6 +193,12 @@ class UserCashArqueoPolicy {
     return UserCashArqueoSummary(
       cashInvoicesTotal: cashInvoicesTotal,
       cashInvoicesCount: cashInvoicesCount,
+      cardInvoicesTotal: cardInvoicesTotal,
+      cardInvoicesCount: cardInvoicesCount,
+      transferInvoicesTotal: transferInvoicesTotal,
+      transferInvoicesCount: transferInvoicesCount,
+      creditInvoicesTotal: creditInvoicesTotal,
+      creditInvoicesCount: creditInvoicesCount,
       cashReceiptsTotal: cashReceiptsTotal,
       cashReceiptsCount: cashReceiptsCount,
       cashInMovementsTotal: cashInMovementsTotal,

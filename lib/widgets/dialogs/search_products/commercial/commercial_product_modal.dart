@@ -22,6 +22,7 @@ Future<CommercialProductResult?> showCommercialProductModalFromId(
   int defaultPriceLevel = 1,
   String preferredUnitType = 'min',
   bool restrictStock = true,
+  bool hasClientPricePreference = false,
 }) async {
   final authState = getIt<AuthCubit>().state;
   if (authState is! Authenticated) return null;
@@ -96,6 +97,7 @@ Future<CommercialProductResult?> showCommercialProductModalFromId(
       defaultPriceLevel: defaultPriceLevel,
       preferredUnitType: preferredUnitType,
       restrictStock: restrictStock,
+      hasClientPricePreference: hasClientPricePreference,
     );
   } catch (e) {
     if (context.mounted) {
@@ -113,6 +115,7 @@ Future<CommercialProductResult?> showCommercialProductModal(
   int defaultPriceLevel = 1,
   String preferredUnitType = 'min',
   bool restrictStock = true,
+  bool hasClientPricePreference = false,
 }) async {
   return await Navigator.push<CommercialProductResult?>(
     context,
@@ -123,6 +126,7 @@ Future<CommercialProductResult?> showCommercialProductModal(
         defaultPriceLevel: defaultPriceLevel,
         preferredUnitType: preferredUnitType,
         restrictStock: restrictStock,
+        hasClientPricePreference: hasClientPricePreference,
       ),
     ),
   );
@@ -136,12 +140,14 @@ class CommercialProductModal extends StatefulWidget {
     this.defaultPriceLevel = 1,
     this.preferredUnitType = 'min',
     this.restrictStock = true,
+    this.hasClientPricePreference = false,
   });
   final ProductInDbInBranch product;
   final CommercialProductResult? commercialProductResult;
   final int defaultPriceLevel;
   final String preferredUnitType;
   final bool restrictStock;
+  final bool hasClientPricePreference;
 
   @override
   State<CommercialProductModal> createState() => _CommercialProductModalState();
@@ -152,18 +158,29 @@ class _CommercialProductModalState extends State<CommercialProductModal> {
   late Iterable<DropdownMenuItem<Discount>> discountsAvailable;
   FocusNode focusNode = FocusNode();
   GlobalKey<FormState> formKey = GlobalKey<FormState>();
+  bool _manualPriceOverride = false;
+  PriceCondition? _appliedCondition;
+  PriceCondition? _skippedZeroCondition;
   @override
   void initState() {
     super.initState();
 
     if (widget.commercialProductResult != null) {
       commercialProductResult = widget.commercialProductResult!.copyWith();
+      if (commercialProductResult.isManualPriceOverride ||
+          commercialProductResult.selectedPriceLevel == 0) {
+        _manualPriceOverride = true;
+      }
     } else {
       commercialProductResult = CommercialProductResult(
         product: widget.product,
         defaultPriceLevel: widget.defaultPriceLevel,
         preferredUnitType: widget.preferredUnitType,
       );
+    }
+
+    if (!_manualPriceOverride && commercialProductResult.quantity > 0) {
+      _applyPriceConditions();
     }
 
     final settingsCubit = getIt.isRegistered<AppSettingsCubit>()
@@ -197,6 +214,25 @@ class _CommercialProductModalState extends State<CommercialProductModal> {
         focusNode.requestFocus();
       },
     );
+  }
+
+  void _applyPriceConditions() {
+    if (!getIt.isRegistered<AppSettingsCubit>()) return;
+    final settingsCubit = getIt<AppSettingsCubit>();
+    final resolution = settingsCubit.policy.salePriceResolver.resolve(
+      product: commercialProductResult.product,
+      baseQuantity: commercialProductResult.baseQuantity,
+      hasClientPricePreferenceOverride: widget.hasClientPricePreference,
+      fallbackPriceLevel: widget.defaultPriceLevel,
+      isManualOverride: _manualPriceOverride,
+      currentPriceLevel: commercialProductResult.selectedPriceLevel,
+      currentPriceInCents: commercialProductResult.newPrice,
+    );
+    if (resolution.shouldApply) {
+      commercialProductResult.applySalePriceResolution(resolution);
+    }
+    _appliedCondition = resolution.appliedCondition;
+    _skippedZeroCondition = resolution.skippedZeroPriceCondition;
   }
 
   @override
@@ -254,14 +290,78 @@ class _CommercialProductModalState extends State<CommercialProductModal> {
                         children: [
                           CommercialProductUnitSelector(
                             result: commercialProductResult,
-                            onChanged: () => setState(() {}),
+                            onChanged: () {
+                              _applyPriceConditions();
+                              setState(() {});
+                            },
                           ),
                           const SizedBox(height: 12),
                           PriceLevelDropdownSelector(
                             result: commercialProductResult,
                             isUserAdmin: isUserAdmin,
-                            onChanged: () => setState(() {}),
+                            onChanged: () {
+                              _manualPriceOverride = true;
+                              commercialProductResult.isManualPriceOverride = true;
+                              _appliedCondition = null;
+                              _skippedZeroCondition = null;
+                              setState(() {});
+                            },
                           ),
+                          if (_appliedCondition != null) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: Colors.green.shade50,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: Colors.green.shade200),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.price_change_outlined, size: 16, color: Colors.green.shade800),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      "Condición aplicada: ≥ ${UnitConversionTool.formatQuantity(_appliedCondition!.minQuantity)} ${product.defaultUnitName} → Precio ${_appliedCondition!.priceLevel}",
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.green.shade900,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ] else if (_skippedZeroCondition != null) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: Colors.amber.shade50,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: Colors.amber.shade300),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.warning_amber_rounded, size: 16, color: Colors.amber.shade900),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      "Condición omitida (≥ ${UnitConversionTool.formatQuantity(_skippedZeroCondition!.minQuantity)} ${product.defaultUnitName} → Precio ${_skippedZeroCondition!.priceLevel}): el Precio ${_skippedZeroCondition!.priceLevel} es 0 en esta sucursal.",
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.amber.shade900,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 12),
                           if (!widget.product.tracksInventory)
                             Center(
@@ -353,6 +453,7 @@ class _CommercialProductModalState extends State<CommercialProductModal> {
                                   },
                                   onChanged: (value) {
                                     commercialProductResult.quantity = value;
+                                    _applyPriceConditions();
                                     setState(() {});
                                   },
                                   title: "Cantidad",
@@ -387,6 +488,10 @@ class _CommercialProductModalState extends State<CommercialProductModal> {
                                         priceUnitFactor: commercialProductResult.product.priceUnitFactor,
                                       );
                                       commercialProductResult.selectedPriceLevel = 0;
+                                      _manualPriceOverride = true;
+                                      commercialProductResult.isManualPriceOverride = true;
+                                      _appliedCondition = null;
+                                      _skippedZeroCondition = null;
                                       setState(() {});
                                     },
                                     title: "Precio",
