@@ -2,7 +2,8 @@
 
 - **M-01 (MEDIO):** el resumen del diálogo/modal de producto ahora presenta el costo efectivo por la unidad seleccionada (`displayEffectiveCost`) además de los costos por unidad base y por unidad de precio. La regla de presentación se centralizó en `PurchaseEntryPricingPolicy.effectiveCostPresentations`: empaque discreto → `effectiveBaseUnitCost` como principal; escala decimal continua → `effectivePriceUnitCost` como principal; la unidad seleccionada se muestra cuando difiere y no se duplica. La tabla del formulario, el detalle web y las tarjetas mobile consumen la misma presentación.
 - **Mobile:** las tarjetas del formulario y del detalle muestran el costo secundario y el de la unidad seleccionada cuando `conversionFactor != priceUnitFactor`; antes solo mostraban el primario.
-- **Tests:** `test/purchase_entry_effective_cost_ui_test.dart` cubre farmacia (10+2 cajas, 214/tableta y 6,413/caja), unidad intermedia (media caja, factor 15) y mobile; `test/purchase_product_result_test.dart` valida la regla de principal en escala decimal y empaque discreto.
+- **M-02 (MEDIO):** el formulario mobile muestra “Precio venta / {unidad seleccionada}” con `displaySalePrice` (precio convertido a la unidad seleccionada), igual que la tabla web. Antes mostraba el precio por unidad de precio sin etiqueta. El valor enviado al backend no cambia.
+- **Tests:** `test/purchase_entry_effective_cost_ui_test.dart` cubre farmacia (10+2 cajas, 214/tableta y 6,413/caja), unidad intermedia (media caja, factor 15) y mobile; `test/purchase_product_result_test.dart` valida la regla de principal en escala decimal y empaque discreto; `test/purchase_entry_mobile_sale_price_test.dart` valida el precio de venta en unidad seleccionada.
 - **Documentación:** `wiki/modules/inventory.md` §2.7 actualizado.
 - **Regla `main`/`lite`:** cambio de UI y policy compartida; la sincronización con `lite` queda pendiente.
 

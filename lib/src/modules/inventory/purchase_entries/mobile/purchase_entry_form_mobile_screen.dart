@@ -262,9 +262,9 @@ class _ItemRow extends StatelessWidget {
               if (policy.allowsSalePriceUpdate) ...[
                 Expanded(
                   child: _InfoPill(
-                    label: 'Precio venta',
+                    label: 'Precio venta / ${row.selectedUnitLabel}',
                     value: NumberFormatter.convertToMoneyLike(
-                      row.storedSalePriceForSelectedLevel,
+                      row.displaySalePrice,
                     ),
                     color: row.salePriceEdited ? Colors.amber.shade800 : null,
                   ),
