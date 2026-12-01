@@ -134,6 +134,7 @@ class _ItemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final product = row.product;
+    final costs = row.effectiveCostPresentations;
 
     return Container(
       padding: const EdgeInsets.all(10),
@@ -241,17 +242,24 @@ class _ItemRow extends StatelessWidget {
           const SizedBox(height: 6),
           Row(
             children: [
-              Expanded(
-                child: _InfoPill(
-                  label: 'Costo final / ${row.primaryEffectiveCostLabel.trim()}',
-                  value: NumberFormatter.convertToMoneyLike(
-                    row.primaryEffectiveCost,
+              for (var index = 0; index < costs.length; index++) ...[
+                if (index > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: _InfoPill(
+                    label: 'Costo final / ${costs[index].label}',
+                    value: NumberFormatter.convertToMoneyLike(
+                      costs[index].value,
+                    ),
+                    emphasized: costs[index].isPrimary,
                   ),
-                  emphasized: true,
                 ),
-              ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
               if (policy.allowsSalePriceUpdate) ...[
-                const SizedBox(width: 6),
                 Expanded(
                   child: _InfoPill(
                     label: 'Precio venta',
@@ -261,8 +269,8 @@ class _ItemRow extends StatelessWidget {
                     color: row.salePriceEdited ? Colors.amber.shade800 : null,
                   ),
                 ),
+                const SizedBox(width: 6),
               ],
-              const SizedBox(width: 6),
               Expanded(
                 child: _InfoPill(
                   label: 'Subtotal',

@@ -51,14 +51,21 @@ class _ItemCard extends StatelessWidget {
       factor,
       priceUnitFactor: priceFactor,
     );
-    final isDecimal = PurchaseEntryPricingPolicy.isContinuousDecimalScale(
-      baseUnitName: baseUnitName,
+    final totalQuantity =
+        item.totalQuantity > 0 ? item.totalQuantity : item.quantity + item.bonusQuantity;
+    final costs = PurchaseEntryPricingPolicy.effectiveCostPresentations(
+      finalLineTotal: item.finalLineTotal,
+      totalQuantityBase: totalQuantity,
+      conversionFactor: factor,
       priceUnitFactor: priceFactor,
+      baseUnitName: baseUnitName,
+      priceUnitName: priceUnitName,
+      selectedUnitName: unitName,
+      effectiveBaseUnitCost: item.effectiveBaseUnitCost,
+      effectivePriceUnitCost: item.effectivePriceUnitCost,
     );
-    final primaryCost = isDecimal
-        ? item.effectivePriceUnitCost
-        : item.effectiveBaseUnitCost;
-    final primaryLabel = isDecimal ? priceUnitName : baseUnitName;
+    final primaryCost = costs.firstWhere((cost) => cost.isPrimary);
+    final extraCosts = costs.where((cost) => !cost.isPrimary).toList();
 
     return Container(
       padding: const EdgeInsets.all(10),
@@ -153,8 +160,8 @@ class _ItemCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _InfoPill(
-                  label: 'Costo final / ${primaryLabel.trim()}',
-                  value: NumberFormatter.convertToMoneyLike(primaryCost),
+                  label: 'Costo final / ${primaryCost.label}',
+                  value: NumberFormatter.convertToMoneyLike(primaryCost.value),
                   emphasized: true,
                 ),
               ),
@@ -177,6 +184,24 @@ class _ItemCard extends StatelessWidget {
               ),
             ],
           ),
+          if (extraCosts.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                for (var index = 0; index < extraCosts.length; index++) ...[
+                  if (index > 0) const SizedBox(width: 6),
+                  Expanded(
+                    child: _InfoPill(
+                      label: 'Costo final / ${extraCosts[index].label}',
+                      value: NumberFormatter.convertToMoneyLike(
+                        extraCosts[index].value,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
           if (item.updatedSalePrice != null) ...[
             const SizedBox(height: 6),
             _InfoPill(

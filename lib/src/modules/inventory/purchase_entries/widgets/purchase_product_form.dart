@@ -513,20 +513,7 @@ class _CostSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showSecondary = result.showsBothEffectiveCosts;
-    final primaryIsPrice = result.isContinuousDecimalScale;
-    final primaryLabel = primaryIsPrice
-        ? result.priceUnitLabel
-        : result.baseUnitLabel;
-    final secondaryLabel = primaryIsPrice
-        ? result.baseUnitLabel
-        : result.priceUnitLabel;
-    final primaryValue = primaryIsPrice
-        ? result.effectivePriceUnitCost
-        : result.effectiveBaseUnitCost;
-    final secondaryValue = primaryIsPrice
-        ? result.effectiveBaseUnitCost
-        : result.effectivePriceUnitCost;
+    final costs = result.effectiveCostPresentations;
 
     return Container(
       padding: const EdgeInsets.all(10),
@@ -539,20 +526,15 @@ class _CostSummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: _CostPill(
-                  label: 'Costo final / $primaryLabel',
-                  value: primaryValue,
-                  emphasized: true,
-                ),
-              ),
-              if (showSecondary) ...[
-                const SizedBox(width: 8),
+              for (var index = 0; index < costs.length; index++) ...[
+                if (index > 0) const SizedBox(width: 8),
                 Expanded(
                   child: _CostPill(
-                    label: 'Costo final / $secondaryLabel',
-                    value: secondaryValue,
+                    label: 'Costo final / ${costs[index].label}',
+                    value: costs[index].value,
+                    emphasized: costs[index].isPrimary,
                   ),
                 ),
               ],

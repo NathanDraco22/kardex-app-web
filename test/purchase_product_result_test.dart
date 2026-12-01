@@ -225,6 +225,47 @@ void main() {
       expect(discrete.isContinuousDecimalScale, isFalse);
       expect(discrete.primaryEffectiveCostLabel, 'Tableta');
     });
+
+    test('presenta el precio como principal en escala decimal continua', () {
+      final result = PurchaseProductResult(
+        product: _product(
+          unitName: '0.01 Libra',
+          extraUnitName: 'Libra',
+          extraUnitFactor: 100,
+          priceUnitFactor: 100,
+          lastCost: 2500,
+        ),
+        settings: const PurchaseEntrySettings(enabled: true),
+        quantity: 2.5,
+      );
+
+      final costs = result.effectiveCostPresentations;
+
+      expect(costs, hasLength(1));
+      expect(costs.single.label, 'Libra');
+      expect(costs.single.value, 2500);
+      expect(costs.single.isPrimary, isTrue);
+      expect(costs.single.isSelected, isTrue);
+    });
+
+    test('presenta la unidad base como principal en empaque discreto', () {
+      final result = PurchaseProductResult(
+        product: _product(priceUnitFactor: 30),
+        settings: const PurchaseEntrySettings(enabled: true),
+        quantity: 10,
+      );
+
+      final costs = result.effectiveCostPresentations;
+
+      expect(costs, hasLength(2));
+      expect(costs.first.label, 'Tableta');
+      expect(costs.first.value, 10);
+      expect(costs.first.isPrimary, isTrue);
+      expect(costs.last.label, 'Caja x30');
+      expect(costs.last.value, 300);
+      expect(costs.last.isSelected, isTrue);
+      expect(costs.last.isPrimary, isFalse);
+    });
   });
 
   group('isContinuousDecimalScale (policy)', () {

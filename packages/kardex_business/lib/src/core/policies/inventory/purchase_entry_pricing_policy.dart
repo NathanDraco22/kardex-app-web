@@ -69,6 +69,29 @@ class PurchaseEntryTotalsCalculation {
   });
 }
 
+/// Costo efectivo listo para mostrarse en la UI.
+class PurchaseEffectiveCostPresentation {
+  const PurchaseEffectiveCostPresentation({
+    required this.label,
+    required this.value,
+    this.isPrimary = false,
+    this.isSelected = false,
+  });
+
+  /// Nombre dinámico de la unidad (`baseUnitName`, `priceUnitName` o
+  /// `selectedUnitName`).
+  final String label;
+
+  /// Costo efectivo en centavos.
+  final int value;
+
+  /// `true` para el costo principal según la escala del producto.
+  final bool isPrimary;
+
+  /// `true` cuando corresponde a la unidad seleccionada en la compra.
+  final bool isSelected;
+}
+
 class PurchaseEntryPricingPolicy {
   const PurchaseEntryPricingPolicy();
 
@@ -201,6 +224,103 @@ class PurchaseEntryPricingPolicy {
     if (totalQuantityBase <= 0) return 0;
     final safeFactor = conversionFactor < 1 ? 1 : conversionFactor;
     return divRoundHalfUp(finalLineTotal * safeFactor, totalQuantityBase);
+  }
+
+  /// Costos efectivos que la UI debe mostrar, en orden de presentación.
+  ///
+  /// El principal depende de la escala: `effectiveBaseUnitCost` en empaques
+  /// discretos y `effectivePriceUnitCost` en escalas decimales continuas.
+  /// Siempre incluye la unidad seleccionada; cuando coincide con la principal
+  /// hereda su énfasis y no se duplica.
+  static List<PurchaseEffectiveCostPresentation> effectiveCostPresentations({
+    required int finalLineTotal,
+    required int totalQuantityBase,
+    required int conversionFactor,
+    required int priceUnitFactor,
+    required String baseUnitName,
+    required String priceUnitName,
+    required String selectedUnitName,
+    int? effectiveBaseUnitCost,
+    int? effectivePriceUnitCost,
+  }) {
+    final safeFactor = conversionFactor < 1 ? 1 : conversionFactor;
+    final safePriceFactor = priceUnitFactor < 1 ? 1 : priceUnitFactor;
+    final totalQuantity = totalQuantityBase < 0 ? 0 : totalQuantityBase;
+    final safeFinalLineTotal = finalLineTotal < 0 ? 0 : finalLineTotal;
+
+    final baseLabel =
+        baseUnitName.trim().isEmpty ? 'unidad base' : baseUnitName.trim();
+    final priceLabel =
+        priceUnitName.trim().isEmpty ? baseLabel : priceUnitName.trim();
+    final selectedLabel =
+        selectedUnitName.trim().isEmpty ? baseLabel : selectedUnitName.trim();
+
+    final baseCost = effectiveBaseUnitCost ??
+        (totalQuantity > 0
+            ? divRoundHalfUp(safeFinalLineTotal, totalQuantity)
+            : 0);
+    final priceCost = effectivePriceUnitCost ??
+        (totalQuantity > 0
+            ? divRoundHalfUp(
+                safeFinalLineTotal * safePriceFactor,
+                totalQuantity,
+              )
+            : 0);
+    final selectedCost = displayEffectiveCost(
+      finalLineTotal: safeFinalLineTotal,
+      totalQuantityBase: totalQuantity,
+      conversionFactor: safeFactor,
+    );
+
+    final isDecimal = isContinuousDecimalScale(
+      baseUnitName: baseUnitName,
+      priceUnitFactor: safePriceFactor,
+    );
+    final selectedIsBase = safeFactor == 1;
+    final selectedIsPrice = safeFactor == safePriceFactor;
+    final primaryIsSelected = isDecimal ? selectedIsPrice : selectedIsBase;
+    final secondaryIsSelected = isDecimal ? selectedIsBase : selectedIsPrice;
+    final showSecondary = safePriceFactor > 1 &&
+        safeFactor != safePriceFactor &&
+        !secondaryIsSelected;
+
+    final presentations = <PurchaseEffectiveCostPresentation>[];
+    if (primaryIsSelected) {
+      presentations.add(
+        PurchaseEffectiveCostPresentation(
+          label: selectedLabel,
+          value: selectedCost,
+          isPrimary: true,
+          isSelected: true,
+        ),
+      );
+    } else {
+      presentations.add(
+        PurchaseEffectiveCostPresentation(
+          label: isDecimal ? priceLabel : baseLabel,
+          value: isDecimal ? priceCost : baseCost,
+          isPrimary: true,
+        ),
+      );
+    }
+    if (showSecondary) {
+      presentations.add(
+        PurchaseEffectiveCostPresentation(
+          label: isDecimal ? baseLabel : priceLabel,
+          value: isDecimal ? baseCost : priceCost,
+        ),
+      );
+    }
+    if (!primaryIsSelected) {
+      presentations.add(
+        PurchaseEffectiveCostPresentation(
+          label: selectedLabel,
+          value: selectedCost,
+          isSelected: true,
+        ),
+      );
+    }
+    return presentations;
   }
 
   /// Identifica una escala continua decimal como `0.01 Libra`.

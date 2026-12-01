@@ -93,6 +93,7 @@ class PurchaseProductResult {
       );
 
   bool get showsBothEffectiveCosts =>
+      product.priceUnitFactor > 1 &&
       conversionFactor != product.priceUnitFactor;
 
   int get _referenceCost => product.account.lastCost > 0
@@ -165,6 +166,19 @@ class PurchaseProductResult {
         conversionFactor: conversionFactor,
       );
 
+  /// Costos efectivos a mostrar: principal, secundario cuando difiere y la
+  /// unidad seleccionada cuando no coincide con ninguno de los dos.
+  List<PurchaseEffectiveCostPresentation> get effectiveCostPresentations =>
+      PurchaseEntryPricingPolicy.effectiveCostPresentations(
+        finalLineTotal: finalLineTotal,
+        totalQuantityBase: totalQuantity,
+        conversionFactor: conversionFactor,
+        priceUnitFactor: product.priceUnitFactor,
+        baseUnitName: product.unitName,
+        priceUnitName: product.priceUnitName,
+        selectedUnitName: selectedUnitName,
+      );
+
   bool get hasValidQuantity => baseQuantity > 0;
   bool get hasValidCost => storedUnitCost > 0;
 
@@ -175,6 +189,11 @@ class PurchaseProductResult {
 
   String get priceUnitLabel {
     final name = product.priceUnitName.trim();
+    return name.isEmpty ? baseUnitLabel : name;
+  }
+
+  String get selectedUnitLabel {
+    final name = selectedUnitName.trim();
     return name.isEmpty ? baseUnitLabel : name;
   }
 

@@ -171,18 +171,25 @@ class _ItemRow extends StatelessWidget {
       factor,
       priceUnitFactor: priceFactor,
     );
-    final isDecimal = PurchaseEntryPricingPolicy.isContinuousDecimalScale(
-      baseUnitName: baseUnitName,
+    final totalQuantity =
+        item.totalQuantity > 0 ? item.totalQuantity : item.quantity + item.bonusQuantity;
+    final costs = PurchaseEntryPricingPolicy.effectiveCostPresentations(
+      finalLineTotal: item.finalLineTotal,
+      totalQuantityBase: totalQuantity,
+      conversionFactor: factor,
       priceUnitFactor: priceFactor,
+      baseUnitName: baseUnitName,
+      priceUnitName: priceUnitName,
+      selectedUnitName: unitName,
+      effectiveBaseUnitCost: item.effectiveBaseUnitCost,
+      effectivePriceUnitCost: item.effectivePriceUnitCost,
     );
-    final primaryCost = isDecimal
-        ? item.effectivePriceUnitCost
-        : item.effectiveBaseUnitCost;
-    final primaryLabel = isDecimal ? priceUnitName : baseUnitName;
-    final secondaryCost = isDecimal
-        ? item.effectiveBaseUnitCost
-        : item.effectivePriceUnitCost;
-    final secondaryLabel = isDecimal ? baseUnitName : priceUnitName;
+    final primaryCost = costs.firstWhere((cost) => cost.isPrimary);
+    final secondaryCosts = costs.where((cost) => !cost.isPrimary).toList();
+    final costSubtitle = secondaryCosts.isEmpty
+        ? primaryCost.label
+        : '${primaryCost.label} · '
+            '${secondaryCosts.map((cost) => '${NumberFormatter.convertToMoneyLike(cost.value)} / ${cost.label}').join(' · ')}';
 
     return Ink(
       color: RowColorTool.getRowColor(index),
@@ -295,10 +302,8 @@ class _ItemRow extends StatelessWidget {
           Flexible(
             fit: FlexFit.tight,
             child: _MoneyCell(
-              value: primaryCost,
-              subtitle: factor != priceFactor
-                  ? '$primaryLabel · ${NumberFormatter.convertToMoneyLike(secondaryCost)} / $secondaryLabel'
-                  : primaryLabel,
+              value: primaryCost.value,
+              subtitle: costSubtitle,
               subtitleFirst: false,
               bold: true,
             ),
@@ -446,7 +451,7 @@ class _MoneyCell extends StatelessWidget {
         ? null
         : Text(
             subtitle!,
-            maxLines: 2,
+            maxLines: 3,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(

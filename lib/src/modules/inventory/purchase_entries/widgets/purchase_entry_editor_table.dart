@@ -223,6 +223,13 @@ class _EditorRow extends StatelessWidget {
     final product = row.product;
     final showBonus = policy.allowsBonus;
     final showSalePrice = policy.allowsSalePriceUpdate;
+    final costs = row.effectiveCostPresentations;
+    final primaryCost = costs.firstWhere((cost) => cost.isPrimary);
+    final secondaryCosts = costs.where((cost) => !cost.isPrimary).toList();
+    final costSubtitle = secondaryCosts.isEmpty
+        ? primaryCost.label
+        : '${primaryCost.label} · '
+            '${secondaryCosts.map((cost) => '${NumberFormatter.convertToMoneyLike(cost.value)} / ${cost.label}').join(' · ')}';
 
     return Ink(
       color: color,
@@ -316,10 +323,8 @@ class _EditorRow extends StatelessWidget {
           Flexible(
             fit: FlexFit.tight,
             child: _MoneyCell(
-              value: row.primaryEffectiveCost,
-              subtitle: row.showsBothEffectiveCosts
-                  ? '${row.primaryEffectiveCostLabel.trim()} · ${NumberFormatter.convertToMoneyLike(row.primaryEffectiveCost == row.effectiveBaseUnitCost ? row.effectivePriceUnitCost : row.effectiveBaseUnitCost)} / ${row.primaryEffectiveCost == row.effectiveBaseUnitCost ? row.priceUnitLabel : row.baseUnitLabel}'
-                  : row.primaryEffectiveCostLabel.trim(),
+              value: primaryCost.value,
+              subtitle: costSubtitle,
               subtitleFirst: false,
               bold: true,
             ),
