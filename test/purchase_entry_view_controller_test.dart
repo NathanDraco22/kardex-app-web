@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/models/purchase_product_result.dart';
-import 'package:kardex_app_front/src/modules/inventory/purchase_entries/view_controller.dart';
+import 'package:kardex_app_front/src/modules/inventory/purchase_entries/form/view_controller.dart';
 import 'package:kardex_business/kardex_business.dart';
 
 ProductInDbInBranch _product({String? id}) {

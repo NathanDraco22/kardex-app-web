@@ -794,10 +794,19 @@ List<HomeModuleCategory> getHomeModuleCategories(
         HomeSubmoduleItem(
           section: "Entradas y Salidas de Mercancía",
           title: "Entrada de Inventario",
-          subtitle: "Ingreso regular con afectación de kárdex",
+          subtitle: "Ingreso regular · no usar para facturas de compra",
           icon: IconWidgets.entryInventoryIcon.icon!,
           accentColor: const Color(0xFF2563EB),
           routeName: "inventory-entry",
+        ),
+        const HomeSubmoduleItem(
+          section: "Entradas y Salidas de Mercancía",
+          title: "Entradas por Compra",
+          subtitle: "Compras a proveedor con revisión y aprobación",
+          icon: Icons.shopping_cart_checkout_rounded,
+          accentColor: Color(0xFF4F46E5),
+          routeName: RouteNames.purchaseEntries,
+          gates: [PurchaseEntriesGateFilter()],
         ),
         HomeSubmoduleItem(
           section: "Entradas y Salidas de Mercancía",

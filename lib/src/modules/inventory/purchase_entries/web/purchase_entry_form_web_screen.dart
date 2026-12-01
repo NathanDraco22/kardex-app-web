@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/models/purchase_product_result.dart';
-import 'package:kardex_app_front/src/modules/inventory/purchase_entries/purchase_entry_form_actions.dart';
-import 'package:kardex_app_front/src/modules/inventory/purchase_entries/purchase_entry_mediator.dart';
+import 'package:kardex_app_front/src/modules/inventory/purchase_entries/form/purchase_entry_form_actions.dart';
+import 'package:kardex_app_front/src/modules/inventory/purchase_entries/form/purchase_entry_mediator.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/widgets/purchase_entry_editor_table.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/widgets/purchase_entry_header_fields.dart';
 import 'package:kardex_app_front/widgets/buttons/elevated_ctrl_button.dart';

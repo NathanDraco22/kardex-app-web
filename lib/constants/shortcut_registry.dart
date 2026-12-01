@@ -233,6 +233,11 @@ class ShortcutRouteRegistry {
       icon: FluentIcons.history_28_filled,
       color: Color(0xFFF44336),
     ),
+    RouteNames.purchaseEntries: const ShortcutInfo(
+      title: "Entradas por Compra",
+      icon: Icons.shopping_cart_checkout_rounded,
+      color: Color(0xFF4F46E5),
+    ),
 
     // --- Finanzas ---
     RouteNames.dailyOperationsResults: const ShortcutInfo(

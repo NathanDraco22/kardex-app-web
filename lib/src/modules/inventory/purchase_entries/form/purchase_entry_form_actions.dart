@@ -6,7 +6,7 @@ import 'package:kardex_app_front/src/modules/inventory/purchase_entries/cubit/wr
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/dialogs/purchase_product_dialog.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/dialogs/purchase_product_modal.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/models/purchase_product_result.dart';
-import 'package:kardex_app_front/src/modules/inventory/purchase_entries/purchase_entry_mediator.dart';
+import 'package:kardex_app_front/src/modules/inventory/purchase_entries/form/purchase_entry_mediator.dart';
 import 'package:kardex_app_front/src/tools/extensiones.dart';
 import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
 import 'package:kardex_app_front/widgets/dialogs/search_products/basic_search/search_product_in_branch_dialog.dart';

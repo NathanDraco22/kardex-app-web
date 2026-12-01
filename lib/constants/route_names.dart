@@ -90,6 +90,10 @@ class RouteNames {
   static const adjustmentRequestCreate = 'adjustment-request-create';
   static const adjustmentRequestDetail = 'adjustment-request-detail';
   static const adjustmentRequestEdit = 'adjustment-request-edit';
+  static const purchaseEntries = 'purchase-entries';
+  static const purchaseEntryCreate = 'purchase-entry-create';
+  static const purchaseEntryDetail = 'purchase-entry-detail';
+  static const purchaseEntryEdit = 'purchase-entry-edit';
   static const productPriceCatalog = 'product-price-catalog';
 
   static const advancedTools = 'advanced-tools';

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/models/purchase_product_result.dart';
-import 'package:kardex_app_front/src/modules/inventory/purchase_entries/view_controller.dart';
+import 'package:kardex_app_front/src/modules/inventory/purchase_entries/form/view_controller.dart';
 import 'package:kardex_app_front/src/tools/row_color_tool.dart';
 import 'package:kardex_app_front/widgets/buttons/elevated_ctrl_button.dart';
 import 'package:kardex_app_front/widgets/dialogs/search_products/widgets/display_product_code.dart';

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kardex_business/kardex_business.dart';
 
-import 'models/purchase_product_result.dart';
+import '../models/purchase_product_result.dart';
 
 /// Estado de la pantalla de creación/edición de una entrada por compra.
 ///

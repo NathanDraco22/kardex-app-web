@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kardex_business/kardex_business.dart';
+import 'package:kardex_app_front/constants/route_names.dart';
 import 'package:kardex_app_front/widgets/dialogs/viewers/adjust_entry_viewer.dart';
 import 'package:kardex_app_front/widgets/dialogs/viewers/adjust_exit_viewer.dart';
 import 'package:kardex_app_front/widgets/dialogs/viewers/credit_note_viewer.dart';
@@ -39,6 +41,12 @@ Future<void> showDocumentViewer(BuildContext context, ProductTransactionInDb cur
       break;
     case TransactionSubType.loss:
       showAdjustExitViewerDialogFromId(context, currentTransaction.documentId);
+      break;
+    case TransactionSubType.purchase:
+      context.pushNamed(
+        RouteNames.purchaseEntryDetail,
+        pathParameters: {'purchaseEntryId': currentTransaction.documentId},
+      );
       break;
   }
 }
