@@ -223,7 +223,7 @@ void main() {
         useSalePriceUpdate: false,
         applyGlobalDiscountsToCost: false,
       );
-      final model = AppSettingModel(
+      const model = AppSettingModel(
         id: 'test',
         createdAt: 0,
         purchaseEntries: settings,
@@ -296,11 +296,11 @@ void main() {
 
   group('AppSettingsPolicy', () {
     test('lee purchaseEntries anidado y usePurchaseEntries', () {
-      final policy = AppSettingsPolicy(
+      const policy = AppSettingsPolicy(
         AppSettingModel(
           id: 'test',
           createdAt: 0,
-          purchaseEntries: const PurchaseEntrySettings(
+          purchaseEntries: PurchaseEntrySettings(
             enabled: true,
             useBonus: true,
           ),

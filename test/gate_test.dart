@@ -120,6 +120,7 @@ AppSettingModel _buildAppSettings({
   bool useQuotations = true,
   bool useShifts = false,
   bool useExpirationDates = true,
+  PurchaseEntrySettings purchaseEntries = PurchaseEntrySettings.defaults,
 }) {
   return AppSettingModel.fromJson({
     'id': 'Default',
@@ -128,6 +129,7 @@ AppSettingModel _buildAppSettings({
     'useQuotations': useQuotations,
     'useShifts': useShifts,
     'useExpirationDates': useExpirationDates,
+    'purchaseEntries': purchaseEntries.toJson(),
   });
 }
 
@@ -310,6 +312,57 @@ void main() {
         expect(find.text('Cotizaciones u Órdenes'), findsOneWidget);
         expect(find.text('Turnos'), findsOneWidget);
         expect(find.text('Movimientos de caja'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'PurchaseEntriesGateFilter exige sesión y purchaseEntries.enabled',
+      (tester) async {
+        final settingsCubit = _createTestAppSettingsCubit();
+        final authCubit = _createTestAuthCubit();
+        addTearDown(settingsCubit.close);
+        addTearDown(authCubit.close);
+        getIt.registerSingleton<AppSettingsCubit>(settingsCubit);
+        getIt.registerSingleton<AuthCubit>(authCubit);
+
+        settingsCubit.emit(
+          AppSettingsLoaded(
+            _buildAppSettings(
+              purchaseEntries: const PurchaseEntrySettings(),
+            ),
+          ),
+        );
+        authCubit.emit(_buildAuthenticated());
+
+        await tester.pumpWidget(
+          _wrapWithApp(
+            const Gate(
+              filters: [PurchaseEntriesGateFilter()],
+              fallback: Text('Módulo apagado'),
+              child: Text('Entradas por Compra'),
+            ),
+          ),
+        );
+
+        expect(find.text('Entradas por Compra'), findsNothing);
+        expect(find.text('Módulo apagado'), findsOneWidget);
+
+        settingsCubit.emit(
+          AppSettingsLoaded(
+            _buildAppSettings(
+              purchaseEntries: const PurchaseEntrySettings(enabled: true),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Entradas por Compra'), findsOneWidget);
+        expect(find.text('Módulo apagado'), findsNothing);
+
+        authCubit.emit(Unauthenticated());
+        await tester.pumpAndSettle();
+
+        expect(find.text('Entradas por Compra'), findsNothing);
       },
     );
 

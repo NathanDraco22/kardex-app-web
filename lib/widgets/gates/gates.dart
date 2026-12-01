@@ -2,6 +2,7 @@ export 'filters/cash_movements_gate_filter.dart';
 export 'filters/discounts_gate_filter.dart';
 export 'filters/expiration_date_gate_filter.dart';
 export 'filters/orders_gate_filter.dart';
+export 'filters/purchase_entries_gate_filter.dart';
 export 'filters/quotations_gate_filter.dart';
 export 'filters/role_capability_gate_filter.dart';
 export 'filters/role_permission_gate_filter.dart';
