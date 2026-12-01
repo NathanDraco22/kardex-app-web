@@ -514,11 +514,17 @@ class _CostSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final showSecondary = result.showsBothEffectiveCosts;
-    final primaryLabel = result.primaryEffectiveCostLabel.trim();
-    final secondaryLabel = primaryLabel == result.priceUnitLabel
+    final primaryIsPrice = result.isContinuousDecimalScale;
+    final primaryLabel = primaryIsPrice
+        ? result.priceUnitLabel
+        : result.baseUnitLabel;
+    final secondaryLabel = primaryIsPrice
         ? result.baseUnitLabel
         : result.priceUnitLabel;
-    final secondaryValue = primaryLabel == result.priceUnitLabel
+    final primaryValue = primaryIsPrice
+        ? result.effectivePriceUnitCost
+        : result.effectiveBaseUnitCost;
+    final secondaryValue = primaryIsPrice
         ? result.effectiveBaseUnitCost
         : result.effectivePriceUnitCost;
 
@@ -537,7 +543,7 @@ class _CostSummaryCard extends StatelessWidget {
               Expanded(
                 child: _CostPill(
                   label: 'Costo final / $primaryLabel',
-                  value: result.primaryEffectiveCost,
+                  value: primaryValue,
                   emphasized: true,
                 ),
               ),
@@ -545,7 +551,7 @@ class _CostSummaryCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _CostPill(
-                    label: 'Costo final / ${secondaryLabel.trim()}',
+                    label: 'Costo final / $secondaryLabel',
                     value: secondaryValue,
                   ),
                 ),

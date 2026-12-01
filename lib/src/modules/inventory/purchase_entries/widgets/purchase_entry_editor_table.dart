@@ -335,7 +335,7 @@ class _EditorRow extends StatelessWidget {
             Flexible(
               fit: FlexFit.tight,
               child: _MoneyCell(
-                value: row.storedSalePriceForSelectedLevel,
+                value: row.displaySalePrice,
                 subtitle: row.salePriceEdited ? 'Modificado' : 'Nivel ${row.selectedPriceLevel}',
                 subtitleFirst: false,
                 subtitleColor: row.salePriceEdited

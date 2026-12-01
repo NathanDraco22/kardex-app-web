@@ -312,9 +312,7 @@ class _ItemRow extends StatelessWidget {
               fit: FlexFit.tight,
               child: _MoneyCell(
                 value: item.updatedSalePrice ?? item.previousSalePrice,
-                subtitle: item.updatedSalePrice != null
-                    ? 'Modificado'
-                    : 'Nivel ${item.selectedPriceLevel}',
+                subtitle: '${item.updatedSalePrice != null ? 'Modificado' : 'Nivel ${item.selectedPriceLevel}'} · $priceUnitName',
                 subtitleFirst: false,
                 subtitleColor: item.updatedSalePrice != null
                     ? Colors.amber.shade800

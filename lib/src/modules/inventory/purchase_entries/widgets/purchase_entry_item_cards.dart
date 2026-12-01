@@ -180,7 +180,7 @@ class _ItemCard extends StatelessWidget {
           if (item.updatedSalePrice != null) ...[
             const SizedBox(height: 6),
             _InfoPill(
-              label: 'Precio de venta actualizado',
+              label: 'Precio de venta actualizado / ${item.priceUnitName ?? unitName}',
               value: NumberFormatter.convertToMoneyLike(item.updatedSalePrice!),
               color: Colors.amber.shade800,
             ),
