@@ -934,3 +934,13 @@ Esta estructura se ha seguido para módulos como 'Historial de Facturas', 'Histo
 - **Tests:** nuevo caso en `user_cash_arqueo_policy_test.dart` con un summary composite distinto al `TotalsResult` para verificar que el snapshot se recalcula. **36 passed** en los seis archivos indicados; `flutter analyze --no-pub` sin issues.
 - **Sin commit.**
 
+
+### Módulo Entradas por Compra (2026-12-01)
+- **Dominio:** `PurchaseEntrySettings`/`UpdatePurchaseEntrySettings`, `AppSettingsPolicy.purchaseEntries`, policies puras `PurchaseEntryPricingPolicy` y `PurchaseEntryFeaturePolicy`, modelos/DTOs, query params, DataSource, repositorio reactivo y DI/barrels.
+- **UI:** gate `PurchaseEntriesGateFilter`, switch maestro y sub-switches con presets Farmacia/Estándar, diálogo/modal de producto, formulario web/mobile y listado/detalle con acciones solo en `pending`.
+- **Rutas/menús:** una sola entrada "Entradas por Compra" en Inventario, Home y atajos; `TransactionSubType.purchase` con label "Compra" y visor de detalle.
+- **Historial por producto:** `EntryHistoryInDb.source` con default `"entry"` y badge "Compra" cuando `source == "purchase"`.
+- **7.2 conservador:** "Entrada de Inventario" se mantiene con advertencia visible en el menú y en la pantalla; no se elimina ni renombra.
+- **Onion CLI:** se generaron los esqueletos con `onion dart purchase_entry` y `onion flutter-module purchase_entry`; se consolidaron en `lib/src/modules/inventory/purchase_entries/` (`cubit/`, `form/`, `list/`, `detail/`, `dialogs/`, `models/`, `web/`, `mobile/`, `widgets/`) y se eliminaron los stubs duplicados.
+- **Verificación:** `dart analyze packages/kardex_business`, `flutter analyze --no-pub` y tests de dominio/UI sin issues.
+- **Sin commit en `main` original; trabajo en worktree `purchase-entries-front`, rama `feat/purchase-entries`.** La sincronización a `lite` queda pendiente.
