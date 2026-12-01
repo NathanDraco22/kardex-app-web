@@ -38,7 +38,7 @@ class _WebScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final viewController = PurchaseEntryMediator.read(context);
+    final viewController = PurchaseEntryMediator.watch(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -83,7 +83,7 @@ class _WebScaffold extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                height: 200,
+                height: 230,
                 child: PurchaseEntryHeaderFields(
                   viewController: viewController,
                   isEditing: isEditing,

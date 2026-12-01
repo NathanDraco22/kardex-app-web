@@ -34,14 +34,15 @@ Future<void> openPurchaseEntryProductAction(
       settingsCubit.policy.useExpirationDates;
   final existing = viewController.rowForProduct(product.id);
 
-  final result = existing ??
-      PurchaseProductResult(
-        product: product,
-        settings: settings,
-        invoiceDiscountPercent: viewController.invoiceDiscountPercent,
-        additionalDiscountPercent:
-            viewController.additionalDiscountPercent,
-      );
+  final result = existing != null
+      ? existing.copy()
+      : PurchaseProductResult(
+          product: product,
+          settings: settings,
+          invoiceDiscountPercent: viewController.invoiceDiscountPercent,
+          additionalDiscountPercent:
+              viewController.additionalDiscountPercent,
+        );
   if (existing != null) {
     result.updateHeaderDiscounts(
       invoiceDiscountPercent: viewController.invoiceDiscountPercent,

@@ -22,7 +22,7 @@ class PurchaseEntryFormMobileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final viewController = PurchaseEntryMediator.read(context);
+    final viewController = PurchaseEntryMediator.watch(context);
 
     return Scaffold(
       appBar: AppBar(

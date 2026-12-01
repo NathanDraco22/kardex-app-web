@@ -272,6 +272,31 @@ class PurchaseProductResult {
     this.additionalDiscountPercent = additionalDiscountPercent;
   }
 
+  /// Copia profunda del estado editable para que cancelar el diálogo no
+  /// modifique la línea ya cargada en el formulario.
+  PurchaseProductResult copy() {
+    return PurchaseProductResult(
+      product: product,
+      settings: settings,
+      invoiceDiscountPercent: invoiceDiscountPercent,
+      additionalDiscountPercent: additionalDiscountPercent,
+      defaultPriceLevel: selectedPriceLevel,
+      selectedUnitIndex: selectedUnitIndex,
+      conversionFactor: conversionFactor,
+      selectedUnitName: selectedUnitName,
+      quantity: quantity,
+      bonusQuantity: bonusQuantity,
+      displayUnitCost: displayUnitCost,
+      discountType: discountType,
+      discountValue: discountValue,
+      selectedPriceLevel: selectedPriceLevel,
+      displaySalePrice: displaySalePrice,
+      updatedSalePrice: updatedSalePrice,
+      salePriceEdited: salePriceEdited,
+      expirationDate: expirationDate,
+    );
+  }
+
   CreatePurchaseEntryItem toCreateItem() {
     return CreatePurchaseEntryItem(
       productId: product.id,

@@ -35,7 +35,7 @@ class PurchaseEntryDetailWebScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                height: 240,
+                height: 280,
                 child: _DetailHeaderSection(entry: entry),
               ),
               const SizedBox(height: 8),
