@@ -36,6 +36,8 @@ class UserCashArqueoSummaryComposite {
     this.cashInvoicesCount = 0,
     this.cardInvoicesTotal = 0,
     this.cardInvoicesCount = 0,
+    this.transferInvoicesTotal = 0,
+    this.transferInvoicesCount = 0,
     this.creditInvoicesTotal = 0,
     this.creditInvoicesCount = 0,
     this.cashReceiptsTotal = 0,
@@ -55,6 +57,8 @@ class UserCashArqueoSummaryComposite {
   final int cashInvoicesCount;
   final int cardInvoicesTotal;
   final int cardInvoicesCount;
+  final int transferInvoicesTotal;
+  final int transferInvoicesCount;
   final int creditInvoicesTotal;
   final int creditInvoicesCount;
   final int cashReceiptsTotal;
@@ -77,6 +81,8 @@ class UserCashArqueoSummaryComposite {
       cashInvoicesCount: asInt('cashInvoicesCount'),
       cardInvoicesTotal: asInt('cardInvoicesTotal'),
       cardInvoicesCount: asInt('cardInvoicesCount'),
+      transferInvoicesTotal: asInt('transferInvoicesTotal'),
+      transferInvoicesCount: asInt('transferInvoicesCount'),
       creditInvoicesTotal: asInt('creditInvoicesTotal'),
       creditInvoicesCount: asInt('creditInvoicesCount'),
       cashReceiptsTotal: asInt('cashReceiptsTotal'),
@@ -98,6 +104,8 @@ class UserCashArqueoSummaryComposite {
       cashInvoicesCount: cashInvoicesCount,
       cardInvoicesTotal: cardInvoicesTotal,
       cardInvoicesCount: cardInvoicesCount,
+      transferInvoicesTotal: transferInvoicesTotal,
+      transferInvoicesCount: transferInvoicesCount,
       creditInvoicesTotal: creditInvoicesTotal,
       creditInvoicesCount: creditInvoicesCount,
       cashReceiptsTotal: cashReceiptsTotal,
@@ -120,6 +128,8 @@ class UserCashArqueoSummaryComposite {
       'cashInvoicesCount': cashInvoicesCount,
       'cardInvoicesTotal': cardInvoicesTotal,
       'cardInvoicesCount': cardInvoicesCount,
+      'transferInvoicesTotal': transferInvoicesTotal,
+      'transferInvoicesCount': transferInvoicesCount,
       'creditInvoicesTotal': creditInvoicesTotal,
       'creditInvoicesCount': creditInvoicesCount,
       'cashReceiptsTotal': cashReceiptsTotal,

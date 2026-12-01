@@ -89,6 +89,7 @@ Future<Uint8List> generateUserOperationsTicketPdf({
 
   final creditInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.credit).toList();
   final creditTotal = creditInvoices.fold<int>(0, (prev, inv) => prev + inv.total);
+  final totalGeneral = netCash + cardTotal + transferTotal;
 
   final cardByBank = groupReferencesByBank([
     ...cardInvoices.map((inv) => (bankReference: inv.bankReference, amount: inv.total)),
@@ -223,26 +224,33 @@ Future<Uint8List> generateUserOperationsTicketPdf({
           ),
           pw.Divider(),
           row(
-            'EFECTIVO EN CAJA:',
+            'TOTAL DE EFECTIVO:',
             NumberFormatter.convertToMoneyLike(netCash),
             bold: true,
           ),
           pw.Divider(),
           row(
-            'Tarjetas ($cardCount):',
+            'TOTAL TARJETAS ($cardCount):',
             NumberFormatter.convertToMoneyLike(cardTotal),
           ),
           ...buildBankLines('Tarjetas por banco:', cardByBank),
           pw.SizedBox(height: 2),
           row(
-            'Transferencias ($transferCount):',
+            'TOTAL TRANSFERENCIAS ($transferCount):',
             NumberFormatter.convertToMoneyLike(transferTotal),
           ),
           ...buildBankLines('Transferencias por banco:', transferByBank),
-          pw.SizedBox(height: 2),
+          pw.Divider(),
           row(
-            'Créditos emitidos (${creditInvoices.length}):',
+            'TOTAL:',
+            NumberFormatter.convertToMoneyLike(totalGeneral),
+            bold: true,
+          ),
+          pw.SizedBox(height: 4),
+          row(
+            'TOTAL DE CRÉDITOS (${creditInvoices.length}):',
             NumberFormatter.convertToMoneyLike(creditTotal),
+            bold: true,
           ),
           pw.SizedBox(height: 4),
           pw.Text(

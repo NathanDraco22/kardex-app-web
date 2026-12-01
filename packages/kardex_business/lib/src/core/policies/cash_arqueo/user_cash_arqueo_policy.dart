@@ -12,6 +12,8 @@ class UserCashArqueoSummary {
     this.cashInvoicesCount = 0,
     this.cardInvoicesTotal = 0,
     this.cardInvoicesCount = 0,
+    this.transferInvoicesTotal = 0,
+    this.transferInvoicesCount = 0,
     this.creditInvoicesTotal = 0,
     this.creditInvoicesCount = 0,
     this.cashReceiptsTotal = 0,
@@ -30,6 +32,8 @@ class UserCashArqueoSummary {
   final int cashInvoicesCount;
   final int cardInvoicesTotal;
   final int cardInvoicesCount;
+  final int transferInvoicesTotal;
+  final int transferInvoicesCount;
   final int creditInvoicesTotal;
   final int creditInvoicesCount;
   final int cashReceiptsTotal;
@@ -54,6 +58,9 @@ class UserCashArqueoSummary {
       cashInMovementsTotal -
       cashOutMovementsTotal -
       devolutionTotal;
+
+  /// Total cobrado (efectivo neto + facturas con tarjeta + transferencias), sin incluir créditos.
+  int get totalGeneral => netCash + cardInvoicesTotal + transferInvoicesTotal;
 }
 
 /// Reglas puras del arqueo de efectivo por usuario.
@@ -69,6 +76,8 @@ class UserCashArqueoPolicy {
     var cashInvoicesCount = 0;
     var cardInvoicesTotal = 0;
     var cardInvoicesCount = 0;
+    var transferInvoicesTotal = 0;
+    var transferInvoicesCount = 0;
     var creditInvoicesTotal = 0;
     var creditInvoicesCount = 0;
     for (final invoice in result.invoices) {
@@ -78,6 +87,9 @@ class UserCashArqueoPolicy {
       } else if (invoice.paymentType == 'card') {
         cardInvoicesTotal += invoice.total;
         cardInvoicesCount += invoice.count;
+      } else if (invoice.paymentType == 'transfer') {
+        transferInvoicesTotal += invoice.total;
+        transferInvoicesCount += invoice.count;
       } else if (invoice.paymentType == 'credit') {
         creditInvoicesTotal += invoice.total;
         creditInvoicesCount += invoice.count;
@@ -115,6 +127,8 @@ class UserCashArqueoPolicy {
       cashInvoicesCount: cashInvoicesCount,
       cardInvoicesTotal: cardInvoicesTotal,
       cardInvoicesCount: cardInvoicesCount,
+      transferInvoicesTotal: transferInvoicesTotal,
+      transferInvoicesCount: transferInvoicesCount,
       creditInvoicesTotal: creditInvoicesTotal,
       creditInvoicesCount: creditInvoicesCount,
       cashReceiptsTotal: cashReceiptsTotal,
@@ -140,6 +154,8 @@ class UserCashArqueoPolicy {
     var cashInvoicesCount = 0;
     var cardInvoicesTotal = 0;
     var cardInvoicesCount = 0;
+    var transferInvoicesTotal = 0;
+    var transferInvoicesCount = 0;
     var creditInvoicesTotal = 0;
     var creditInvoicesCount = 0;
     var cashReceiptsTotal = 0;
@@ -158,6 +174,8 @@ class UserCashArqueoPolicy {
       cashInvoicesCount += summary.cashInvoicesCount;
       cardInvoicesTotal += summary.cardInvoicesTotal;
       cardInvoicesCount += summary.cardInvoicesCount;
+      transferInvoicesTotal += summary.transferInvoicesTotal;
+      transferInvoicesCount += summary.transferInvoicesCount;
       creditInvoicesTotal += summary.creditInvoicesTotal;
       creditInvoicesCount += summary.creditInvoicesCount;
       cashReceiptsTotal += summary.cashReceiptsTotal;
@@ -177,6 +195,8 @@ class UserCashArqueoPolicy {
       cashInvoicesCount: cashInvoicesCount,
       cardInvoicesTotal: cardInvoicesTotal,
       cardInvoicesCount: cardInvoicesCount,
+      transferInvoicesTotal: transferInvoicesTotal,
+      transferInvoicesCount: transferInvoicesCount,
       creditInvoicesTotal: creditInvoicesTotal,
       creditInvoicesCount: creditInvoicesCount,
       cashReceiptsTotal: cashReceiptsTotal,

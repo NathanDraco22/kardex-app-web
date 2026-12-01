@@ -9,6 +9,8 @@ const _summary = UserCashArqueoSummary(
   cashInvoicesCount: 2,
   cardInvoicesTotal: 4_500,
   cardInvoicesCount: 3,
+  transferInvoicesTotal: 2_500,
+  transferInvoicesCount: 2,
   creditInvoicesTotal: 6_200,
   creditInvoicesCount: 1,
   cashReceiptsTotal: 3_000,

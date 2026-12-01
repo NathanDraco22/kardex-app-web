@@ -5,6 +5,7 @@ class OrderQueryParams {
   final int limit;
   final OrderStatus? status;
   final OrderStatus? neStatus;
+  final bool? onlyPending;
   final String? clientId;
   final String? branchId;
   final int? startDate;
@@ -16,6 +17,7 @@ class OrderQueryParams {
     this.limit = 50,
     this.status,
     this.neStatus,
+    this.onlyPending,
     this.clientId,
     this.branchId,
     this.startDate,
@@ -29,6 +31,7 @@ class OrderQueryParams {
       "limit": limit.toString(),
       "status": ?status?.name,
       "neStatus": ?neStatus?.name,
+      if (onlyPending == true) "onlyPending": "true",
       "clientId": ?clientId,
       "branchId": ?branchId,
       "startDate": ?startDate?.toString(),

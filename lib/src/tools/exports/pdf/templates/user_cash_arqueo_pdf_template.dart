@@ -341,15 +341,78 @@ class UserCashArqueoPdfTemplate implements PdfTemplate {
             count: summary.cashOutMovementsCount,
             amount: summary.cashOutMovementsTotal,
             negative: true,
+            showDivider: false,
+          ),
+          pw.SizedBox(height: 4),
+          pw.Container(
+            padding: const pw.EdgeInsets.symmetric(vertical: 8),
+            decoration: const pw.BoxDecoration(
+              border: pw.Border(
+                top: pw.BorderSide(color: PdfColors.black, width: 1),
+                bottom: pw.BorderSide(color: PdfColors.black, width: 1),
+              ),
+            ),
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text(
+                  'TOTAL DE EFECTIVO',
+                  style: const pw.TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+                pw.Text(
+                  NumberFormatter.convertToMoneyLike(summary.netCash),
+                  style: const pw.TextStyle(
+                    fontSize: 11,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
           ),
           _summaryRow(
-            'Facturas con tarjeta',
+            'TOTAL TARJETAS',
             count: summary.cardInvoicesCount,
             amount: summary.cardInvoicesTotal,
-            informative: true,
           ),
           _summaryRow(
-            'Facturas a crédito',
+            'TOTAL TRANSFERENCIAS',
+            count: summary.transferInvoicesCount,
+            amount: summary.transferInvoicesTotal,
+            showDivider: false,
+          ),
+          pw.Container(
+            padding: const pw.EdgeInsets.symmetric(vertical: 8),
+            decoration: const pw.BoxDecoration(
+              border: pw.Border(
+                top: pw.BorderSide(color: PdfColors.black, width: 1),
+                bottom: pw.BorderSide(color: PdfColors.grey300, width: 0.5),
+              ),
+            ),
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text(
+                  'TOTAL',
+                  style: const pw.TextStyle(
+                    fontSize: 11,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+                pw.Text(
+                  NumberFormatter.convertToMoneyLike(summary.totalGeneral),
+                  style: const pw.TextStyle(
+                    fontSize: 12,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _summaryRow(
+            'TOTAL DE CRÉDITOS',
             count: summary.creditInvoicesCount,
             amount: summary.creditInvoicesTotal,
             informative: true,
@@ -360,34 +423,6 @@ class UserCashArqueoPdfTemplate implements PdfTemplate {
             amount: summary.creditNoteTotal,
             informative: true,
             showDivider: false,
-          ),
-          pw.SizedBox(height: 4),
-          pw.Container(
-            padding: const pw.EdgeInsets.symmetric(vertical: 8),
-            decoration: const pw.BoxDecoration(
-              border: pw.Border(
-                top: pw.BorderSide(color: PdfColors.black, width: 1),
-              ),
-            ),
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                pw.Text(
-                  'DINERO EN EFECTIVO',
-                  style: const pw.TextStyle(
-                    fontSize: 11,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-                pw.Text(
-                  NumberFormatter.convertToMoneyLike(summary.netCash),
-                  style: const pw.TextStyle(
-                    fontSize: 12,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
           ),
           pw.Padding(
             padding: const pw.EdgeInsets.only(bottom: 6),
