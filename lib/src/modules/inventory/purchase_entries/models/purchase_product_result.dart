@@ -52,8 +52,11 @@ class PurchaseProductResult {
   final ProductInDbInBranch product;
   final PurchaseEntrySettings settings;
   final PurchaseEntryFeaturePolicy policy;
-  final double invoiceDiscountPercent;
-  final double additionalDiscountPercent;
+
+  /// Descuentos globales vigentes del header; se actualizan cuando cambian en
+  /// el formulario para recalcular el costo de inventario en vivo.
+  double invoiceDiscountPercent;
+  double additionalDiscountPercent;
 
   int selectedUnitIndex;
   int conversionFactor;
@@ -213,8 +216,7 @@ class PurchaseProductResult {
     required int unitIndex,
     required int newConversionFactor,
     required String unitName,
-  }) {
-    final storedCost = storedUnitCost;
+  }) {    final storedCost = storedUnitCost;
     final storedSale = UnitConversionTool.toStoredPriceOrCost(
       displaySalePrice,
       conversionFactor,
@@ -259,6 +261,15 @@ class PurchaseProductResult {
   void markSalePriceEdited(int displayCents) {
     displaySalePrice = displayCents;
     salePriceEdited = true;
+  }
+
+  /// Actualiza los descuentos globales del header que afectan el costo.
+  void updateHeaderDiscounts({
+    required double invoiceDiscountPercent,
+    required double additionalDiscountPercent,
+  }) {
+    this.invoiceDiscountPercent = invoiceDiscountPercent;
+    this.additionalDiscountPercent = additionalDiscountPercent;
   }
 
   CreatePurchaseEntryItem toCreateItem() {
