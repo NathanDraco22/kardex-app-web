@@ -203,8 +203,21 @@ class PurchaseEntryPricingPolicy {
     return divRoundHalfUp(finalLineTotal * safeFactor, totalQuantityBase);
   }
 
-  /// Resuelve los basis points financieros y los de costo según las banderas.
+  /// Identifica una escala continua decimal como `0.01 Libra`.
   ///
+  /// No depende de `priceUnitFactor > 1`: un empaque discreto (caja de 30)
+  /// también tiene factor mayor a 1 y debe mostrar el costo por unidad base
+  /// como principal. La marca real es la unidad base expresada en centésimas.
+  static bool isContinuousDecimalScale({
+    required String baseUnitName,
+    required int priceUnitFactor,
+  }) {
+    if (priceUnitFactor <= 1) return false;
+    final trimmed = baseUnitName.trim();
+    return RegExp(r'^0[.,]\d+').hasMatch(trimmed);
+  }
+
+  /// Resuelve los basis points financieros y los de costo según las banderas.
   /// Devuelve `(invoiceBasisPoints, additionalBasisPoints,
   /// costInvoiceBasisPoints, costAdditionalBasisPoints)`.
   static ({

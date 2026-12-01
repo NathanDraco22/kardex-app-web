@@ -1,0 +1,335 @@
+import 'package:kardex_business/kardex_business.dart';
+
+/// Estado editable de una línea de compra mientras se captura en el diálogo.
+///
+/// Mantiene cantidades y costos en la **unidad seleccionada** para que los
+/// campos de la UI sean legibles. Al serializar convierte a unidades base y a
+/// centavos por unidad de precio con [UnitConversionTool].
+class PurchaseProductResult {
+  PurchaseProductResult({
+    required this.product,
+    required this.settings,
+    this.invoiceDiscountPercent = 0,
+    this.additionalDiscountPercent = 0,
+    int defaultPriceLevel = 1,
+    int? selectedUnitIndex,
+    int? conversionFactor,
+    String? selectedUnitName,
+    this.quantity = 0,
+    this.bonusQuantity = 0,
+    int? displayUnitCost,
+    this.discountType = PurchaseDiscountType.none,
+    this.discountValue = 0,
+    int? selectedPriceLevel,
+    int? displaySalePrice,
+    int? updatedSalePrice,
+    this.salePriceEdited = false,
+    this.expirationDate,
+  })  : policy = PurchaseEntryFeaturePolicy(settings),
+        selectedUnitIndex = selectedUnitIndex ?? product.defaultUnitIndex,
+        conversionFactor = UnitConversionTool.ensureSafeFactor(
+          conversionFactor ?? product.defaultUnitFactor,
+        ),
+        selectedUnitName = selectedUnitName ?? product.defaultUnitName,
+        selectedPriceLevel = selectedPriceLevel ?? defaultPriceLevel {
+    final factor = this.conversionFactor;
+    this.displayUnitCost = displayUnitCost ??
+        UnitConversionTool.toDisplayPriceOrCost(
+          _referenceCost,
+          factor,
+          priceUnitFactor: product.priceUnitFactor,
+        );
+    final storedPrice =
+        updatedSalePrice ?? storedSalePriceForLevel(this.selectedPriceLevel);
+    this.displaySalePrice = displaySalePrice ??
+        UnitConversionTool.toDisplayPriceOrCost(
+          storedPrice,
+          factor,
+          priceUnitFactor: product.priceUnitFactor,
+        );
+  }
+
+  final ProductInDbInBranch product;
+  final PurchaseEntrySettings settings;
+  final PurchaseEntryFeaturePolicy policy;
+  final double invoiceDiscountPercent;
+  final double additionalDiscountPercent;
+
+  int selectedUnitIndex;
+  int conversionFactor;
+  String selectedUnitName;
+  double quantity;
+  double bonusQuantity;
+
+  /// Costo de compra por la unidad seleccionada, en centavos.
+  int displayUnitCost = 0;
+
+  PurchaseDiscountType discountType;
+  int discountValue;
+
+  /// Nivel 1..4 usado por el precio de venta "de paso".
+  int selectedPriceLevel;
+
+  /// Precio de venta mostrado por la unidad seleccionada, en centavos.
+  int displaySalePrice = 0;
+
+  /// `true` si el usuario modificó el precio mostrado respecto al perfil.
+  bool salePriceEdited;
+
+  DateTime? expirationDate;
+
+  bool get allowsBonus => policy.allowsBonus;
+  bool get allowsSalePriceUpdate => policy.allowsSalePriceUpdate;
+
+  bool get isSuperiorUnit => selectedUnitIndex > product.defaultUnitIndex;
+
+  bool get isContinuousDecimalScale =>
+      PurchaseEntryPricingPolicy.isContinuousDecimalScale(
+        baseUnitName: product.unitName,
+        priceUnitFactor: product.priceUnitFactor,
+      );
+
+  bool get showsBothEffectiveCosts =>
+      conversionFactor != product.priceUnitFactor;
+
+  int get _referenceCost => product.account.lastCost > 0
+      ? product.account.lastCost
+      : product.account.averageCost;
+
+  int get storedUnitCost => UnitConversionTool.toStoredPriceOrCost(
+        displayUnitCost,
+        conversionFactor,
+        priceUnitFactor: product.priceUnitFactor,
+      );
+
+  int get baseQuantity => UnitConversionTool.toBaseQuantity(
+        quantity,
+        conversionFactor,
+      );
+
+  int get baseBonusQuantity => allowsBonus
+      ? UnitConversionTool.toBaseQuantity(bonusQuantity, conversionFactor)
+      : 0;
+
+  int get storedDiscountValue {
+    return switch (discountType) {
+      PurchaseDiscountType.amount => discountValue,
+      _ => discountValue,
+    };
+  }
+
+  /// Basis points de descuento global que afectan el costo de inventario.
+  ({int invoice, int additional}) get _costBasisPoints {
+    final resolved = PurchaseEntryPricingPolicy.resolveDiscountBasisPoints(
+      invoiceDiscountPercent: invoiceDiscountPercent,
+      additionalDiscountPercent: additionalDiscountPercent,
+      allowsInvoiceDiscount: policy.allowsInvoiceDiscount,
+      allowsAdditionalDiscount: policy.allowsAdditionalDiscount,
+      appliesGlobalDiscountsToCost: policy.appliesGlobalDiscountsToCost,
+    );
+    return (
+      invoice: resolved.costInvoiceBasisPoints,
+      additional: resolved.costAdditionalBasisPoints,
+    );
+  }
+
+  PurchaseEntryLineCalculation get calculation {
+    final costBp = _costBasisPoints;
+    return PurchaseEntryPricingPolicy.calculateLine(
+      cost: storedUnitCost,
+      quantity: baseQuantity,
+      bonusQuantity: baseBonusQuantity,
+      priceUnitFactor: product.priceUnitFactor,
+      discountType: discountType.name,
+      discountValue: storedDiscountValue,
+      invoiceBasisPoints: costBp.invoice,
+      additionalBasisPoints: costBp.additional,
+    );
+  }
+
+  int get grossSubtotal => calculation.grossSubtotal;
+  int get discountAmount => calculation.discountAmount;
+  int get netLineTotal => calculation.netLineTotal;
+  int get finalLineTotal => calculation.finalLineTotal;
+  int get totalQuantity => calculation.totalQuantity;
+  int get effectiveBaseUnitCost => calculation.effectiveBaseUnitCost;
+  int get effectivePriceUnitCost => calculation.effectivePriceUnitCost;
+
+  /// Costo efectivo por la unidad seleccionada, calculado desde el total.
+  int get displayEffectiveCost => PurchaseEntryPricingPolicy.displayEffectiveCost(
+        finalLineTotal: finalLineTotal,
+        totalQuantityBase: totalQuantity,
+        conversionFactor: conversionFactor,
+      );
+
+  bool get hasValidQuantity => baseQuantity > 0;
+  bool get hasValidCost => storedUnitCost > 0;
+
+  String get baseUnitLabel {
+    final name = product.unitName.trim();
+    return name.isEmpty ? 'unidad base' : name;
+  }
+
+  String get priceUnitLabel {
+    final name = product.priceUnitName.trim();
+    return name.isEmpty ? baseUnitLabel : name;
+  }
+
+  /// Costo que se muestra como principal según el tipo de escala.
+  int get primaryEffectiveCost => isContinuousDecimalScale
+      ? effectivePriceUnitCost
+      : effectiveBaseUnitCost;
+
+  String get primaryEffectiveCostLabel => isContinuousDecimalScale
+      ? priceUnitLabel
+      : baseUnitLabel;
+
+  int storedSalePriceForLevel(int level) {
+    return switch (level) {
+      2 => product.saleProfile.salePrice2,
+      3 => product.saleProfile.salePrice3,
+      4 => product.saleProfile.salePrice4,
+      _ => product.saleProfile.salePrice,
+    };
+  }
+
+  int get previousSalePrice => storedSalePriceForLevel(selectedPriceLevel);
+
+  int? get updatedSalePrice {
+    if (!allowsSalePriceUpdate || !salePriceEdited) return null;
+    final stored = UnitConversionTool.toStoredPriceOrCost(
+      displaySalePrice,
+      conversionFactor,
+      priceUnitFactor: product.priceUnitFactor,
+    );
+    return stored > 0 ? stored : null;
+  }
+
+  int get storedSalePriceForSelectedLevel => updatedSalePrice ?? previousSalePrice;
+
+  int? get expirationDateInMillis => expirationDate?.millisecondsSinceEpoch;
+
+  void setSelectedUnit({
+    required int unitIndex,
+    required int newConversionFactor,
+    required String unitName,
+  }) {
+    final storedCost = storedUnitCost;
+    final storedSale = UnitConversionTool.toStoredPriceOrCost(
+      displaySalePrice,
+      conversionFactor,
+      priceUnitFactor: product.priceUnitFactor,
+    );
+    final baseQty = baseQuantity;
+    final baseBonus = UnitConversionTool.toBaseQuantity(
+      bonusQuantity,
+      conversionFactor,
+    );
+
+    selectedUnitIndex = unitIndex;
+    conversionFactor = UnitConversionTool.ensureSafeFactor(newConversionFactor);
+    selectedUnitName = unitName;
+    quantity = UnitConversionTool.toDisplayQuantity(baseQty, conversionFactor)
+        .toDouble();
+    bonusQuantity =
+        UnitConversionTool.toDisplayQuantity(baseBonus, conversionFactor)
+            .toDouble();
+    displayUnitCost = UnitConversionTool.toDisplayPriceOrCost(
+      storedCost,
+      conversionFactor,
+      priceUnitFactor: product.priceUnitFactor,
+    );
+    displaySalePrice = UnitConversionTool.toDisplayPriceOrCost(
+      storedSale,
+      conversionFactor,
+      priceUnitFactor: product.priceUnitFactor,
+    );
+  }
+
+  void selectPriceLevel(int level) {
+    selectedPriceLevel = level;
+    displaySalePrice = UnitConversionTool.toDisplayPriceOrCost(
+      storedSalePriceForLevel(level),
+      conversionFactor,
+      priceUnitFactor: product.priceUnitFactor,
+    );
+    salePriceEdited = false;
+  }
+
+  void markSalePriceEdited(int displayCents) {
+    displaySalePrice = displayCents;
+    salePriceEdited = true;
+  }
+
+  CreatePurchaseEntryItem toCreateItem() {
+    return CreatePurchaseEntryItem(
+      productId: product.id,
+      unitName: selectedUnitName,
+      conversionFactor: conversionFactor,
+      quantity: baseQuantity,
+      bonusQuantity: baseBonusQuantity,
+      cost: storedUnitCost,
+      discountType: discountType,
+      discountValue: discountValue,
+      selectedPriceLevel: selectedPriceLevel,
+      updatedSalePrice: updatedSalePrice,
+      expirationDate: expirationDateInMillis,
+    );
+  }
+
+  /// Reconstruye el estado editable desde una línea persistida.
+  static PurchaseProductResult fromPersisted({
+    required ProductInDbInBranch product,
+    required PurchaseEntryItem item,
+    required PurchaseEntrySettings settings,
+    double invoiceDiscountPercent = 0,
+    double additionalDiscountPercent = 0,
+  }) {
+    final factor = UnitConversionTool.ensureSafeFactor(item.conversionFactor);
+    final unitIndex = _resolveUnitIndex(product, item.unitName, factor);
+    return PurchaseProductResult(
+      product: product,
+      settings: settings,
+      invoiceDiscountPercent: invoiceDiscountPercent,
+      additionalDiscountPercent: additionalDiscountPercent,
+      defaultPriceLevel: item.selectedPriceLevel,
+      selectedUnitIndex: unitIndex,
+      conversionFactor: factor,
+      selectedUnitName: item.unitName ?? product.unitName,
+      quantity:
+          UnitConversionTool.toDisplayQuantity(item.quantity, factor).toDouble(),
+      bonusQuantity: UnitConversionTool.toDisplayQuantity(
+        item.bonusQuantity,
+        factor,
+      ).toDouble(),
+      displayUnitCost: UnitConversionTool.toDisplayPriceOrCost(
+        item.cost,
+        factor,
+        priceUnitFactor: product.priceUnitFactor,
+      ),
+      discountType: item.discountType,
+      discountValue: item.discountValue,
+      selectedPriceLevel: item.selectedPriceLevel,
+      updatedSalePrice: item.updatedSalePrice,
+      salePriceEdited: item.updatedSalePrice != null,
+      expirationDate: item.expirationDate == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(item.expirationDate!),
+    );
+  }
+
+  static int _resolveUnitIndex(
+    ProductInDbInBranch product,
+    String? unitName,
+    int factor,
+  ) {
+    if (unitName == null || unitName == product.unitName) return 0;
+    for (var index = 0; index < product.extraUnits.length; index++) {
+      final extra = product.extraUnits[index];
+      if (extra.name == unitName && extra.conversionFactor == factor) {
+        return index + 1;
+      }
+    }
+    return 0;
+  }
+}
