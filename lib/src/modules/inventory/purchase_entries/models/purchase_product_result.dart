@@ -323,6 +323,10 @@ class PurchaseProductResult {
   }) {
     final factor = UnitConversionTool.ensureSafeFactor(item.conversionFactor);
     final unitIndex = _resolveUnitIndex(product, item.unitName, factor);
+    final persistedUpdatedPrice =
+        item.updatedSalePrice != null && item.updatedSalePrice! > 0
+            ? item.updatedSalePrice
+            : null;
     return PurchaseProductResult(
       product: product,
       settings: settings,
@@ -346,8 +350,8 @@ class PurchaseProductResult {
       discountType: item.discountType,
       discountValue: item.discountValue,
       selectedPriceLevel: item.selectedPriceLevel,
-      updatedSalePrice: item.updatedSalePrice,
-      salePriceEdited: item.updatedSalePrice != null,
+      updatedSalePrice: persistedUpdatedPrice,
+      salePriceEdited: persistedUpdatedPrice != null,
       expirationDate: item.expirationDate == null
           ? null
           : DateTime.fromMillisecondsSinceEpoch(item.expirationDate!),
