@@ -61,6 +61,7 @@ export 'product_sale_profile/inventory_model.dart' hide InventoryProduct;
 export 'product_sale_profile/product_sale_profile_model.dart';
 export 'product_stat/product_stat_in_db.dart';
 export 'product_transaction/product_transaction.dart';
+export 'purchase_entry/purchase_entry_model.dart';
 export 'receipt/receipt_model.dart';
 export 'receipt/receipt_total.dart';
 export 'receipt_cancellation_request/receipt_cancellation_request_model.dart';
