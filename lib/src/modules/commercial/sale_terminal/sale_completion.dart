@@ -164,18 +164,25 @@ void _notifyPrintFailure(
   InvoiceInDb invoice, {
   bool timedOut = false,
 }) {
-  toastification.show(
-    context: context,
-    type: ToastificationType.warning,
-    title: Text('Factura #${invoice.docNumber} creada'),
-    description: Text(
-      timedOut
-          ? 'La impresora no respondió. La venta se registró; puedes reimprimirla desde el visor o el historial.'
-          : 'No se pudo imprimir automáticamente. La venta se registró; puedes reimprimirla desde el visor o el historial.',
-    ),
-    autoCloseDuration: const Duration(seconds: 12),
-    style: ToastificationStyle.flatColored,
-  );
+  if (!context.mounted) return;
+  try {
+    toastification.show(
+      context: context,
+      type: ToastificationType.warning,
+      title: Text('Factura #${invoice.docNumber} creada'),
+      description: Text(
+        timedOut
+            ? 'La impresora no respondió. La venta se registró; puedes reimprimirla desde el visor o el historial.'
+            : 'No se pudo imprimir automáticamente. La venta se registró; puedes reimprimirla desde el visor o el historial.',
+      ),
+      autoCloseDuration: const Duration(seconds: 12),
+      style: ToastificationStyle.flatColored,
+    );
+  } catch (error, stackTrace) {
+    debugPrint(
+      '[Terminal] No se pudo mostrar el aviso de impresión: $error\n$stackTrace',
+    );
+  }
 }
 
 Future<void> _showDraftDeletionFailureDialog(
@@ -236,14 +243,21 @@ Future<void> _showInvoiceViewerFailureDialog(
                   '$error\n$stackTrace',
                 );
                 if (!context.mounted) return;
-                toastification.show(
-                  context: context,
-                  type: ToastificationType.error,
-                  title: const Text('No se pudo abrir la factura'),
-                  description: const Text('Búscala en el historial de facturas.'),
-                  autoCloseDuration: const Duration(seconds: 10),
-                  style: ToastificationStyle.flatColored,
-                );
+                try {
+                  toastification.show(
+                    context: context,
+                    type: ToastificationType.error,
+                    title: const Text('No se pudo abrir la factura'),
+                    description: const Text('Búscala en el historial de facturas.'),
+                    autoCloseDuration: const Duration(seconds: 10),
+                    style: ToastificationStyle.flatColored,
+                  );
+                } catch (toastError, toastStackTrace) {
+                  debugPrint(
+                    '[Terminal] No se pudo mostrar el aviso del visor: '
+                    '$toastError\n$toastStackTrace',
+                  );
+                }
               }
             },
             child: const Text('Reintentar visor'),
