@@ -20,6 +20,7 @@ class ReadDailyClientInvoicesCubit extends Cubit<ReadDailyClientInvoicesState> {
   int offset = 0;
   String? userCreatorId;
   String? clientId;
+  PaymentType? paymentType;
 
   bool isLastPage = false;
 
@@ -38,6 +39,7 @@ class ReadDailyClientInvoicesCubit extends Cubit<ReadDailyClientInvoicesState> {
       params = InvoiceQueryParams()
         ..branchId = branchId
         ..clientId = clientId
+        ..paymentType = paymentType
         ..startDate = DateTime.fromMillisecondsSinceEpoch(startDate?.millisecondsSinceEpoch ?? 0)
         ..endDate = DateTime.fromMillisecondsSinceEpoch(topEndDate?.millisecondsSinceEpoch ?? 0)
         ..limit = 1000
@@ -78,6 +80,7 @@ class ReadDailyClientInvoicesCubit extends Cubit<ReadDailyClientInvoicesState> {
         InvoiceQueryParams()
           ..branchId = branchId
           ..clientId = clientId
+          ..paymentType = paymentType
           ..startDate = DateTime.fromMillisecondsSinceEpoch(startDate?.millisecondsSinceEpoch ?? 0)
           ..endDate = DateTime.fromMillisecondsSinceEpoch(topEndDate?.millisecondsSinceEpoch ?? 0)
           ..createdBy = effectiveUserCreatorId
@@ -105,6 +108,7 @@ class ReadDailyClientInvoicesCubit extends Cubit<ReadDailyClientInvoicesState> {
     offset = 0;
     userCreatorId = defaultCreatorId;
     clientId = null;
+    paymentType = null;
     loadPaidInvoices(branchId);
   }
 }

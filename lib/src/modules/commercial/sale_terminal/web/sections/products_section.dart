@@ -57,6 +57,7 @@ class _ProductsSectionState extends State<_ProductsSection> {
       product: product,
       defaultPriceLevel: viewController.selectedPriceLevel,
       preferredUnitType: viewController.isWholesale ? 'max' : 'min',
+      hasClientPricePreference: viewController.hasClientPricePreference,
     );
     if (!context.mounted) return;
     if (res == null) {

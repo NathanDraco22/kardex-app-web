@@ -28,6 +28,7 @@ class ClientInvoiceViewController extends ChangeNotifier {
   ClientInDb? get selectedClient => _selectedClient;
 
   int _selectedPriceLevel = 1;
+  bool _priceLevelFromClientPreference = false;
 
   int get selectedPriceLevel => _selectedPriceLevel;
 
@@ -45,26 +46,127 @@ class ClientInvoiceViewController extends ChangeNotifier {
     if (value != null && updatePricesOnClientChange) {
       final level = _preferredPriceLevelFor(value);
       if (level != null) {
+        _priceLevelFromClientPreference = true;
         _selectedPriceLevel = level;
+        final resolver = getIt<AppSettingsCubit>().policy.salePriceResolver;
         items = items.map((item) {
-          final priceMap = {
-            1: item.product.saleProfile.salePrice,
-            2: item.product.saleProfile.salePrice2,
-            3: item.product.saleProfile.salePrice3,
-            4: item.product.saleProfile.salePrice4,
-          };
-          final newPrice = priceMap[level] ?? item.product.saleProfile.salePrice;
+          if (item.selectedPriceLevel == 0) return item;
+          final resolution = resolver.resolve(
+            product: item.product,
+            baseQuantity: item.baseQuantity,
+            client: value,
+            fallbackPriceLevel: level,
+            currentPriceLevel: item.selectedPriceLevel,
+            currentPriceInCents: item.newPrice,
+          );
           return item.copyWith(
-            newPrice: newPrice,
-            selectedPriceLevel: level,
+            newPrice: resolution.priceInCents,
+            selectedPriceLevel: resolution.priceLevel,
+            isManualPriceOverride: false,
           );
         }).toList();
         if (items.isNotEmpty) {
           onPricesChanged?.call();
         }
+      } else {
+        _reapplyPriceConditions(value);
+      }
+    } else if (value == null && updatePricesOnClientChange) {
+      if (_priceLevelFromClientPreference) {
+        _priceLevelFromClientPreference = false;
+        _selectedPriceLevel = 1;
+        var changed = false;
+        for (final item in items) {
+          if (item.selectedPriceLevel == 0 || item.isManualPriceOverride) {
+            continue;
+          }
+          final prevLevel = item.selectedPriceLevel;
+          final prevPrice = item.newPrice;
+          _resetItemToConditionOrBase(item, client: null, fallbackLevel: 1);
+          if (item.selectedPriceLevel != prevLevel || item.newPrice != prevPrice) {
+            changed = true;
+          }
+        }
+        if (changed) {
+          onPricesChanged?.call();
+        }
+      } else {
+        _reapplyPriceConditions(null);
       }
     }
     notifyListeners();
+  }
+
+  void _resetItemToConditionOrBase(
+    CommercialProductResult item, {
+    required ClientInDb? client,
+    required int fallbackLevel,
+  }) {
+    if (getIt.isRegistered<AppSettingsCubit>()) {
+      final appSettings = getIt<AppSettingsCubit>();
+      if (appSettings.currentSettings != null) {
+        final resolution = appSettings.policy.salePriceResolver.resolve(
+          product: item.product,
+          baseQuantity: item.baseQuantity,
+          client: client,
+          fallbackPriceLevel: fallbackLevel,
+          currentPriceLevel: item.selectedPriceLevel,
+          currentPriceInCents: item.newPrice,
+        );
+        if (resolution.shouldApply) {
+          item.applySalePriceResolution(resolution);
+          return;
+        }
+      }
+    }
+    final fallbackPrice = PriceConditionPolicy.priceForLevel(
+      item.product.saleProfile,
+      fallbackLevel,
+    );
+    item.applySalePriceResolution(
+      SalePriceResolution(
+        priceLevel: fallbackPrice > 0 ? fallbackLevel : 1,
+        priceInCents:
+            fallbackPrice > 0 ? fallbackPrice : item.product.saleProfile.salePrice,
+        source: SalePriceSource.defaultLevel,
+      ),
+    );
+  }
+
+  bool get hasClientPricePreference =>
+      _selectedClient != null && _preferredPriceLevelFor(_selectedClient!) != null;
+
+  void _reapplyPriceConditions(ClientInDb? client) {
+    if (!getIt.isRegistered<AppSettingsCubit>()) return;
+    final appSettings = getIt<AppSettingsCubit>();
+    if (appSettings.currentSettings == null || !appSettings.policy.usePriceConditions) {
+      return;
+    }
+
+    var changed = false;
+    final resolver = appSettings.policy.salePriceResolver;
+    for (final item in items) {
+      if (item.isManualPriceOverride || item.selectedPriceLevel == 0) continue;
+      final resolution = resolver.resolve(
+        product: item.product,
+        baseQuantity: item.baseQuantity,
+        client: client,
+        fallbackPriceLevel: _selectedPriceLevel,
+        currentPriceLevel: item.selectedPriceLevel,
+        currentPriceInCents: item.newPrice,
+      );
+      if (resolution.shouldApply) {
+        final prevLevel = item.selectedPriceLevel;
+        final prevPrice = item.newPrice;
+        item.applySalePriceResolution(resolution);
+        if (item.selectedPriceLevel != prevLevel || item.newPrice != prevPrice) {
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      onPricesChanged?.call();
+    }
   }
 
   /// Resuelve la preferencia del cliente sin acoplar el controlador a la
@@ -167,6 +269,7 @@ class ClientInvoiceViewController extends ChangeNotifier {
     invoiceDiscountType = null;
     invoiceDiscountValue = 0;
     selectedClient = null;
+    _priceLevelFromClientPreference = false;
     _selectedPriceLevel = 1;
     selectedPaymentType = PaymentType.cash;
     notifyListeners();

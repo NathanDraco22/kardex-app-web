@@ -142,4 +142,37 @@ void main() {
       expect(find.text('Sin cliente (Venta libre)'), findsOneWidget);
     });
   });
+
+  group('ReadDailyClientInvoicesCubit - filtro de método de pago', () {
+    test('envía paymentType null (Todos) o valor concreto, lo conserva en nextPage y lo limpia en clearFilters', () async {
+      final invoicesDs = _FakeInvoicesDataSource();
+      final repo = InvoicesRepository(invoicesDs, _FakeInvoiceDevolutionsDataSource());
+      final cubit = ReadDailyClientInvoicesCubit(invoicesRepository: repo);
+
+      // 1. Todos (por defecto)
+      await cubit.loadPaidInvoices('branch-1');
+      expect(cubit.state, isA<ReadDailyClientInvoicesSuccess>());
+      expect(invoicesDs.lastInvoicesParams?.containsKey('paymentType'), isFalse);
+      expect(invoicesDs.lastTotalsParams?.containsKey('paymentType'), isFalse);
+
+      // 2. Método concreto (Tarjeta) + paginación nextPage
+      invoicesDs.listLengthToReturn = 1000;
+      cubit.paymentType = PaymentType.card;
+      await cubit.loadPaidInvoices('branch-1');
+      expect(invoicesDs.lastInvoicesParams?['paymentType'], 'card');
+      expect(invoicesDs.lastTotalsParams?['paymentType'], 'card');
+      expect(cubit.isLastPage, isFalse);
+
+      invoicesDs.listLengthToReturn = 2;
+      await cubit.nextPage('branch-1');
+      expect(invoicesDs.lastInvoicesParams?['paymentType'], 'card');
+
+      // 3. Limpiar filtros restablece a Todos
+      cubit.clearFilters('branch-1');
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.paymentType, isNull);
+      expect(invoicesDs.lastInvoicesParams?.containsKey('paymentType'), isFalse);
+      expect(invoicesDs.lastTotalsParams?.containsKey('paymentType'), isFalse);
+    });
+  });
 }

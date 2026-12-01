@@ -19,6 +19,7 @@ Future<CommercialProductResult?> showSearchProductCommercialDialog(
   int defaultPriceLevel = 1,
   String preferredUnitType = 'min',
   bool restrictStock = true,
+  bool hasClientPricePreference = false,
 }) async {
   final res = await showDialog<CommercialProductResult?>(
     context: context,
@@ -28,6 +29,7 @@ Future<CommercialProductResult?> showSearchProductCommercialDialog(
       defaultPriceLevel: defaultPriceLevel,
       preferredUnitType: preferredUnitType,
       restrictStock: restrictStock,
+      hasClientPricePreference: hasClientPricePreference,
     ),
   );
   return res;
@@ -41,6 +43,7 @@ class SearchProductCommercialDialog extends StatefulWidget {
     this.defaultPriceLevel = 1,
     this.preferredUnitType = 'min',
     this.restrictStock = true,
+    this.hasClientPricePreference = false,
   });
 
   final ProductInDb? product;
@@ -48,6 +51,7 @@ class SearchProductCommercialDialog extends StatefulWidget {
   final int defaultPriceLevel;
   final String preferredUnitType;
   final bool restrictStock;
+  final bool hasClientPricePreference;
 
   @override
   State<SearchProductCommercialDialog> createState() => _SearchProductCommercialDialogState();
@@ -133,6 +137,7 @@ class _SearchProductCommercialDialogState extends State<SearchProductCommercialD
                       defaultPriceLevel: widget.defaultPriceLevel,
                       preferredUnitType: widget.preferredUnitType,
                       restrictStock: widget.restrictStock,
+                      hasClientPricePreference: widget.hasClientPricePreference,
                     ).then((value) {
                       if (value == null) return;
 
@@ -197,6 +202,7 @@ class _SearchProductCommercialDialogState extends State<SearchProductCommercialD
                   defaultPriceLevel: widget.defaultPriceLevel,
                   preferredUnitType: widget.preferredUnitType,
                   restrictStock: widget.restrictStock,
+                  hasClientPricePreference: widget.hasClientPricePreference,
                 );
               },
             ),
@@ -228,6 +234,7 @@ class ResultTable extends StatefulWidget {
     this.defaultPriceLevel = 1,
     this.preferredUnitType = 'min',
     this.restrictStock = true,
+    this.hasClientPricePreference = false,
   });
 
   final List<ProductInDbInBranch> products;
@@ -237,6 +244,7 @@ class ResultTable extends StatefulWidget {
   final int defaultPriceLevel;
   final String preferredUnitType;
   final bool restrictStock;
+  final bool hasClientPricePreference;
 
   @override
   State<ResultTable> createState() => _ResultTableState();
@@ -282,6 +290,7 @@ class _ResultTableState extends State<ResultTable> {
               defaultPriceLevel: widget.defaultPriceLevel,
               preferredUnitType: widget.preferredUnitType,
               restrictStock: widget.restrictStock,
+              hasClientPricePreference: widget.hasClientPricePreference,
             );
 
             if (res == null) return;

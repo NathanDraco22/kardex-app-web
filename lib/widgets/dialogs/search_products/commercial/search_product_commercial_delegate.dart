@@ -14,6 +14,7 @@ Future<CommercialProductResult?> showCommercialProductSearchDelegate(
   int defaultPriceLevel = 1,
   String preferredUnitType = 'min',
   bool restrictStock = true,
+  bool hasClientPricePreference = false,
 }) async {
   return await Navigator.push<CommercialProductResult?>(
     context,
@@ -25,6 +26,7 @@ Future<CommercialProductResult?> showCommercialProductSearchDelegate(
           defaultPriceLevel: defaultPriceLevel,
           preferredUnitType: preferredUnitType,
           restrictStock: restrictStock,
+          hasClientPricePreference: hasClientPricePreference,
         ),
       ),
     ),

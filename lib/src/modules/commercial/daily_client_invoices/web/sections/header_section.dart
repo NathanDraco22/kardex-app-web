@@ -89,6 +89,34 @@ class _HeaderSectionState extends State<_HeaderSection> {
                         setState(() {});
                       },
                     ),
+                  SizedBox(
+                    width: 280,
+                    child: DropdownButtonFormField<PaymentType?>(
+                      key: ValueKey(readCubit.paymentType),
+                      initialValue: readCubit.paymentType,
+                      decoration: const InputDecoration(
+                        labelText: "Método de pago",
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      items: [
+                        const DropdownMenuItem<PaymentType?>(
+                          value: null,
+                          child: Text("Todos"),
+                        ),
+                        ...PaymentType.values.map(
+                          (type) => DropdownMenuItem<PaymentType?>(
+                            value: type,
+                            child: Text(type.typeLabel),
+                          ),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        readCubit.paymentType = value;
+                        setState(() {});
+                      },
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -117,6 +145,7 @@ class _HeaderSectionState extends State<_HeaderSection> {
                                   ? UserInfo(id: currentSelectedUser!.id, name: currentSelectedUser!.username)
                                   : null,
                               clientLabel: clientLabel,
+                              paymentTypeLabel: readCubit.paymentType?.typeLabel,
                               startDate: readCubit.startDate,
                               endDate: readCubit.endDate,
                               count: state.totalCount,

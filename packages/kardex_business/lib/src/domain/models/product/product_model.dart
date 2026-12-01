@@ -22,6 +22,37 @@ class ExtraUnit {
       };
 }
 
+class PriceCondition {
+  final double minQuantity;
+  final int priceLevel;
+
+  const PriceCondition({
+    required this.minQuantity,
+    required this.priceLevel,
+  });
+
+  factory PriceCondition.fromJson(Map<String, dynamic> json) => PriceCondition(
+        minQuantity: (json['minQuantity'] as num?)?.toDouble() ?? 0.0,
+        priceLevel: (json['priceLevel'] as num?)?.toInt() ?? 1,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'minQuantity': minQuantity,
+        'priceLevel': priceLevel,
+      };
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is PriceCondition &&
+        (other.minQuantity - minQuantity).abs() <= 1e-9 &&
+        other.priceLevel == priceLevel;
+  }
+
+  @override
+  int get hashCode => Object.hash(minQuantity, priceLevel);
+}
+
 class BaseProduct {
   final String name;
   final String? description;
@@ -43,6 +74,7 @@ class BaseProduct {
   final bool showBasicUnit;
   final bool trackExpirationAndBatchInInvoice;
   final bool trackUniqueIdInSale;
+  final List<PriceCondition> priceConditions;
 
   bool get tracksInventory => productType.tracksInventory;
   bool get isService => productType.isService;
@@ -98,6 +130,7 @@ class BaseProduct {
     this.showBasicUnit = true,
     this.trackExpirationAndBatchInInvoice = false,
     this.trackUniqueIdInSale = false,
+    this.priceConditions = const [],
   });
 
   factory BaseProduct.fromJson(Map<String, dynamic> json) {
@@ -127,6 +160,10 @@ class BaseProduct {
       trackExpirationAndBatchInInvoice:
           json['trackExpirationAndBatchInInvoice'] as bool? ?? false,
       trackUniqueIdInSale: json['trackUniqueIdInSale'] as bool? ?? false,
+      priceConditions: (json['priceConditions'] as List?)
+              ?.map((e) => PriceCondition.fromJson(Map<String, dynamic>.from(e as Map)))
+              .toList() ??
+          const [],
     );
   }
 
@@ -152,6 +189,7 @@ class BaseProduct {
       'showBasicUnit': showBasicUnit,
       'trackExpirationAndBatchInInvoice': trackExpirationAndBatchInInvoice,
       'trackUniqueIdInSale': trackUniqueIdInSale,
+      'priceConditions': priceConditions.map((e) => e.toJson()).toList(),
     };
   }
 }
@@ -178,6 +216,7 @@ class CreateProduct extends BaseProduct {
     super.showBasicUnit,
     super.trackExpirationAndBatchInInvoice,
     super.trackUniqueIdInSale,
+    super.priceConditions,
   });
 
   factory CreateProduct.fromJson(Map json) {
@@ -207,6 +246,10 @@ class CreateProduct extends BaseProduct {
       trackExpirationAndBatchInInvoice:
           json['trackExpirationAndBatchInInvoice'] as bool? ?? false,
       trackUniqueIdInSale: json['trackUniqueIdInSale'] as bool? ?? false,
+      priceConditions: (json['priceConditions'] as List?)
+              ?.map((e) => PriceCondition.fromJson(Map<String, dynamic>.from(e as Map)))
+              .toList() ??
+          const [],
     );
   }
 
@@ -232,6 +275,7 @@ class CreateProduct extends BaseProduct {
       showBasicUnit: showBasicUnit,
       trackExpirationAndBatchInInvoice: trackExpirationAndBatchInInvoice,
       trackUniqueIdInSale: trackUniqueIdInSale,
+      priceConditions: priceConditions,
     );
   }
 }
@@ -258,6 +302,7 @@ class UpdateProduct {
   final bool? showBasicUnit;
   final bool? trackExpirationAndBatchInInvoice;
   final bool? trackUniqueIdInSale;
+  final List<PriceCondition>? priceConditions;
 
   UpdateProduct({
     this.name,
@@ -280,6 +325,7 @@ class UpdateProduct {
     this.showBasicUnit,
     this.trackExpirationAndBatchInInvoice,
     this.trackUniqueIdInSale,
+    this.priceConditions,
   });
 
   factory UpdateProduct.fromJson(Map json) {
@@ -309,6 +355,11 @@ class UpdateProduct {
       trackExpirationAndBatchInInvoice:
           json['trackExpirationAndBatchInInvoice'] as bool?,
       trackUniqueIdInSale: json['trackUniqueIdInSale'] as bool?,
+      priceConditions: json['priceConditions'] != null
+          ? (json['priceConditions'] as List)
+              .map((e) => PriceCondition.fromJson(Map<String, dynamic>.from(e as Map)))
+              .toList()
+          : null,
     );
   }
 
@@ -334,6 +385,7 @@ class UpdateProduct {
       'showBasicUnit': showBasicUnit,
       'trackExpirationAndBatchInInvoice': trackExpirationAndBatchInInvoice,
       'trackUniqueIdInSale': trackUniqueIdInSale,
+      'priceConditions': priceConditions?.map((e) => e.toJson()).toList(),
     };
     data.removeWhere((key, value) => value == null);
     return data;
@@ -368,6 +420,7 @@ class ProductInDb extends BaseProduct {
     super.showBasicUnit,
     super.trackExpirationAndBatchInInvoice,
     super.trackUniqueIdInSale,
+    super.priceConditions,
     this.isDeleted = false,
     required this.createdAt,
     this.updatedAt,
@@ -401,6 +454,10 @@ class ProductInDb extends BaseProduct {
       trackExpirationAndBatchInInvoice:
           json['trackExpirationAndBatchInInvoice'] as bool? ?? false,
       trackUniqueIdInSale: json['trackUniqueIdInSale'] as bool? ?? false,
+      priceConditions: (json['priceConditions'] as List?)
+              ?.map((e) => PriceCondition.fromJson(Map<String, dynamic>.from(e as Map)))
+              .toList() ??
+          const [],
       isDeleted: json['isDeleted'] as bool? ?? false,
       createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt'] as int),
       updatedAt: json['updatedAt'] != null ? DateTime.fromMillisecondsSinceEpoch(json['updatedAt'] as int) : null,
@@ -446,6 +503,7 @@ class ProductInDbInBranch extends ProductInDb {
     super.showBasicUnit,
     super.trackExpirationAndBatchInInvoice,
     super.trackUniqueIdInSale,
+    super.priceConditions,
     super.isDeleted,
     required super.createdAt,
     super.updatedAt,
@@ -481,6 +539,10 @@ class ProductInDbInBranch extends ProductInDb {
       trackExpirationAndBatchInInvoice:
           json['trackExpirationAndBatchInInvoice'] as bool? ?? false,
       trackUniqueIdInSale: json['trackUniqueIdInSale'] as bool? ?? false,
+      priceConditions: (json['priceConditions'] as List?)
+              ?.map((e) => PriceCondition.fromJson(Map<String, dynamic>.from(e as Map)))
+              .toList() ??
+          const [],
       isDeleted: json['isDeleted'] ?? false,
       createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt']),
       updatedAt: json['updatedAt'] != null ? DateTime.fromMillisecondsSinceEpoch(json['updatedAt']) : null,
@@ -524,6 +586,7 @@ class ProductInDbInBranch extends ProductInDb {
     bool? showBasicUnit,
     bool? trackExpirationAndBatchInInvoice,
     bool? trackUniqueIdInSale,
+    List<PriceCondition>? priceConditions,
   }) {
     return ProductInDbInBranch(
       id: id ?? this.id,
@@ -555,6 +618,7 @@ class ProductInDbInBranch extends ProductInDb {
           this.trackExpirationAndBatchInInvoice,
       trackUniqueIdInSale:
           trackUniqueIdInSale ?? this.trackUniqueIdInSale,
+      priceConditions: priceConditions ?? this.priceConditions,
     );
   }
 }

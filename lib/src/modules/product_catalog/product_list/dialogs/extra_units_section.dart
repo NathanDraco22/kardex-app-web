@@ -55,6 +55,22 @@ class _ExtraUnitsSectionState extends State<ExtraUnitsSection> {
     widget.creationMap['showBasicUnit'] = _extraUnits.isEmpty ? true : _showBasicUnit;
   }
 
+  void _warnIfPriceConditionsExist(int previousDefaultIndex) {
+    if (_defaultUnitIndex == previousDefaultIndex) return;
+    final rawConditions = widget.creationMap['priceConditions'];
+    if (rawConditions is! List || rawConditions.isEmpty) return;
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Cambió la unidad por defecto; revisa las Condiciones de Precios del producto.',
+        ),
+        duration: Duration(seconds: 4),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   Future<bool> _confirmBaseUnitChange(String currentBaseUnit, String newBaseUnit) {
     return DialogManager.confirmActionDialog(
       context,
@@ -76,6 +92,7 @@ class _ExtraUnitsSectionState extends State<ExtraUnitsSection> {
 
     if (!mounted) return;
 
+    final previousDefaultIndex = _defaultUnitIndex;
     setState(() {
       _extraUnits.clear();
       _extraUnits.addAll(preset.units);
@@ -98,6 +115,7 @@ class _ExtraUnitsSectionState extends State<ExtraUnitsSection> {
           behavior: SnackBarBehavior.floating,
         ),
       );
+      _warnIfPriceConditionsExist(previousDefaultIndex);
     }
   }
 
@@ -142,6 +160,7 @@ class _ExtraUnitsSectionState extends State<ExtraUnitsSection> {
 
                   final resultBaseUnit = result.baseUnitName.trim();
                   final effectiveBaseUnit = resultBaseUnit.isEmpty ? baseUnitName : resultBaseUnit;
+                  final previousDefaultIndex = _defaultUnitIndex;
 
                   setState(() {
                     _extraUnits.clear();
@@ -155,6 +174,7 @@ class _ExtraUnitsSectionState extends State<ExtraUnitsSection> {
                     }
                     _syncToMap();
                   });
+                  _warnIfPriceConditionsExist(previousDefaultIndex);
 
                   if (effectiveBaseUnit.isNotEmpty) {
                     widget.onPresetApplied?.call(

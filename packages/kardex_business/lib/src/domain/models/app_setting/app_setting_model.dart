@@ -32,6 +32,7 @@ class AppSettingModel {
   final bool useDiscounts;
   final bool roundUpInvoiceTotals;
   final bool useClientPreferredPrices;
+  final bool usePriceConditions;
   final AppCurrency currency;
   final AppCurrency secondaryCurrency;
   final double exchangeRate;
@@ -70,6 +71,7 @@ class AppSettingModel {
     this.useDiscounts = false,
     this.roundUpInvoiceTotals = false,
     this.useClientPreferredPrices = true,
+    this.usePriceConditions = false,
     this.currency = AppCurrency.nio,
     this.secondaryCurrency = AppCurrency.usd,
     this.exchangeRate = 0.0,
@@ -118,6 +120,7 @@ class AppSettingModel {
       roundUpInvoiceTotals: json['roundUpInvoiceTotals'] as bool? ?? false,
       useClientPreferredPrices:
           json['useClientPreferredPrices'] as bool? ?? true,
+      usePriceConditions: json['usePriceConditions'] as bool? ?? false,
       currency: AppCurrency.fromCode(json['currency'] as String?),
       secondaryCurrency: AppCurrency.fromCode(
         json['secondaryCurrency'] as String?,
@@ -172,6 +175,7 @@ class AppSettingModel {
       'useDiscounts': useDiscounts,
       'roundUpInvoiceTotals': roundUpInvoiceTotals,
       'useClientPreferredPrices': useClientPreferredPrices,
+      'usePriceConditions': usePriceConditions,
       'currency': currency.code,
       'secondaryCurrency': secondaryCurrency.code,
       'exchangeRate': exchangeRate,
@@ -213,6 +217,7 @@ class AppSettingModel {
     bool? useDiscounts,
     bool? roundUpInvoiceTotals,
     bool? useClientPreferredPrices,
+    bool? usePriceConditions,
     AppCurrency? currency,
     AppCurrency? secondaryCurrency,
     double? exchangeRate,
@@ -261,6 +266,7 @@ class AppSettingModel {
       roundUpInvoiceTotals: roundUpInvoiceTotals ?? this.roundUpInvoiceTotals,
       useClientPreferredPrices:
           useClientPreferredPrices ?? this.useClientPreferredPrices,
+      usePriceConditions: usePriceConditions ?? this.usePriceConditions,
       currency: currency ?? this.currency,
       secondaryCurrency: secondaryCurrency ?? this.secondaryCurrency,
       exchangeRate: exchangeRate ?? this.exchangeRate,
@@ -313,6 +319,7 @@ class UpdateAppSetting {
   final bool? useDiscounts;
   final bool? roundUpInvoiceTotals;
   final bool? useClientPreferredPrices;
+  final bool? usePriceConditions;
   final AppCurrency? currency;
   final AppCurrency? secondaryCurrency;
   final double? exchangeRate;
@@ -348,6 +355,7 @@ class UpdateAppSetting {
     this.useDiscounts,
     this.roundUpInvoiceTotals,
     this.useClientPreferredPrices,
+    this.usePriceConditions,
     this.currency,
     this.secondaryCurrency,
     this.exchangeRate,
@@ -424,6 +432,9 @@ class UpdateAppSetting {
     }
     if (useClientPreferredPrices != null) {
       data['useClientPreferredPrices'] = useClientPreferredPrices;
+    }
+    if (usePriceConditions != null) {
+      data['usePriceConditions'] = usePriceConditions;
     }
     if (currency != null) {
       data['currency'] = currency!.code;

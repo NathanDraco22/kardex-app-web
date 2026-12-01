@@ -59,6 +59,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   bool _useDiscounts = false;
   bool _roundUpInvoiceTotals = false;
   bool _useClientPreferredPrices = true;
+  bool _usePriceConditions = false;
   AppCurrency _currency = AppCurrency.nio;
   AppCurrency _secondaryCurrency = AppCurrency.usd;
   double _exchangeRate = 0.0;
@@ -116,6 +117,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       _useDiscounts = settings.useDiscounts;
       _roundUpInvoiceTotals = settings.roundUpInvoiceTotals;
       _useClientPreferredPrices = settings.useClientPreferredPrices;
+      _usePriceConditions = settings.usePriceConditions;
       _showInvoiceTotalInSecondaryCurrency = settings.showInvoiceTotalInSecondaryCurrency;
       _allowSecondaryCurrencyPayment = settings.allowSecondaryCurrencyPayment;
       _useAbonoReceivedAmount = settings.useAbonoReceivedAmount;
@@ -180,6 +182,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
         _useDiscounts != settings.useDiscounts ||
         _roundUpInvoiceTotals != settings.roundUpInvoiceTotals ||
         _useClientPreferredPrices != settings.useClientPreferredPrices ||
+        _usePriceConditions != settings.usePriceConditions ||
         _showInvoiceTotalInSecondaryCurrency != settings.showInvoiceTotalInSecondaryCurrency ||
         _allowSecondaryCurrencyPayment != settings.allowSecondaryCurrencyPayment ||
         _useAbonoReceivedAmount != settings.useAbonoReceivedAmount ||
@@ -238,6 +241,10 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       useClientPreferredPrices: changed(
         _useClientPreferredPrices,
         settings.useClientPreferredPrices,
+      ),
+      usePriceConditions: changed(
+        _usePriceConditions,
+        settings.usePriceConditions,
       ),
       showInvoiceTotalInSecondaryCurrency: changed(
         _showInvoiceTotalInSecondaryCurrency,
@@ -1446,6 +1453,19 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                           ),
                           value: _useClientPreferredPrices,
                           onChanged: isSaving ? null : (val) => setState(() => _useClientPreferredPrices = val),
+                        ),
+                        const Divider(height: 1),
+                        SwitchListTile(
+                          title: const Text(
+                            "Condiciones de Precios",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: const Text(
+                            "Permite definir reglas por cantidad mínima en cada producto para cambiar automáticamente el nivel de precio al vender (solo aplica si el cliente no tiene precio preferencial).",
+                            style: TextStyle(fontSize: 13, color: Colors.black54),
+                          ),
+                          value: _usePriceConditions,
+                          onChanged: isSaving ? null : (val) => setState(() => _usePriceConditions = val),
                         ),
                         const Divider(height: 1),
                         SwitchListTile(

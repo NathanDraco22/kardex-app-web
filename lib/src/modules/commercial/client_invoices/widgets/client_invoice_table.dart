@@ -208,6 +208,7 @@ class _ClientInvoiceTableState extends State<ClientInvoiceTable> {
                             defaultPriceLevel: widget.controller.selectedPriceLevel,
                             preferredUnitType: widget.controller.isWholesale ? 'max' : 'min',
                             restrictStock: widget.restrictStock,
+                            hasClientPricePreference: widget.controller.hasClientPricePreference,
                           );
 
                           if (res == null) return;
@@ -267,6 +268,7 @@ class _ClientInvoiceTableState extends State<ClientInvoiceTable> {
             defaultPriceLevel: widget.controller.selectedPriceLevel,
             preferredUnitType: widget.controller.isWholesale ? 'max' : 'min',
             restrictStock: widget.restrictStock,
+            hasClientPricePreference: widget.controller.hasClientPricePreference,
           );
           if (res == null) return;
           if (widget.restrictStock &&
@@ -293,7 +295,9 @@ class _ClientInvoiceTableState extends State<ClientInvoiceTable> {
             context,
             product: item.product,
             commercialProductResult: item,
+            defaultPriceLevel: widget.controller.selectedPriceLevel,
             restrictStock: widget.restrictStock,
+            hasClientPricePreference: widget.controller.hasClientPricePreference,
           );
           if (res == null) return;
           if (widget.restrictStock &&

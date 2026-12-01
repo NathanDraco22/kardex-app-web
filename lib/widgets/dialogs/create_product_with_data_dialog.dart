@@ -120,6 +120,7 @@ class _CreateProductWithDataDialogState extends State<CreateProductWithDataDialo
     _creationMap['hasIva'] = false;
     _creationMap['altCode'] = "";
     _creationMap['productType'] = ProductType.item.apiValue;
+    _creationMap['priceConditions'] = <Map<String, dynamic>>[];
   }
 
   @override
@@ -582,6 +583,11 @@ class _InnerContent extends StatelessWidget {
               },
             ),
           ],
+          PriceConditionsSection(
+            creationMap: creationMap,
+            defaultUnitNameOverride: defaultUnitName,
+            defaultUnitFactorOverride: defaultUnitFactor,
+          ),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -911,6 +917,22 @@ class _ExtraUnitsSectionState extends State<_ExtraUnitsSection> {
     );
   }
 
+  void _warnIfPriceConditionsExist(int previousDefaultIndex) {
+    if (_defaultUnitIndex == previousDefaultIndex) return;
+    final rawConditions = widget.creationMap['priceConditions'];
+    if (rawConditions is! List || rawConditions.isEmpty) return;
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Cambió la unidad por defecto; revisa las Condiciones de Precios del producto.',
+        ),
+        duration: Duration(seconds: 4),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   Future<void> _applyPreset() async {
     final preset = await showUnitScalePresetSelectorDialog(context);
     if (preset == null) return;
@@ -924,6 +946,7 @@ class _ExtraUnitsSectionState extends State<_ExtraUnitsSection> {
 
     if (!mounted) return;
 
+    final previousDefaultIndex = _defaultUnitIndex;
     setState(() {
       _extraUnits.clear();
       _extraUnits.addAll(preset.units);
@@ -946,6 +969,7 @@ class _ExtraUnitsSectionState extends State<_ExtraUnitsSection> {
           behavior: SnackBarBehavior.floating,
         ),
       );
+      _warnIfPriceConditionsExist(previousDefaultIndex);
     }
   }
 
@@ -989,6 +1013,7 @@ class _ExtraUnitsSectionState extends State<_ExtraUnitsSection> {
 
                   final resultBaseUnit = result.baseUnitName.trim();
                   final effectiveBaseUnit = resultBaseUnit.isEmpty ? currentBaseUnit : resultBaseUnit;
+                  final previousDefaultIndex = _defaultUnitIndex;
 
                   setState(() {
                     _extraUnits.clear();
@@ -1002,6 +1027,7 @@ class _ExtraUnitsSectionState extends State<_ExtraUnitsSection> {
                     }
                     _syncToMap();
                   });
+                  _warnIfPriceConditionsExist(previousDefaultIndex);
 
                   if (effectiveBaseUnit.isNotEmpty) {
                     widget.onPresetApplied?.call(
