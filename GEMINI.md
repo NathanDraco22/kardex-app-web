@@ -1,3 +1,13 @@
+## Cierre de venta en Terminal sin bloqueos por impresión o borrador (2026-11-30)
+
+- **Objetivo:** evitar que una venta ya facturada en la Terminal quede sin visor, sin aviso y con el carrito lleno cuando falla o se cuelga la impresión, la eliminación de una venta en espera o la apertura del visor.
+- **Carrito:** `handleTerminalSaleCompletion` ahora ejecuta `viewController.clear()` inmediatamente después del éxito de la factura, antes de imprimir o abrir el visor. Así se evita el riesgo de volver a cobrar la misma venta y generar una factura duplicada.
+- **Venta en espera:** el borrado deja de ser bloqueante. Se ejecuta con `unawaited` y hasta 3 intentos con backoff (2 s y 5 s), timeout de 8 s por intento y 404 tratado como éxito. Si todos fallan, se muestra un diálogo advirtiendo que la factura ya se creó y que no se debe volver a cobrar ese borrador.
+- **Impresión:** se lanza en segundo plano con `unawaited`, timeout de 15 s y captura de errores. Si `autoPrintIfEnabled` devuelve `false`, lanza o expira, se muestra un toast de advertencia con el número de factura y se recuerda que puede reimprimirse desde el visor o el historial. La impresión ya no bloquea la apertura del visor.
+- **Visor:** `showInvoiceViewerDialog` queda dentro de `try/catch`. Si falla, se muestra un diálogo con “Factura #N creada”, opción “Reintentar visor” y recordatorio del historial; el fallo ya no es silencioso.
+- **Verificación:** `flutter analyze --no-pub` sin issues; `flutter test --no-pub` 575 OK.
+- **Regla `main`/`lite`:** cambio en código compartido del POS; entra por `main` y se sincroniza a `lite` con `git merge main` en esta misma sesión.
+
 ## Vencimiento/Lote informativos y UID por unidad base (2026-11-29)
 
 - **Objetivo:** capturar Vencimiento/Lote de forma informativa y un identificador único (UID/IMEI/Serie) por línea, con reglas de unidad base y unicidad por documento.
