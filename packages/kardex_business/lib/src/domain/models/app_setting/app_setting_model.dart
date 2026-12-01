@@ -1,6 +1,7 @@
 import 'app_currency.dart';
 import 'app_tax_id_label.dart';
 import 'product_feature_scope.dart';
+import 'purchase_entry_settings.dart';
 
 class AppSettingModel {
   /// Configuración de respaldo cuando todavía no se cargaron los ajustes.
@@ -47,6 +48,7 @@ class AppSettingModel {
   final ProductFeatureScope invoiceExpirationAndBatchMode;
   final ProductFeatureScope saleUniqueIdMode;
   final String saleUniqueIdLabel;
+  final PurchaseEntrySettings purchaseEntries;
   final int createdAt;
   final int? updatedAt;
 
@@ -87,6 +89,7 @@ class AppSettingModel {
     this.invoiceExpirationAndBatchMode = ProductFeatureScope.none,
     this.saleUniqueIdMode = ProductFeatureScope.none,
     this.saleUniqueIdLabel = 'UID',
+    this.purchaseEntries = PurchaseEntrySettings.defaults,
     required this.createdAt,
     this.updatedAt,
   });
@@ -151,6 +154,11 @@ class AppSettingModel {
       saleUniqueIdLabel: _normalizeUniqueIdLabel(
         json['saleUniqueIdLabel'] as String?,
       ),
+      purchaseEntries: json['purchaseEntries'] is Map<String, dynamic>
+          ? PurchaseEntrySettings.fromJson(
+              json['purchaseEntries'] as Map<String, dynamic>,
+            )
+          : PurchaseEntrySettings.defaults,
       createdAt: json['createdAt'] as int? ?? 0,
       updatedAt: json['updatedAt'] as int?,
     );
@@ -195,6 +203,7 @@ class AppSettingModel {
       'invoiceExpirationAndBatchMode': invoiceExpirationAndBatchMode.apiValue,
       'saleUniqueIdMode': saleUniqueIdMode.apiValue,
       'saleUniqueIdLabel': saleUniqueIdLabel,
+      'purchaseEntries': purchaseEntries.toJson(),
       'createdAt': createdAt,
       'updatedAt': updatedAt,
     };
@@ -237,6 +246,7 @@ class AppSettingModel {
     ProductFeatureScope? invoiceExpirationAndBatchMode,
     ProductFeatureScope? saleUniqueIdMode,
     String? saleUniqueIdLabel,
+    PurchaseEntrySettings? purchaseEntries,
     int? createdAt,
     int? updatedAt,
   }) {
@@ -296,6 +306,7 @@ class AppSettingModel {
           invoiceExpirationAndBatchMode ?? this.invoiceExpirationAndBatchMode,
       saleUniqueIdMode: saleUniqueIdMode ?? this.saleUniqueIdMode,
       saleUniqueIdLabel: saleUniqueIdLabel ?? this.saleUniqueIdLabel,
+      purchaseEntries: purchaseEntries ?? this.purchaseEntries,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -343,6 +354,7 @@ class UpdateAppSetting {
   final ProductFeatureScope? invoiceExpirationAndBatchMode;
   final ProductFeatureScope? saleUniqueIdMode;
   final String? saleUniqueIdLabel;
+  final UpdatePurchaseEntrySettings? purchaseEntries;
 
   const UpdateAppSetting({
     this.useDefaultProfitMargin,
@@ -380,6 +392,7 @@ class UpdateAppSetting {
     this.invoiceExpirationAndBatchMode,
     this.saleUniqueIdMode,
     this.saleUniqueIdLabel,
+    this.purchaseEntries,
   });
 
   Map<String, dynamic> toJson() {
@@ -490,6 +503,12 @@ class UpdateAppSetting {
     }
     if (saleUniqueIdLabel != null && saleUniqueIdLabel!.trim().isNotEmpty) {
       data['saleUniqueIdLabel'] = saleUniqueIdLabel!.trim();
+    }
+    if (purchaseEntries != null) {
+      final purchaseEntriesJson = purchaseEntries!.toJson();
+      if (purchaseEntriesJson.isNotEmpty) {
+        data['purchaseEntries'] = purchaseEntriesJson;
+      }
     }
     return data;
   }
