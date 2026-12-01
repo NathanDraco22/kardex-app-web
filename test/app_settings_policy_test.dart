@@ -478,4 +478,28 @@ void main() {
       expect(_policy(taxIdLabel: '   ').taxIdLabel, 'RUC');
     });
   });
+
+  group('confirmación de pago al convertir cotizaciones y órdenes', () {
+    test('por defecto es true en AppSettingModel y AppSettingsPolicy', () {
+      const policy = AppSettingsPolicy();
+      final fromLegacyJson = AppSettingModel.fromJson({'id': 'Default', 'createdAt': 0});
+
+      expect(policy.confirmPaymentOnOrderConversion, isTrue);
+      expect(fromLegacyJson.confirmPaymentOnOrderConversion, isTrue);
+    });
+
+    test('respeta el valor false y serializa UpdateAppSetting parcial', () {
+      final model = AppSettingModel.defaults.copyWith(
+        confirmPaymentOnOrderConversion: false,
+      );
+      final policy = AppSettingsPolicy(model);
+
+      expect(policy.confirmPaymentOnOrderConversion, isFalse);
+      expect(model.toJson()['confirmPaymentOnOrderConversion'], isFalse);
+      expect(
+        const UpdateAppSetting(confirmPaymentOnOrderConversion: false).toJson(),
+        {'confirmPaymentOnOrderConversion': false},
+      );
+    });
+  });
 }

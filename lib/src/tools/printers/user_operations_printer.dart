@@ -1,0 +1,316 @@
+import 'dart:typed_data';
+
+import 'package:intl/intl.dart';
+import 'package:kardex_app_front/src/tools/bank_breakdown_helper.dart';
+import 'package:kardex_app_front/src/tools/cache/image_bytes_resolver.dart';
+import 'package:kardex_app_front/src/tools/printers/paper_settings.dart';
+import 'package:kardex_app_front/src/tools/printers/print_manager.dart';
+import 'package:kardex_business/kardex_business.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+/// Imprime el arqueo y resultados por usuario en formato ticket térmico.
+Future<bool> printUserOperationsTicket({
+  required TotalsResult result,
+  required BranchInDb branch,
+  UserInDb? user,
+  DateTime? date,
+}) async {
+  final paperSize = await PrintManager.getLocalPaperSize();
+  final bytes = await generateUserOperationsTicketPdf(
+    result: result,
+    branch: branch,
+    user: user,
+    date: date,
+    paperSize: paperSize,
+  );
+
+  return PrintManager.printPdf(
+    bytes,
+    name: buildUserOperationsFileName(user, date),
+    paperSize: paperSize,
+  );
+}
+
+/// Genera los bytes del ticket térmico para Arqueo y Resultados por Usuario.
+Future<Uint8List> generateUserOperationsTicketPdf({
+  required TotalsResult result,
+  required BranchInDb branch,
+  UserInDb? user,
+  DateTime? date,
+  PaperSize paperSize = PaperSize.mm80,
+  double? extraRightMarginMm,
+}) async {
+  final font = await TicketSettings.ticketFallbackFont();
+  final pdf = pw.Document(
+    theme: pw.ThemeData.withFont(
+      base: font,
+      bold: font,
+      fontFallback: [font],
+    ),
+  );
+  final pageFormat = await PrintManager.getTicketPageFormat(
+    paperSize,
+    extraRightMarginMm: extraRightMarginMm,
+  );
+
+  final branchImage = await branch.resolveLogoBytes();
+  final contentSize = TicketSettings.contentFontSize(paperSize);
+  final titleSize = TicketSettings.titleFontSize(paperSize);
+  final dateFormat = DateFormat('dd/MM/yyyy hh:mm a');
+  final targetDate = date ?? DateTime.now();
+  final userName = user != null ? user.username : 'Todos los Usuarios';
+
+  final cashInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.cash).toList();
+  final cashReceipts = result.detailReceipts.where((rec) => rec.paymentMethod == PaymentMethod.cash).toList();
+  final activeMovements = result.shiftCashMovements.where((m) => !m.isDeleted).toList();
+
+  final cashInvoicesTotal = cashInvoices.fold<int>(0, (prev, inv) => prev + inv.total);
+  final cashReceiptsTotal = cashReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
+  final cashInMovements = activeMovements.where((m) => m.type == CashMovementType.inMovement).toList();
+  final cashOutMovements = activeMovements.where((m) => m.type == CashMovementType.outMovement).toList();
+  final cashInTotal = cashInMovements.fold<int>(0, (prev, m) => prev + m.amount);
+  final cashOutTotal = cashOutMovements.fold<int>(0, (prev, m) => prev + m.amount);
+  final netCash = cashInvoicesTotal + cashReceiptsTotal + cashInTotal - cashOutTotal;
+
+  final cardInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.card).toList();
+  final cardReceipts = result.detailReceipts.where((rec) => rec.paymentMethod == PaymentMethod.card).toList();
+  final cardCount = cardInvoices.length + cardReceipts.length;
+  final cardTotal =
+      cardInvoices.fold<int>(0, (prev, inv) => prev + inv.total) +
+      cardReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
+
+  final transferInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.transfer).toList();
+  final transferReceipts = result.detailReceipts.where((rec) => rec.paymentMethod == PaymentMethod.transfer).toList();
+  final transferCount = transferInvoices.length + transferReceipts.length;
+  final transferTotal =
+      transferInvoices.fold<int>(0, (prev, inv) => prev + inv.total) +
+      transferReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
+
+  final creditInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.credit).toList();
+  final creditTotal = creditInvoices.fold<int>(0, (prev, inv) => prev + inv.total);
+
+  final cardByBank = groupReferencesByBank([
+    ...cardInvoices.map((inv) => (bankReference: inv.bankReference, amount: inv.total)),
+    ...cardReceipts.map((rec) => (bankReference: rec.bankReference, amount: rec.total)),
+  ]);
+  final transferByBank = groupReferencesByBank([
+    ...transferInvoices.map((inv) => (bankReference: inv.bankReference, amount: inv.total)),
+    ...transferReceipts.map((rec) => (bankReference: rec.bankReference, amount: rec.total)),
+  ]);
+
+  pw.Widget row(
+    String label,
+    String value, {
+    bool bold = false,
+    double? fontSize,
+  }) {
+    final style = pw.TextStyle(
+      fontSize: fontSize ?? contentSize,
+      fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+    );
+    return pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Expanded(child: pw.Text(label, style: style)),
+        pw.SizedBox(width: 4),
+        pw.Text(value, textAlign: pw.TextAlign.right, style: style),
+      ],
+    );
+  }
+
+  pw.Widget signature(String label) {
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+      children: [
+        pw.Container(height: 0.5, color: PdfColors.grey700),
+        pw.SizedBox(height: 3),
+        pw.Text(
+          label,
+          textAlign: pw.TextAlign.center,
+          style: pw.TextStyle(fontSize: contentSize - 1),
+        ),
+      ],
+    );
+  }
+
+  List<pw.Widget> buildBankLines(
+    String title,
+    List<BankBreakdownEntry> entries,
+  ) {
+    if (entries.isEmpty) return const [];
+    return [
+      pw.SizedBox(height: 2),
+      pw.Text(
+        title,
+        style: pw.TextStyle(
+          fontSize: contentSize - 1,
+          fontWeight: pw.FontWeight.bold,
+          color: PdfColors.grey700,
+        ),
+      ),
+      ...entries.map(
+        (entry) => row(
+          '  ${entry.bankName} (${entry.count}):',
+          NumberFormatter.convertToMoneyLike(entry.totalCents),
+          fontSize: contentSize - 1,
+        ),
+      ),
+    ];
+  }
+
+  pdf.addPage(
+    pw.Page(
+      pageFormat: pageFormat,
+      build: (context) => pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: [
+          if (branchImage != null && branchImage.isNotEmpty)
+            pw.Center(
+              child: pw.Image(
+                pw.MemoryImage(branchImage),
+                height: TicketSettings.logoSize(paperSize),
+                fit: pw.BoxFit.contain,
+              ),
+            ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            branch.name.toUpperCase(),
+            textAlign: pw.TextAlign.center,
+            style: pw.TextStyle(
+              fontSize: titleSize,
+              fontWeight: pw.FontWeight.bold,
+            ),
+          ),
+          if (branch.formattedRuc != null)
+            pw.Text(
+              branch.formattedRuc!,
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(fontSize: contentSize),
+            ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            'ARQUEO DE OPERACIONES',
+            textAlign: pw.TextAlign.center,
+            style: pw.TextStyle(
+              fontSize: titleSize,
+              fontWeight: pw.FontWeight.bold,
+            ),
+          ),
+          pw.Divider(),
+          row('Usuario:', userName),
+          pw.SizedBox(height: 2),
+          row('Fecha:', dateFormat.format(targetDate)),
+          pw.Divider(),
+          row(
+            'Facturas contado (${cashInvoices.length}):',
+            NumberFormatter.convertToMoneyLike(cashInvoicesTotal),
+          ),
+          pw.SizedBox(height: 2),
+          row(
+            'Abonos contado (${cashReceipts.length}):',
+            NumberFormatter.convertToMoneyLike(cashReceiptsTotal),
+          ),
+          pw.SizedBox(height: 2),
+          row(
+            'Entradas caja (${cashInMovements.length}):',
+            NumberFormatter.convertToMoneyLike(cashInTotal),
+          ),
+          pw.SizedBox(height: 2),
+          row(
+            'Salidas caja (${cashOutMovements.length}):',
+            '-${NumberFormatter.convertToMoneyLike(cashOutTotal)}',
+          ),
+          pw.Divider(),
+          row(
+            'EFECTIVO EN CAJA:',
+            NumberFormatter.convertToMoneyLike(netCash),
+            bold: true,
+          ),
+          pw.Divider(),
+          row(
+            'Tarjetas ($cardCount):',
+            NumberFormatter.convertToMoneyLike(cardTotal),
+          ),
+          ...buildBankLines('Tarjetas por banco:', cardByBank),
+          pw.SizedBox(height: 2),
+          row(
+            'Transferencias ($transferCount):',
+            NumberFormatter.convertToMoneyLike(transferTotal),
+          ),
+          ...buildBankLines('Transferencias por banco:', transferByBank),
+          pw.SizedBox(height: 2),
+          row(
+            'Créditos emitidos (${creditInvoices.length}):',
+            NumberFormatter.convertToMoneyLike(creditTotal),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            UserCashArqueoPolicy.informativePaymentsNote,
+            style: pw.TextStyle(
+              fontSize: contentSize - 1,
+              color: PdfColors.grey700,
+            ),
+          ),
+          if (activeMovements.isNotEmpty) ...[
+            pw.Divider(),
+            pw.Text(
+              'MOVIMIENTOS DE CAJA',
+              style: pw.TextStyle(
+                fontSize: contentSize,
+                fontWeight: pw.FontWeight.bold,
+              ),
+            ),
+            pw.SizedBox(height: 3),
+            ...activeMovements.map((movement) {
+              final isIn = movement.type == CashMovementType.inMovement;
+              final reason = movement.reason.isNotEmpty ? movement.reason : 'Sin motivo';
+              return pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 3),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+                  children: [
+                    pw.Text(
+                      '${DateTimeTool.formatHHmm(movement.createdAt)} '
+                      '${movement.type.display}'
+                      '${movement.docNumber.isNotEmpty ? ' #${movement.docNumber}' : ''}',
+                      style: pw.TextStyle(
+                        fontSize: contentSize,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                    pw.Text(
+                      '$reason  ${isIn ? '+' : '-'}'
+                      '${NumberFormatter.convertToMoneyLike(movement.amount)}',
+                      style: pw.TextStyle(fontSize: contentSize),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+          pw.SizedBox(height: 14),
+          pw.Divider(),
+          pw.SizedBox(height: 10),
+          signature('Cajero / Responsable'),
+          pw.SizedBox(height: 14),
+          signature('Supervisor / Recibido por'),
+          pw.SizedBox(height: 10),
+        ],
+      ),
+    ),
+  );
+
+  return pdf.save();
+}
+
+/// Nombre estándar del ticket de arqueo de operaciones por usuario.
+String buildUserOperationsFileName(UserInDb? user, DateTime? date) {
+  final rawName = (user?.username.trim().isNotEmpty ?? false)
+      ? user!.username.trim()
+      : 'todos';
+  final safeName = rawName.replaceAll(RegExp(r'[^A-Za-z0-9_-]+'), '_');
+  final formattedDate = DateFormat('yyyyMMdd').format(date ?? DateTime.now());
+
+  return 'arqueo_operaciones_${safeName}_$formattedDate.pdf';
+}

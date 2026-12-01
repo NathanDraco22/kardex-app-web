@@ -34,6 +34,10 @@ class UserCashArqueoSummaryComposite {
     required this.userId,
     this.cashInvoicesTotal = 0,
     this.cashInvoicesCount = 0,
+    this.cardInvoicesTotal = 0,
+    this.cardInvoicesCount = 0,
+    this.creditInvoicesTotal = 0,
+    this.creditInvoicesCount = 0,
     this.cashReceiptsTotal = 0,
     this.cashReceiptsCount = 0,
     this.cashInMovementsTotal = 0,
@@ -49,6 +53,10 @@ class UserCashArqueoSummaryComposite {
   final String userId;
   final int cashInvoicesTotal;
   final int cashInvoicesCount;
+  final int cardInvoicesTotal;
+  final int cardInvoicesCount;
+  final int creditInvoicesTotal;
+  final int creditInvoicesCount;
   final int cashReceiptsTotal;
   final int cashReceiptsCount;
   final int cashInMovementsTotal;
@@ -67,6 +75,10 @@ class UserCashArqueoSummaryComposite {
       userId: json['userId'] as String? ?? '',
       cashInvoicesTotal: asInt('cashInvoicesTotal'),
       cashInvoicesCount: asInt('cashInvoicesCount'),
+      cardInvoicesTotal: asInt('cardInvoicesTotal'),
+      cardInvoicesCount: asInt('cardInvoicesCount'),
+      creditInvoicesTotal: asInt('creditInvoicesTotal'),
+      creditInvoicesCount: asInt('creditInvoicesCount'),
       cashReceiptsTotal: asInt('cashReceiptsTotal'),
       cashReceiptsCount: asInt('cashReceiptsCount'),
       cashInMovementsTotal: asInt('cashInMovementsTotal'),
@@ -84,6 +96,10 @@ class UserCashArqueoSummaryComposite {
     return UserCashArqueoSummary(
       cashInvoicesTotal: cashInvoicesTotal,
       cashInvoicesCount: cashInvoicesCount,
+      cardInvoicesTotal: cardInvoicesTotal,
+      cardInvoicesCount: cardInvoicesCount,
+      creditInvoicesTotal: creditInvoicesTotal,
+      creditInvoicesCount: creditInvoicesCount,
       cashReceiptsTotal: cashReceiptsTotal,
       cashReceiptsCount: cashReceiptsCount,
       cashInMovementsTotal: cashInMovementsTotal,
@@ -102,6 +118,10 @@ class UserCashArqueoSummaryComposite {
       'userId': userId,
       'cashInvoicesTotal': cashInvoicesTotal,
       'cashInvoicesCount': cashInvoicesCount,
+      'cardInvoicesTotal': cardInvoicesTotal,
+      'cardInvoicesCount': cardInvoicesCount,
+      'creditInvoicesTotal': creditInvoicesTotal,
+      'creditInvoicesCount': creditInvoicesCount,
       'cashReceiptsTotal': cashReceiptsTotal,
       'cashReceiptsCount': cashReceiptsCount,
       'cashInMovementsTotal': cashInMovementsTotal,

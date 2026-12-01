@@ -55,7 +55,7 @@ void main() {
     expect(find.text('Entradas de caja'), findsOneWidget);
     expect(find.text('Salidas de caja'), findsOneWidget);
     expect(find.text('Devoluciones confirmadas'), findsOneWidget);
-    expect(find.text('Notas de crédito (informativo)'), findsOneWidget);
+    expect(find.text('Notas de crédito'), findsOneWidget);
     expect(find.text('-${NumberFormatter.convertToMoneyLike(300)}'), findsNothing);
   });
 

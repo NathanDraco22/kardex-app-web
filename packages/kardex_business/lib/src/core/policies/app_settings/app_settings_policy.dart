@@ -89,6 +89,8 @@ final class AppSettingsPolicy {
   bool get allowSecondaryCurrencyPayment =>
       settings.allowSecondaryCurrencyPayment;
   bool get useAbonoReceivedAmount => settings.useAbonoReceivedAmount;
+  bool get confirmPaymentOnOrderConversion =>
+      settings.confirmPaymentOnOrderConversion;
 
   /// Política de captura del abono rápido. La bandera decide si se usa el
   /// modo histórico de un monto o el modo de abono + dinero recibido.

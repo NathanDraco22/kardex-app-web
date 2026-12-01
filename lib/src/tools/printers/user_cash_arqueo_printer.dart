@@ -185,7 +185,17 @@ Future<Uint8List> generateUserCashArqueoTicketPdf({
           ),
           pw.SizedBox(height: 2),
           row(
-            'Notas crédito (info) (${summary.creditNoteCount}):',
+            'Facturas tarjeta (${summary.cardInvoicesCount}):',
+            NumberFormatter.convertToMoneyLike(summary.cardInvoicesTotal),
+          ),
+          pw.SizedBox(height: 2),
+          row(
+            'Facturas crédito (${summary.creditInvoicesCount}):',
+            NumberFormatter.convertToMoneyLike(summary.creditInvoicesTotal),
+          ),
+          pw.SizedBox(height: 2),
+          row(
+            'Notas crédito (${summary.creditNoteCount}):',
             NumberFormatter.convertToMoneyLike(summary.creditNoteTotal),
           ),
           pw.Divider(),
@@ -193,6 +203,14 @@ Future<Uint8List> generateUserCashArqueoTicketPdf({
             'DINERO EN EFECTIVO:',
             NumberFormatter.convertToMoneyLike(summary.netCash),
             bold: true,
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            UserCashArqueoPolicy.informativePaymentsNote,
+            style: pw.TextStyle(
+              fontSize: contentSize - 1,
+              color: PdfColors.grey700,
+            ),
           ),
           if (activeMovements.isNotEmpty) ...[
             pw.Divider(),
@@ -441,7 +459,17 @@ Future<Uint8List> generateUsersCashArqueoTicketPdf({
           ),
           pw.SizedBox(height: 2),
           row(
-            'Notas crédito (info) (${totalSummary.creditNoteCount}):',
+            'Facturas tarjeta (${totalSummary.cardInvoicesCount}):',
+            NumberFormatter.convertToMoneyLike(totalSummary.cardInvoicesTotal),
+          ),
+          pw.SizedBox(height: 2),
+          row(
+            'Facturas crédito (${totalSummary.creditInvoicesCount}):',
+            NumberFormatter.convertToMoneyLike(totalSummary.creditInvoicesTotal),
+          ),
+          pw.SizedBox(height: 2),
+          row(
+            'Notas crédito (${totalSummary.creditNoteCount}):',
             NumberFormatter.convertToMoneyLike(totalSummary.creditNoteTotal),
           ),
           pw.Divider(),
@@ -449,6 +477,14 @@ Future<Uint8List> generateUsersCashArqueoTicketPdf({
             'DINERO EN EFECTIVO:',
             NumberFormatter.convertToMoneyLike(totalSummary.netCash),
             bold: true,
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            UserCashArqueoPolicy.informativePaymentsNote,
+            style: pw.TextStyle(
+              fontSize: contentSize - 1,
+              color: PdfColors.grey700,
+            ),
           ),
           if (entries.isNotEmpty) ...[
             pw.Divider(),

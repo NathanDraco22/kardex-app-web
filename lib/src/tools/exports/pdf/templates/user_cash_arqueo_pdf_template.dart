@@ -343,7 +343,19 @@ class UserCashArqueoPdfTemplate implements PdfTemplate {
             negative: true,
           ),
           _summaryRow(
-            'Notas de crédito (informativo)',
+            'Facturas con tarjeta',
+            count: summary.cardInvoicesCount,
+            amount: summary.cardInvoicesTotal,
+            informative: true,
+          ),
+          _summaryRow(
+            'Facturas a crédito',
+            count: summary.creditInvoicesCount,
+            amount: summary.creditInvoicesTotal,
+            informative: true,
+          ),
+          _summaryRow(
+            'Notas de crédito',
             count: summary.creditNoteCount,
             amount: summary.creditNoteTotal,
             informative: true,
@@ -375,6 +387,16 @@ class UserCashArqueoPdfTemplate implements PdfTemplate {
                   ),
                 ),
               ],
+            ),
+          ),
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 6),
+            child: pw.Text(
+              UserCashArqueoPolicy.informativePaymentsNote,
+              style: const pw.TextStyle(
+                fontSize: 8,
+                color: PdfColors.grey700,
+              ),
             ),
           ),
         ],

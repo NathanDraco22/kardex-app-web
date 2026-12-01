@@ -66,6 +66,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   bool _showInvoiceTotalInSecondaryCurrency = false;
   bool _allowSecondaryCurrencyPayment = false;
   bool _useAbonoReceivedAmount = false;
+  bool _confirmPaymentOnOrderConversion = true;
   bool _showInvoiceItemsSummary = false;
   bool _showInvoiceOrderCreator = false;
   String _taxIdLabel = 'RUC';
@@ -121,6 +122,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       _showInvoiceTotalInSecondaryCurrency = settings.showInvoiceTotalInSecondaryCurrency;
       _allowSecondaryCurrencyPayment = settings.allowSecondaryCurrencyPayment;
       _useAbonoReceivedAmount = settings.useAbonoReceivedAmount;
+      _confirmPaymentOnOrderConversion = settings.confirmPaymentOnOrderConversion;
       _showInvoiceItemsSummary = settings.showInvoiceItemsSummary;
       _showInvoiceOrderCreator = settings.showInvoiceOrderCreator;
       _invoiceExpirationAndBatchMode = settings.invoiceExpirationAndBatchMode;
@@ -186,6 +188,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
         _showInvoiceTotalInSecondaryCurrency != settings.showInvoiceTotalInSecondaryCurrency ||
         _allowSecondaryCurrencyPayment != settings.allowSecondaryCurrencyPayment ||
         _useAbonoReceivedAmount != settings.useAbonoReceivedAmount ||
+        _confirmPaymentOnOrderConversion != settings.confirmPaymentOnOrderConversion ||
         _showInvoiceItemsSummary != settings.showInvoiceItemsSummary ||
         _showInvoiceOrderCreator != settings.showInvoiceOrderCreator ||
         _invoiceExpirationAndBatchMode != settings.invoiceExpirationAndBatchMode ||
@@ -257,6 +260,10 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       useAbonoReceivedAmount: changed(
         _useAbonoReceivedAmount,
         settings.useAbonoReceivedAmount,
+      ),
+      confirmPaymentOnOrderConversion: changed(
+        _confirmPaymentOnOrderConversion,
+        settings.confirmPaymentOnOrderConversion,
       ),
       showInvoiceItemsSummary: changed(
         _showInvoiceItemsSummary,
@@ -1483,6 +1490,25 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                           ),
                           value: _useAbonoReceivedAmount,
                           onChanged: isSaving ? null : (val) => setState(() => _useAbonoReceivedAmount = val),
+                        ),
+                        const Divider(height: 1),
+                        SwitchListTile(
+                          secondary: const Icon(
+                            Icons.receipt_long_outlined,
+                            color: Colors.teal,
+                          ),
+                          title: const Text(
+                            "Confirmar pago y cambio al facturar cotizaciones/órdenes",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: const Text(
+                            "Si está activo, solicita método de pago, monto recibido y cambio al convertir cotizaciones u órdenes de contado. Si se desactiva, solo pide deslizar para confirmar.",
+                            style: TextStyle(fontSize: 13, color: Colors.black54),
+                          ),
+                          value: _confirmPaymentOnOrderConversion,
+                          onChanged: isSaving
+                              ? null
+                              : (val) => setState(() => _confirmPaymentOnOrderConversion = val),
                         ),
                         const Divider(height: 1),
                         SwitchListTile(

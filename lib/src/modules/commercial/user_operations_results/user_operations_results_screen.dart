@@ -9,8 +9,10 @@ import 'package:kardex_app_front/src/modules/commercial/user_operations_results/
 import 'package:kardex_app_front/src/tools/exports/pdf/templates/user_operations_arqueo_pdf_template.dart';
 import 'package:kardex_app_front/src/tools/exports/pdf_export_tool.dart';
 import 'package:kardex_app_front/src/tools/extensiones.dart';
+import 'package:kardex_app_front/src/tools/printers/user_operations_printer.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
 import 'package:kardex_business/kardex_business.dart';
+import 'package:toastification/toastification.dart';
 
 class UserOperationsResultsScreen extends StatelessWidget {
   const UserOperationsResultsScreen({super.key});
@@ -84,6 +86,33 @@ class _RootScaffold extends StatelessWidget {
                 expectedCash: expectedCash,
               );
             },
+          ),
+          IconButton(
+            tooltip: "Imprimir Ticket",
+            icon: const Icon(Icons.print_rounded),
+            onPressed: canExport
+                ? () async {
+                    final printed = await printUserOperationsTicket(
+                      result: cubitState.result,
+                      branch: branch,
+                      user: cubit.selectedUser,
+                      date: cubit.startDate,
+                    );
+
+                    if (!printed && context.mounted) {
+                      toastification.show(
+                        context: context,
+                        type: ToastificationType.error,
+                        style: ToastificationStyle.flatColored,
+                        title: const Text('Error de impresión'),
+                        description: const Text(
+                          'No se pudo enviar el ticket a la impresora.',
+                        ),
+                        autoCloseDuration: const Duration(seconds: 4),
+                      );
+                    }
+                  }
+                : null,
           ),
           IconButton(
             tooltip: "Exportar Arqueo PDF",

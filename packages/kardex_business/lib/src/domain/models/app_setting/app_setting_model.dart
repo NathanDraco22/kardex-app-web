@@ -39,6 +39,7 @@ class AppSettingModel {
   final bool showInvoiceTotalInSecondaryCurrency;
   final bool allowSecondaryCurrencyPayment;
   final bool useAbonoReceivedAmount;
+  final bool confirmPaymentOnOrderConversion;
   final bool showInvoiceItemsSummary;
   final bool showInvoiceOrderCreator;
   final String? companyLogoUrl;
@@ -78,6 +79,7 @@ class AppSettingModel {
     this.showInvoiceTotalInSecondaryCurrency = false,
     this.allowSecondaryCurrencyPayment = false,
     this.useAbonoReceivedAmount = false,
+    this.confirmPaymentOnOrderConversion = true,
     this.showInvoiceItemsSummary = false,
     this.showInvoiceOrderCreator = false,
     this.companyLogoUrl,
@@ -132,6 +134,8 @@ class AppSettingModel {
       allowSecondaryCurrencyPayment:
           json['allowSecondaryCurrencyPayment'] as bool? ?? false,
       useAbonoReceivedAmount: json['useAbonoReceivedAmount'] as bool? ?? false,
+      confirmPaymentOnOrderConversion:
+          json['confirmPaymentOnOrderConversion'] as bool? ?? true,
       showInvoiceItemsSummary:
           json['showInvoiceItemsSummary'] as bool? ?? false,
       showInvoiceOrderCreator:
@@ -183,6 +187,7 @@ class AppSettingModel {
           showInvoiceTotalInSecondaryCurrency,
       'allowSecondaryCurrencyPayment': allowSecondaryCurrencyPayment,
       'useAbonoReceivedAmount': useAbonoReceivedAmount,
+      'confirmPaymentOnOrderConversion': confirmPaymentOnOrderConversion,
       'showInvoiceItemsSummary': showInvoiceItemsSummary,
       'showInvoiceOrderCreator': showInvoiceOrderCreator,
       'companyLogoUrl': companyLogoUrl,
@@ -224,6 +229,7 @@ class AppSettingModel {
     bool? showInvoiceTotalInSecondaryCurrency,
     bool? allowSecondaryCurrencyPayment,
     bool? useAbonoReceivedAmount,
+    bool? confirmPaymentOnOrderConversion,
     bool? showInvoiceItemsSummary,
     bool? showInvoiceOrderCreator,
     String? companyLogoUrl,
@@ -277,6 +283,9 @@ class AppSettingModel {
           allowSecondaryCurrencyPayment ?? this.allowSecondaryCurrencyPayment,
       useAbonoReceivedAmount:
           useAbonoReceivedAmount ?? this.useAbonoReceivedAmount,
+      confirmPaymentOnOrderConversion:
+          confirmPaymentOnOrderConversion ??
+          this.confirmPaymentOnOrderConversion,
       showInvoiceItemsSummary:
           showInvoiceItemsSummary ?? this.showInvoiceItemsSummary,
       showInvoiceOrderCreator:
@@ -326,6 +335,7 @@ class UpdateAppSetting {
   final bool? showInvoiceTotalInSecondaryCurrency;
   final bool? allowSecondaryCurrencyPayment;
   final bool? useAbonoReceivedAmount;
+  final bool? confirmPaymentOnOrderConversion;
   final bool? showInvoiceItemsSummary;
   final bool? showInvoiceOrderCreator;
   final String? companyLogoUrl;
@@ -362,6 +372,7 @@ class UpdateAppSetting {
     this.showInvoiceTotalInSecondaryCurrency,
     this.allowSecondaryCurrencyPayment,
     this.useAbonoReceivedAmount,
+    this.confirmPaymentOnOrderConversion,
     this.showInvoiceItemsSummary,
     this.showInvoiceOrderCreator,
     this.companyLogoUrl,
@@ -454,6 +465,9 @@ class UpdateAppSetting {
     }
     if (useAbonoReceivedAmount != null) {
       data['useAbonoReceivedAmount'] = useAbonoReceivedAmount;
+    }
+    if (confirmPaymentOnOrderConversion != null) {
+      data['confirmPaymentOnOrderConversion'] = confirmPaymentOnOrderConversion;
     }
     if (showInvoiceItemsSummary != null) {
       data['showInvoiceItemsSummary'] = showInvoiceItemsSummary;

@@ -278,5 +278,47 @@ void main() {
       expect(printSummary.cashInvoicesCount, 1);
       expect(printSummary.netCash, 7_000);
     });
+
+    test('incluye ventas con tarjeta y a crédito como informativas sin sumar al neto', () {
+      final result = _result(
+        invoices: [
+          InvoiceTotals(
+            paymentType: 'cash',
+            total: 10_000,
+            totalCost: 0,
+            count: 2,
+          ),
+          InvoiceTotals(
+            paymentType: 'card',
+            total: 4_500,
+            totalCost: 0,
+            count: 3,
+          ),
+          InvoiceTotals(
+            paymentType: 'credit',
+            total: 8_000,
+            totalCost: 0,
+            count: 1,
+          ),
+        ],
+      );
+
+      final summary = UserCashArqueoPolicy.summarize(result);
+
+      expect(summary.cashInvoicesTotal, 10_000);
+      expect(summary.cashInvoicesCount, 2);
+      expect(summary.cardInvoicesTotal, 4_500);
+      expect(summary.cardInvoicesCount, 3);
+      expect(summary.creditInvoicesTotal, 8_000);
+      expect(summary.creditInvoicesCount, 1);
+      expect(summary.netCash, 10_000);
+
+      final aggregated = UserCashArqueoPolicy.aggregate([summary, summary]);
+      expect(aggregated.cardInvoicesTotal, 9_000);
+      expect(aggregated.cardInvoicesCount, 6);
+      expect(aggregated.creditInvoicesTotal, 16_000);
+      expect(aggregated.creditInvoicesCount, 2);
+      expect(aggregated.netCash, 20_000);
+    });
   });
 }
