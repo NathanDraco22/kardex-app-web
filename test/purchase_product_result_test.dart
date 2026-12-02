@@ -46,7 +46,7 @@ ProductInDbInBranch _product({
 
 void main() {
   group('PurchaseProductResult', () {
-    test('prellena costo desde lastCost en la unidad por defecto', () {
+    test('inicia costo en factura en 0 para nueva línea en la unidad por defecto', () {
       final result = PurchaseProductResult(
         product: _product(),
         settings: const PurchaseEntrySettings(enabled: true),
@@ -55,9 +55,8 @@ void main() {
       expect(result.selectedUnitIndex, 1);
       expect(result.conversionFactor, 30);
       expect(result.selectedUnitName, 'Caja x30');
-      // 300 centavos por tableta * 30 = 9000 por caja
-      expect(result.displayUnitCost, 9000);
-      expect(result.storedUnitCost, 300);
+      expect(result.displayUnitCost, 0);
+      expect(result.storedUnitCost, 0);
     });
 
     test('convierte cantidad, bonificación, costo y precio al cambiar de unidad', () {
@@ -66,6 +65,7 @@ void main() {
         settings: const PurchaseEntrySettings(enabled: true, useBonus: true),
         quantity: 10,
         bonusQuantity: 2,
+        displayUnitCost: 9000,
       );
       expect(result.baseQuantity, 300);
       expect(result.baseBonusQuantity, 60);
@@ -104,6 +104,7 @@ void main() {
         additionalDiscountPercent: 5,
         quantity: 10,
         bonusQuantity: 2,
+        displayUnitCost: 9000,
       );
 
       expect(result.storedUnitCost, 9000);
@@ -129,6 +130,7 @@ void main() {
         additionalDiscountPercent: 5,
         quantity: 10,
         bonusQuantity: 2,
+        displayUnitCost: 9000,
       );
 
       expect(result.effectiveBaseUnitCost, 250);
@@ -237,6 +239,7 @@ void main() {
         ),
         settings: const PurchaseEntrySettings(enabled: true),
         quantity: 2.5,
+        displayUnitCost: 2500,
       );
 
       final costs = result.effectiveCostPresentations;
@@ -253,6 +256,7 @@ void main() {
         product: _product(priceUnitFactor: 30),
         settings: const PurchaseEntrySettings(enabled: true),
         quantity: 10,
+        displayUnitCost: 300,
       );
 
       final costs = result.effectiveCostPresentations;

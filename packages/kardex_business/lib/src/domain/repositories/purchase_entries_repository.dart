@@ -24,13 +24,13 @@ class PurchaseEntriesRepository
     return item;
   }
 
-  Future<List<PurchaseEntrySummaryInDb>> getPurchaseEntries(
+  Future<List<PurchaseEntryInDb>> getPurchaseEntries(
     PurchaseEntryQueryParams params,
   ) async {
     final result = await dataSource.getPurchaseEntries(params.toMap());
-    final response = ListResponse<PurchaseEntrySummaryInDb>.fromJson(
+    final response = ListResponse<PurchaseEntryInDb>.fromJson(
       result,
-      PurchaseEntrySummaryInDb.fromJson,
+      PurchaseEntryInDb.fromJson,
     );
     return response.data;
   }

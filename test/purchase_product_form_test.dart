@@ -79,4 +79,68 @@ void main() {
     expect(accepted!.baseBonusQuantity, 60);
     expect(accepted!.effectiveBaseUnitCost, 250);
   });
+
+  testWidgets('PurchaseProductForm aplica precio sugerido por margen', (
+    tester,
+  ) async {
+    final result = PurchaseProductResult(
+      product: _product(),
+      settings: const PurchaseEntrySettings(
+        enabled: true,
+        useBonus: true,
+        useSalePriceUpdate: true,
+      ),
+      quantity: 10,
+      bonusQuantity: 2,
+      displayUnitCost: 9000,
+    );
+
+    final policy = AppSettingsPolicy(
+      const AppSettingModel(
+        id: 'Default',
+        createdAt: 0,
+        useDefaultProfitMargin: true,
+        defaultProfitMargin: 20,
+      ),
+    );
+
+    PurchaseProductResult? accepted;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 860,
+            child: PurchaseProductForm(
+              result: result,
+              appSettingsPolicy: policy,
+              onAccept: (value) => accepted = value,
+              onCancel: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // Costo efectivo por tableta = 250 centavos -> +20% = 300 centavos/tableta -> Caja x30 = 9000 centavos (90.00).
+    final applyFinder = find.text('Usar Precio Sugerido');
+    expect(applyFinder, findsOneWidget);
+    await tester.ensureVisible(applyFinder);
+    await tester.pumpAndSettle();
+
+    await tester.tap(applyFinder);
+    await tester.pump();
+
+    expect(find.text('Precio modificado'), findsOneWidget);
+
+    final acceptFinder = find.widgetWithText(FilledButton, 'Aceptar');
+    await tester.ensureVisible(acceptFinder);
+    await tester.pumpAndSettle();
+    await tester.tap(acceptFinder);
+    await tester.pump();
+
+    expect(accepted, isNotNull);
+    expect(accepted!.salePriceEdited, isTrue);
+    expect(accepted!.displaySalePrice, 9000);
+    expect(accepted!.updatedSalePrice, 300);
+  });
 }

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/cubit/read_purchase_entry_detail_cubit.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/cubit/write_purchase_entry_cubit.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/mobile/purchase_entry_detail_mobile_screen.dart';
@@ -10,6 +9,26 @@ import 'package:kardex_app_front/src/tools/loading_dialog.dart';
 import 'package:kardex_app_front/widgets/design_system/design_system.dart';
 import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
 import 'package:kardex_business/kardex_business.dart';
+
+/// Abre el detalle de una compra usando `Navigator` sin depender de rutas en `GoRouter`.
+Future<void> showPurchaseEntryDetailScreen(
+  BuildContext context,
+  String purchaseEntryId, {
+  PurchaseEntryInDb? initialEntry,
+}) async {
+  final repository = context.read<PurchaseEntriesRepository>();
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => RepositoryProvider<PurchaseEntriesRepository>.value(
+        value: repository,
+        child: PurchaseEntryDetailScreen(
+          purchaseEntryId: purchaseEntryId,
+          initialEntry: initialEntry,
+        ),
+      ),
+    ),
+  );
+}
 
 class PurchaseEntryDetailScreen extends StatelessWidget {
   const PurchaseEntryDetailScreen({
@@ -76,7 +95,7 @@ class _RootScaffold extends StatelessWidget {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Compra eliminada correctamente.')),
             );
-            if (context.mounted && context.canPop()) context.pop();
+            if (context.mounted) Navigator.of(context).maybePop();
           case WritePurchaseEntryError(:final message):
             LoadingDialogManager.closeLoadingDialog(context);
             DialogManager.showErrorDialog(context, message);

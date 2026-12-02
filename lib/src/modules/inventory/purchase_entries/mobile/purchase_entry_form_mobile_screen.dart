@@ -366,6 +366,16 @@ class _BottomBar extends StatelessWidget {
               ),
             ),
           ),
+          if (totals.taxAmount > 0)
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: TitleLabel(
+                  title: viewController.taxDisplayLabel,
+                  bigTitle: NumberFormatter.convertToMoneyLike(totals.taxAmount),
+                ),
+              ),
+            ),
           Expanded(
             child: FittedBox(
               fit: BoxFit.scaleDown,

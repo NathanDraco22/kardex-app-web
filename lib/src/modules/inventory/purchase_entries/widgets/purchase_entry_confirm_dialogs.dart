@@ -45,13 +45,11 @@ class _ApprovePurchaseEntryDialog extends StatefulWidget {
 
 class _ApprovePurchaseEntryDialogState
     extends State<_ApprovePurchaseEntryDialog> {
-  late bool _useKardex;
   late bool _registerAsExpense;
 
   @override
   void initState() {
     super.initState();
-    _useKardex = widget.entry.useKardex;
     _registerAsExpense = widget.entry.registerAsExpense;
   }
 
@@ -85,36 +83,18 @@ class _ApprovePurchaseEntryDialogState
                   borderRadius: AppThemeTokens.borderRadiusMd,
                   border: Border.all(color: Colors.grey.shade200),
                 ),
-                child: Column(
-                  children: [
-                    SwitchListTile(
-                      title: const Text(
-                        'Usar Kárdex',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: const Text(
-                        'Genera costo promedio ponderado y movimiento de kárdex. '
-                        'Apagado usa el flujo directo.',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                      value: _useKardex,
-                      onChanged: (value) => setState(() => _useKardex = value),
-                    ),
-                    const Divider(height: 1),
-                    SwitchListTile(
-                      title: const Text(
-                        'Registrar en Gastos / CxP',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: const Text(
-                        'Crea el gasto a proveedor en la misma operación.',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                      value: _registerAsExpense,
-                      onChanged: (value) =>
-                          setState(() => _registerAsExpense = value),
-                    ),
-                  ],
+                child: SwitchListTile(
+                  title: const Text(
+                    'Registrar en Gastos / CxP',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: const Text(
+                    'Crea el gasto a proveedor en la misma operación.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  value: _registerAsExpense,
+                  onChanged: (value) =>
+                      setState(() => _registerAsExpense = value),
                 ),
               ),
               const SizedBox(height: 20),
@@ -125,7 +105,7 @@ class _ApprovePurchaseEntryDialogState
                 sliderText: 'Aprobar',
                 onSubmit: () => Navigator.of(context).pop(
                   PurchaseEntryApproveResult(
-                    useKardex: _useKardex,
+                    useKardex: true,
                     registerAsExpense: _registerAsExpense,
                   ),
                 ),

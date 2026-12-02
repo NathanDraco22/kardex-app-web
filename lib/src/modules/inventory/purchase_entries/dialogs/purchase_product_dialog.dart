@@ -12,6 +12,8 @@ Future<PurchaseProductResult?> showPurchaseProductDialog(
   PurchaseProductResult? result,
   double invoiceDiscountPercent = 0,
   double additionalDiscountPercent = 0,
+  String taxName = 'IVA',
+  double taxRate = 15.0,
   bool captureExpirationDate = false,
 }) {
   final initialResult = result ??
@@ -20,6 +22,8 @@ Future<PurchaseProductResult?> showPurchaseProductDialog(
         settings: settings,
         invoiceDiscountPercent: invoiceDiscountPercent,
         additionalDiscountPercent: additionalDiscountPercent,
+        taxName: taxName,
+        taxRate: taxRate,
       );
 
   return showDialog<PurchaseProductResult>(
@@ -29,18 +33,20 @@ Future<PurchaseProductResult?> showPurchaseProductDialog(
       return Dialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: SizedBox(
-          width: 680,
-          height: 700,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Material(
-              color: Colors.white,
-              child: PurchaseProductForm(
-                result: initialResult,
-                captureExpirationDate: captureExpirationDate,
-                onCancel: () => Navigator.of(dialogContext).pop(),
-                onAccept: (value) => Navigator.of(dialogContext).pop(value),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680, maxHeight: 760),
+          child: SizedBox(
+            width: 680,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Material(
+                color: Colors.white,
+                child: PurchaseProductForm(
+                  result: initialResult,
+                  captureExpirationDate: captureExpirationDate,
+                  onCancel: () => Navigator.of(dialogContext).pop(),
+                  onAccept: (value) => Navigator.of(dialogContext).pop(value),
+                ),
               ),
             ),
           ),

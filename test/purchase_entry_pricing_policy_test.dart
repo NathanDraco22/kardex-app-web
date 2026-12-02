@@ -317,4 +317,56 @@ void main() {
       expect(line.effectivePriceUnitCost, 0);
     });
   });
+
+  group('impuesto global en compras', () {
+    test('calculateLine suma impuesto al costo efectivo', () {
+      final line = PurchaseEntryPricingPolicy.calculateLine(
+        cost: 10000,
+        quantity: 2,
+        taxBasisPoints: 1500,
+      );
+      expect(line.netLineTotal, 20000);
+      expect(line.taxAmount, 3000);
+      expect(line.finalLineTotal, 23000);
+      expect(line.effectiveBaseUnitCost, 11500);
+      expect(line.effectivePriceUnitCost, 11500);
+    });
+
+    test('calculateLine aplica descuento global antes del impuesto', () {
+      final line = PurchaseEntryPricingPolicy.calculateLine(
+        cost: 10000,
+        quantity: 10,
+        invoiceBasisPoints: 1000,
+        taxBasisPoints: 1500,
+      );
+      expect(line.netLineTotal, 100000);
+      expect(line.taxAmount, 13500);
+      expect(line.finalLineTotal, 103500);
+      expect(line.effectiveBaseUnitCost, 10350);
+    });
+
+    test('calculateTotals calcula impuesto solo sobre lineas gravadas', () {
+      final totals = PurchaseEntryPricingPolicy.calculateTotals(
+        [20000, 10000],
+        invoiceBasisPoints: 1000,
+        applyTaxFlags: [true, false],
+        taxBasisPoints: 1500,
+      );
+      expect(totals.itemsSubtotal, 30000);
+      expect(totals.invoiceDiscountAmount, 3000);
+      expect(totals.taxAmount, 2700);
+      expect(totals.total, 29700);
+    });
+
+    test('AppSettingModel y AppSettingsPolicy usan IVA 15% por defecto', () {
+      const settings = AppSettingModel.defaults;
+      const policy = AppSettingsPolicy(settings);
+
+      expect(settings.taxName, 'IVA');
+      expect(settings.taxRate, 15.0);
+      expect(policy.taxName, 'IVA');
+      expect(policy.taxRate, 15.0);
+      expect(policy.formattedTaxLabel, 'IVA (15%)');
+    });
+  });
 }

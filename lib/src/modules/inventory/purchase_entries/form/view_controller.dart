@@ -8,15 +8,21 @@ import '../models/purchase_product_result.dart';
 /// Es dueño del header y de las líneas. La vista lo consume vía
 /// [PurchaseEntryMediator]; el cubit de escritura solo recibe DTOs.
 class PurchaseEntryViewController extends ChangeNotifier {
-  PurchaseEntryViewController({required this.settings});
+  PurchaseEntryViewController({
+    required this.settings,
+    this.taxName = 'IVA',
+    this.taxRate = 15.0,
+  });
 
   final PurchaseEntrySettings settings;
+  final String taxName;
+  final double taxRate;
 
   SupplierInDb? _selectedSupplier;
   String? _docNumber;
   String _supplierDocNumber = '';
   DateTime? _docDate = DateTime.now();
-  PurchasePaymentType _paymentType = PurchasePaymentType.cash;
+  PurchasePaymentType _paymentType = PurchasePaymentType.credit;
   bool _useKardex = true;
   bool _registerAsExpense = false;
   double _invoiceDiscountPercent = 0;
@@ -170,18 +176,24 @@ class PurchaseEntryViewController extends ChangeNotifier {
     );
   }
 
+  String get taxDisplayLabel =>
+      '${AppTaxLabel.normalizeName(taxName)} (${AppTaxLabel.formatRate(taxRate)}%)';
+
   PurchaseEntryTotalsCalculation get totals {
     final basis = financialBasisPoints;
     return PurchaseEntryPricingPolicy.calculateTotals(
       _rows.map((row) => row.netLineTotal).toList(growable: false),
       invoiceBasisPoints: basis.invoiceBasisPoints,
       additionalBasisPoints: basis.additionalBasisPoints,
+      applyTaxFlags: _rows.map((row) => row.applyTax).toList(growable: false),
+      taxBasisPoints: toPurchaseEntryBasisPoints(taxRate),
     );
   }
 
   int get itemsSubtotal => totals.itemsSubtotal;
   int get invoiceDiscountAmount => totals.invoiceDiscountAmount;
   int get additionalDiscountAmount => totals.additionalDiscountAmount;
+  int get taxAmount => totals.taxAmount;
   int get total => totals.total;
 
   bool get hasInvalidLine =>
@@ -265,6 +277,8 @@ class PurchaseEntryViewController extends ChangeNotifier {
           settings: settings,
           invoiceDiscountPercent: _invoiceDiscountPercent,
           additionalDiscountPercent: _additionalDiscountPercent,
+          taxName: taxName,
+          taxRate: taxRate,
         ),
       );
     }
@@ -314,7 +328,7 @@ class PurchaseEntryViewController extends ChangeNotifier {
     _docNumber = null;
     _supplierDocNumber = '';
     _docDate = DateTime.now();
-    _paymentType = PurchasePaymentType.cash;
+    _paymentType = PurchasePaymentType.credit;
     _useKardex = true;
     _registerAsExpense = false;
     _invoiceDiscountPercent = 0;

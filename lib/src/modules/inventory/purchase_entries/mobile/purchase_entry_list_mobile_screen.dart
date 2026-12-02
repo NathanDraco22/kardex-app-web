@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kardex_app_front/constants/route_names.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/cubit/read_purchase_entries_cubit.dart';
+import 'package:kardex_app_front/src/modules/inventory/purchase_entries/detail/purchase_entry_detail_screen.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/widgets/purchase_entry_list_tile.dart';
 import 'package:kardex_app_front/widgets/dialogs/selectors/supplier_selection_dialog.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
@@ -122,12 +123,10 @@ class _MobileBody extends StatelessWidget {
                             PurchaseEntryCardTile(
                               entry: success.items[index],
                               index: index,
-                              onTap: () => context.pushNamed(
-                                RouteNames.purchaseEntryDetail,
-                                pathParameters: {
-                                  'purchaseEntryId': success.items[index].id,
-                                },
-                                extra: success.items[index],
+                              onTap: () => showPurchaseEntryDetailScreen(
+                                context,
+                                success.items[index].id,
+                                initialEntry: success.items[index],
                               ),
                             ),
                             if (index < success.items.length - 1)

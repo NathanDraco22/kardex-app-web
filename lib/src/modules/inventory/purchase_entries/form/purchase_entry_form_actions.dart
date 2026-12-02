@@ -42,6 +42,8 @@ Future<void> openPurchaseEntryProductAction(
           invoiceDiscountPercent: viewController.invoiceDiscountPercent,
           additionalDiscountPercent:
               viewController.additionalDiscountPercent,
+          taxName: viewController.taxName,
+          taxRate: viewController.taxRate,
         );
   if (existing != null) {
     result.updateHeaderDiscounts(
@@ -60,6 +62,8 @@ Future<void> openPurchaseEntryProductAction(
           invoiceDiscountPercent: viewController.invoiceDiscountPercent,
           additionalDiscountPercent:
               viewController.additionalDiscountPercent,
+          taxName: viewController.taxName,
+          taxRate: viewController.taxRate,
           captureExpirationDate: captureExpirationDate,
         )
       : await showPurchaseProductDialog(
@@ -70,6 +74,8 @@ Future<void> openPurchaseEntryProductAction(
           invoiceDiscountPercent: viewController.invoiceDiscountPercent,
           additionalDiscountPercent:
               viewController.additionalDiscountPercent,
+          taxName: viewController.taxName,
+          taxRate: viewController.taxRate,
           captureExpirationDate: captureExpirationDate,
         );
 

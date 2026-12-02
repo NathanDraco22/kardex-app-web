@@ -7,6 +7,8 @@ import 'package:kardex_app_front/widgets/dialogs/search_products/widgets/display
 import 'package:kardex_app_front/widgets/super_widgets/image_viewer_widget.dart';
 import 'package:kardex_business/kardex_business.dart';
 
+import 'purchase_entry_totals_footer.dart';
+
 class PurchaseEntryEditorTable extends StatelessWidget {
   const PurchaseEntryEditorTable({
     super.key,
@@ -59,7 +61,24 @@ class PurchaseEntryEditorTable extends StatelessWidget {
               ),
             ),
             const Divider(height: 0),
-            _TableFooter(viewController: viewController),
+            PurchaseEntryTotalsFooter(
+              productCount: viewController.productCount,
+              itemsSubtotal: viewController.totals.itemsSubtotal,
+              invoiceDiscountPercent: viewController.policy.allowsInvoiceDiscount
+                  ? viewController.invoiceDiscountPercent
+                  : 0,
+              invoiceDiscountAmount:
+                  viewController.totals.invoiceDiscountAmount,
+              additionalDiscountPercent:
+                  viewController.policy.allowsAdditionalDiscount
+                      ? viewController.additionalDiscountPercent
+                      : 0,
+              additionalDiscountAmount:
+                  viewController.totals.additionalDiscountAmount,
+              taxLabel: viewController.taxDisplayLabel,
+              taxAmount: viewController.totals.taxAmount,
+              total: viewController.totals.total,
+            ),
           ],
         ),
       ),
@@ -80,6 +99,7 @@ class _HeaderTable extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
+          const SizedBox(width: 36),
           const Flexible(
             flex: 3,
             fit: FlexFit.tight,
@@ -127,7 +147,6 @@ class _HeaderTable extends StatelessWidget {
               fit: FlexFit.tight,
               child: Center(child: Text('Precio Venta')),
             ),
-          const SizedBox(width: 36),
         ],
       ),
     );
@@ -237,6 +256,39 @@ class _EditorRow extends StatelessWidget {
       height: 76,
       child: Row(
         children: [
+          SizedBox(
+            width: 36,
+            child: PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert),
+              tooltip: 'Opciones',
+              onSelected: (value) {
+                if (value == 'edit') onEdit();
+                if (value == 'remove') onRemove();
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: 'edit',
+                  child: Row(
+                    children: [
+                      Icon(Icons.edit_outlined, size: 20),
+                      SizedBox(width: 8),
+                      Text('Editar línea'),
+                    ],
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'remove',
+                  child: Row(
+                    children: [
+                      Icon(Icons.delete_outline, size: 20, color: Colors.red),
+                      SizedBox(width: 8),
+                      Text('Eliminar línea', style: TextStyle(color: Colors.red)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
           Flexible(
             flex: 3,
             fit: FlexFit.tight,
@@ -348,39 +400,6 @@ class _EditorRow extends StatelessWidget {
                     : Colors.grey.shade600,
               ),
             ),
-          SizedBox(
-            width: 36,
-            child: PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert),
-              tooltip: 'Opciones',
-              onSelected: (value) {
-                if (value == 'edit') onEdit();
-                if (value == 'remove') onRemove();
-              },
-              itemBuilder: (context) => const [
-                PopupMenuItem(
-                  value: 'edit',
-                  child: Row(
-                    children: [
-                      Icon(Icons.edit_outlined, size: 20),
-                      SizedBox(width: 8),
-                      Text('Editar línea'),
-                    ],
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'remove',
-                  child: Row(
-                    children: [
-                      Icon(Icons.delete_outline, size: 20, color: Colors.red),
-                      SizedBox(width: 8),
-                      Text('Eliminar línea', style: TextStyle(color: Colors.red)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -459,101 +478,6 @@ class _MoneyCell extends StatelessWidget {
           ),
           if (!subtitleFirst && subtitleWidget != null) subtitleWidget,
         ],
-      ),
-    );
-  }
-}
-
-class _TableFooter extends StatelessWidget {
-  const _TableFooter({required this.viewController});
-
-  final PurchaseEntryViewController viewController;
-
-  @override
-  Widget build(BuildContext context) {
-    final totals = viewController.totals;
-    final policy = viewController.policy;
-
-    return SizedBox(
-      height: 36,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Productos: ${viewController.productCount}',
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-              ),
-            ),
-            const SizedBox(width: 32),
-            const Text(
-              'Subtotal: ',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-            ),
-            Text(
-              NumberFormatter.convertToMoneyLike(totals.itemsSubtotal),
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-            ),
-            if (policy.allowsInvoiceDiscount &&
-                viewController.invoiceDiscountPercent > 0) ...[
-              const SizedBox(width: 16),
-              Text(
-                'Desc. factura (${viewController.invoiceDiscountPercent.toStringAsFixed(2)}%): ',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                ),
-              ),
-              Text(
-                NumberFormatter.convertToMoneyLike(
-                  totals.invoiceDiscountAmount,
-                ),
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                  color: Colors.red.shade700,
-                ),
-              ),
-            ],
-            if (policy.allowsAdditionalDiscount &&
-                viewController.additionalDiscountPercent > 0) ...[
-              const SizedBox(width: 16),
-              Text(
-                'Desc. adicional (${viewController.additionalDiscountPercent.toStringAsFixed(2)}%): ',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                ),
-              ),
-              Text(
-                NumberFormatter.convertToMoneyLike(
-                  totals.additionalDiscountAmount,
-                ),
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                  color: Colors.red.shade700,
-                ),
-              ),
-            ],
-            const SizedBox(width: 24),
-            const Text(
-              'Total: ',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            Text(
-              NumberFormatter.convertToMoneyLike(totals.total),
-              style: const TextStyle(
-                fontWeight: FontWeight.w900,
-                fontSize: 16,
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
-        ),
       ),
     );
   }

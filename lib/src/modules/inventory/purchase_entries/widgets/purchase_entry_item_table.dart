@@ -3,6 +3,8 @@ import 'package:kardex_app_front/src/tools/row_color_tool.dart';
 import 'package:kardex_app_front/widgets/super_widgets/image_viewer_widget.dart';
 import 'package:kardex_business/kardex_business.dart';
 
+import 'purchase_entry_totals_footer.dart';
+
 class PurchaseEntryItemTable extends StatelessWidget {
   const PurchaseEntryItemTable({
     super.key,
@@ -65,7 +67,18 @@ class PurchaseEntryItemTable extends StatelessWidget {
               ),
             ),
             const Divider(height: 0),
-            _Footer(entry: entry),
+            PurchaseEntryTotalsFooter(
+              productCount: entry.items.length,
+              itemsSubtotal: entry.itemsSubtotal,
+              invoiceDiscountPercent: entry.invoiceDiscountPercent,
+              invoiceDiscountAmount: entry.invoiceDiscountAmount,
+              additionalDiscountPercent: entry.additionalDiscountPercent,
+              additionalDiscountAmount: entry.additionalDiscountAmount,
+              taxLabel:
+                  '${entry.taxName} (${AppTaxLabel.formatRate(entry.taxRate)}%)',
+              taxAmount: entry.taxAmount,
+              total: entry.total,
+            ),
           ],
         ),
       ),
@@ -336,80 +349,6 @@ class _ItemRow extends StatelessWidget {
         NumberFormatter.convertToMoneyLike(item.discountValue),
       PurchaseDiscountType.none => '—',
     };
-  }
-}
-
-class _Footer extends StatelessWidget {
-  const _Footer({required this.entry});
-
-  final PurchaseEntryInDb entry;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 40,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Productos: ${entry.items.length}',
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-            ),
-            const SizedBox(width: 32),
-            const Text(
-              'Subtotal: ',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-            ),
-            Text(
-              NumberFormatter.convertToMoneyLike(entry.itemsSubtotal),
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-            ),
-            if (entry.invoiceDiscountPercent > 0) ...[
-              const SizedBox(width: 16),
-              Text(
-                'Desc. factura (${entry.invoiceDiscountPercent.toStringAsFixed(2)}%): ',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-              ),
-              Text(
-                NumberFormatter.convertToMoneyLike(entry.invoiceDiscountAmount),
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                  color: Colors.red.shade700,
-                ),
-              ),
-            ],
-            if (entry.additionalDiscountPercent > 0) ...[
-              const SizedBox(width: 16),
-              Text(
-                'Desc. adicional (${entry.additionalDiscountPercent.toStringAsFixed(2)}%): ',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-              ),
-              Text(
-                NumberFormatter.convertToMoneyLike(entry.additionalDiscountAmount),
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                  color: Colors.red.shade700,
-                ),
-              ),
-            ],
-            const SizedBox(width: 24),
-            const Text(
-              'Total: ',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            Text(
-              NumberFormatter.convertToMoneyLike(entry.total),
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
-            ),
-            const SizedBox(width: 8),
-          ],
-        ),
-      ),
-    );
   }
 }
 

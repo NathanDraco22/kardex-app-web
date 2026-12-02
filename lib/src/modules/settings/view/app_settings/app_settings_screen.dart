@@ -15,6 +15,7 @@ import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/src/tools/uploaders/image_uploader.dart';
 import 'currency_settings_dialog.dart';
 import 'tax_id_label_settings_dialog.dart';
+import 'tax_settings_dialog.dart';
 
 class AppSettingsScreen extends StatelessWidget {
   const AppSettingsScreen({super.key});
@@ -72,6 +73,8 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   bool _showInvoiceItemsSummary = false;
   bool _showInvoiceOrderCreator = false;
   String _taxIdLabel = 'RUC';
+  String _taxName = 'IVA';
+  double _taxRate = 15.0;
   ProductFeatureScope _invoiceExpirationAndBatchMode = ProductFeatureScope.none;
   ProductFeatureScope _saleUniqueIdMode = ProductFeatureScope.none;
   PurchaseEntrySettings _purchaseEntries = PurchaseEntrySettings.defaults;
@@ -144,6 +147,8 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
     _exchangeRate = settings.exchangeRate;
     _companyLogoUrl = settings.companyLogoUrl;
     _taxIdLabel = settings.taxIdLabel;
+    _taxName = settings.taxName;
+    _taxRate = settings.taxRate;
   }
 
   static const double _fallbackProfitMargin = 20.0;
@@ -431,6 +436,18 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
     }
   }
 
+  Future<void> _openTaxSettingsDialog() async {
+    final saved = await showTaxSettingsDialog(
+      context,
+      currentName: _taxName,
+      currentRate: _taxRate,
+    );
+
+    if (saved == true && mounted) {
+      _showSettingsSnackBar("Configuración de impuesto actualizada");
+    }
+  }
+
   void _showSettingsSnackBar(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -651,6 +668,80 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: hasRate ? Colors.teal.shade900 : Colors.orange.shade800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTaxSettingsSummaryTile({required bool isSaving}) {
+    final formattedRate = AppTaxLabel.formatRate(_taxRate);
+    final preset = AppTaxLabel.tryFromLabel(_taxName);
+    final subtitle = preset != null
+        ? '${preset.label} ($formattedRate%)  ·  ${preset.countries}'
+        : '$_taxName ($formattedRate%)  ·  Personalizado';
+
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: Colors.teal.shade100),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: isSaving ? null : _openTaxSettingsDialog,
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.teal.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.percent_rounded,
+                  color: Colors.teal.shade700,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            "Impuesto",
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.edit_outlined,
+                          size: 18,
+                          color: Colors.teal.shade700,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.teal.shade900,
                       ),
                     ),
                   ],
@@ -1249,6 +1340,8 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                   _buildCurrencySummaryTile(isSaving: isSaving),
                   const SizedBox(height: 12),
                   _buildTaxIdLabelSummaryTile(isSaving: isSaving),
+                  const SizedBox(height: 12),
+                  _buildTaxSettingsSummaryTile(isSaving: isSaving),
                   const SizedBox(height: 12),
                   _buildInvoiceSecondaryTotalSwitch(isSaving: isSaving),
                   const SizedBox(height: 12),

@@ -1,3 +1,14 @@
+## Impuesto global en AppSettings e integración en Entradas por Compra (2026-12-01)
+
+- **Objetivo:** Permitir configurar el nombre y porcentaje del impuesto en `AppSettings` (por defecto `IVA` y `15%`, enfocado en México, Centroamérica y Colombia) y usarlo en **Entradas por Compra** para calcular el costo efectivo de inventario y el total de la compra.
+- **Paquete `kardex_business`:**
+  - Nuevo enum `AppTaxLabel` (`IVA`, `ISV`, `ITBMS` + personalizado) en `lib/src/domain/models/app_setting/app_tax_label.dart`.
+  - Agregados `taxName` y `taxRate` en `AppSettingModel`, `UpdateAppSetting` y `AppSettingsPolicy` (`taxName`, `taxRate`, `formattedTaxLabel`).
+  - Extendidos `PurchaseEntryPricingPolicy` (`taxAmount`, `taxBasisPoints`, `applyTaxFlags`) y `purchase_entry_model.dart` (`applyTax`, `taxAmount`, `taxName`, `taxRate`).
+- **UI de Configuración (`app_settings`):** nuevo diálogo `showTaxSettingsDialog` (`tax_settings_dialog.dart`) y tarjeta resumen `_buildTaxSettingsSummaryTile` en `AppSettingsScreen` con guardado parcial inmediato.
+- **UI de Entradas por Compra (`purchase_entries`):** switch por línea **"Aplica \<taxName\> (\<taxRate>%)"** en `PurchaseProductForm` (`PurchaseProductDialog` / `PurchaseProductModal`), actualización en vivo de `_CostSummaryCard`, `_LineTotalsCard`, `_BottomBar`, `PurchaseEntryViewController` y desglose de impuesto en pies de tabla/detalle web y mobile.
+- **Regla `main`/`lite`:** implementado en `main`; sincronización con `lite` pendiente.
+
 ## Corrección de costos efectivos en Ingreso por Compras (2026-12-01)
 
 - **M-01 (MEDIO):** el resumen del diálogo/modal de producto ahora presenta el costo efectivo por la unidad seleccionada (`displayEffectiveCost`) además de los costos por unidad base y por unidad de precio. La regla de presentación se centralizó en `PurchaseEntryPricingPolicy.effectiveCostPresentations`: empaque discreto → `effectiveBaseUnitCost` como principal; escala decimal continua → `effectivePriceUnitCost` como principal; la unidad seleccionada se muestra cuando difiere y no se duplica. La tabla del formulario, el detalle web y las tarjetas mobile consumen la misma presentación.

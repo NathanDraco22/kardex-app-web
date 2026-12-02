@@ -39,6 +39,7 @@ class PurchaseEntryLineCalculation {
   final int grossSubtotal;
   final int discountAmount;
   final int netLineTotal;
+  final int taxAmount;
   final int finalLineTotal;
   final int totalQuantity;
   final int effectiveBaseUnitCost;
@@ -48,6 +49,7 @@ class PurchaseEntryLineCalculation {
     required this.grossSubtotal,
     required this.discountAmount,
     required this.netLineTotal,
+    this.taxAmount = 0,
     required this.finalLineTotal,
     required this.totalQuantity,
     required this.effectiveBaseUnitCost,
@@ -59,12 +61,14 @@ class PurchaseEntryTotalsCalculation {
   final int itemsSubtotal;
   final int invoiceDiscountAmount;
   final int additionalDiscountAmount;
+  final int taxAmount;
   final int total;
 
   const PurchaseEntryTotalsCalculation({
     required this.itemsSubtotal,
     required this.invoiceDiscountAmount,
     required this.additionalDiscountAmount,
+    this.taxAmount = 0,
     required this.total,
   });
 }
@@ -107,6 +111,7 @@ class PurchaseEntryPricingPolicy {
     int discountValue = 0,
     int invoiceBasisPoints = 0,
     int additionalBasisPoints = 0,
+    int taxBasisPoints = 0,
   }) {
     final safeFactor = priceUnitFactor < 1 ? 1 : priceUnitFactor;
     final safeQuantity = quantity < 0 ? 0 : quantity;
@@ -143,9 +148,16 @@ class PurchaseEntryPricingPolicy {
       afterInvoice * safeAdditionalBp,
       purchaseEntryMaxBasisPoints,
     );
-    final finalLineTotal = afterInvoice - lineAdditionalDiscount < 0
+    final afterDiscounts = afterInvoice - lineAdditionalDiscount < 0
         ? 0
         : afterInvoice - lineAdditionalDiscount;
+
+    final safeTaxBp = taxBasisPoints.clamp(0, purchaseEntryMaxBasisPoints);
+    final taxAmount = divRoundHalfUp(
+      afterDiscounts * safeTaxBp,
+      purchaseEntryMaxBasisPoints,
+    );
+    final finalLineTotal = afterDiscounts + taxAmount;
 
     final totalQuantity = safeQuantity + safeBonus;
 
@@ -168,6 +180,7 @@ class PurchaseEntryPricingPolicy {
       grossSubtotal: grossSubtotal,
       discountAmount: discountAmount,
       netLineTotal: netLineTotal,
+      taxAmount: taxAmount,
       finalLineTotal: finalLineTotal,
       totalQuantity: totalQuantity,
       effectiveBaseUnitCost: effectiveBaseUnitCost,
@@ -181,6 +194,8 @@ class PurchaseEntryPricingPolicy {
     List<int> netLineTotals, {
     int invoiceBasisPoints = 0,
     int additionalBasisPoints = 0,
+    List<bool>? applyTaxFlags,
+    int taxBasisPoints = 0,
   }) {
     final itemsSubtotal = netLineTotals.fold<int>(
       0,
@@ -200,14 +215,49 @@ class PurchaseEntryPricingPolicy {
       afterInvoiceDiscount * safeAdditionalBp,
       purchaseEntryMaxBasisPoints,
     );
-    final total = afterInvoiceDiscount - additionalDiscountAmount < 0
-        ? 0
-        : afterInvoiceDiscount - additionalDiscountAmount;
+    final afterAdditionalDiscount =
+        afterInvoiceDiscount - additionalDiscountAmount < 0
+            ? 0
+            : afterInvoiceDiscount - additionalDiscountAmount;
+
+    final safeTaxBp = taxBasisPoints.clamp(0, purchaseEntryMaxBasisPoints);
+    var taxAmount = 0;
+    if (applyTaxFlags != null && safeTaxBp > 0) {
+      var taxableSubtotal = 0;
+      final count = netLineTotals.length < applyTaxFlags.length
+          ? netLineTotals.length
+          : applyTaxFlags.length;
+      for (var i = 0; i < count; i++) {
+        if (applyTaxFlags[i]) {
+          final value = netLineTotals[i];
+          taxableSubtotal += value < 0 ? 0 : value;
+        }
+      }
+      final taxableInvoiceDisc = divRoundHalfUp(
+        taxableSubtotal * safeInvoiceBp,
+        purchaseEntryMaxBasisPoints,
+      );
+      final taxableAfterInvoice = taxableSubtotal - taxableInvoiceDisc;
+      final taxableAdditionalDisc = divRoundHalfUp(
+        taxableAfterInvoice * safeAdditionalBp,
+        purchaseEntryMaxBasisPoints,
+      );
+      final taxableNet = taxableAfterInvoice - taxableAdditionalDisc < 0
+          ? 0
+          : taxableAfterInvoice - taxableAdditionalDisc;
+      taxAmount = divRoundHalfUp(
+        taxableNet * safeTaxBp,
+        purchaseEntryMaxBasisPoints,
+      );
+    }
+
+    final total = afterAdditionalDiscount + taxAmount;
 
     return PurchaseEntryTotalsCalculation(
       itemsSubtotal: itemsSubtotal,
       invoiceDiscountAmount: invoiceDiscountAmount,
       additionalDiscountAmount: additionalDiscountAmount,
+      taxAmount: taxAmount,
       total: total,
     );
   }

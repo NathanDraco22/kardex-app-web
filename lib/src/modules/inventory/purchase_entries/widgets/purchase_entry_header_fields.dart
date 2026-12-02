@@ -1,7 +1,10 @@
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/form/view_controller.dart';
 import 'package:kardex_app_front/src/tools/input_formatters.dart';
+import 'package:kardex_app_front/widgets/buttons/elevated_ctrl_button.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
 import 'package:kardex_business/kardex_business.dart';
 
@@ -14,11 +17,13 @@ class PurchaseEntryHeaderFields extends StatefulWidget {
     required this.viewController,
     required this.isEditing,
     this.compact = false,
+    this.onSave,
   });
 
   final PurchaseEntryViewController viewController;
   final bool isEditing;
   final bool compact;
+  final VoidCallback? onSave;
 
   @override
   State<PurchaseEntryHeaderFields> createState() =>
@@ -70,13 +75,14 @@ class _PurchaseEntryHeaderFieldsState extends State<PurchaseEntryHeaderFields> {
       return Card(
         margin: EdgeInsets.zero,
         child: Padding(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildSupplierField(),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (widget.isEditing)
                     Expanded(
@@ -90,18 +96,24 @@ class _PurchaseEntryHeaderFieldsState extends State<PurchaseEntryHeaderFields> {
                   Expanded(child: _buildSupplierDocField()),
                 ],
               ),
-              const SizedBox(height: 8),
-              _buildDateField(),
-              const SizedBox(height: 8),
-              _buildPaymentTypeField(),
-              const SizedBox(height: 8),
-              _buildSwitches(),
+              const SizedBox(height: 6),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: _buildDateField()),
+                  const SizedBox(width: 8),
+                  Expanded(child: _buildPaymentTypeField()),
+                ],
+              ),
+              _buildCreditTermHint(),
+              const SizedBox(height: 6),
+              _buildExpenseSwitch(dense: true),
               if (viewController.policy.allowsInvoiceDiscount ||
                   viewController.policy.allowsAdditionalDiscount) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 _buildDiscountsFields(),
               ],
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               _buildObservationsField(),
             ],
           ),
@@ -110,19 +122,21 @@ class _PurchaseEntryHeaderFieldsState extends State<PurchaseEntryHeaderFields> {
     }
 
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
           width: 380,
           child: Card(
             margin: EdgeInsets.zero,
             child: Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildSupplierField(),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (widget.isEditing)
                         Expanded(
@@ -136,35 +150,34 @@ class _PurchaseEntryHeaderFieldsState extends State<PurchaseEntryHeaderFields> {
                       Expanded(child: _buildSupplierDocField()),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(child: _buildDateField()),
                       const SizedBox(width: 8),
                       Expanded(child: _buildPaymentTypeField()),
                     ],
                   ),
+                  _buildCreditTermHint(),
                 ],
               ),
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 4),
         Expanded(
           child: Card(
             margin: EdgeInsets.zero,
             child: Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildSwitches(),
-                  if (viewController.policy.allowsInvoiceDiscount ||
-                      viewController.policy.allowsAdditionalDiscount) ...[
-                    const SizedBox(height: 8),
-                    _buildDiscountsFields(),
-                  ],
-                  const SizedBox(height: 8),
+                  _buildWebActionsRow(),
+                  const SizedBox(height: 6),
+                  _buildExpenseAndDiscountsRow(),
+                  const SizedBox(height: 6),
                   _buildObservationsField(),
                 ],
               ),
@@ -240,116 +253,191 @@ class _PurchaseEntryHeaderFieldsState extends State<PurchaseEntryHeaderFields> {
   }
 
   Widget _buildPaymentTypeField() {
-    return DropdownButtonFormField<PurchasePaymentType>(
-      key: ValueKey('payment_${viewController.paymentType.name}'),
-      initialValue: viewController.paymentType,
-      isExpanded: true,
-      decoration: const InputDecoration(
-        labelText: 'Tipo de pago',
-        border: OutlineInputBorder(),
-        isDense: true,
-        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      ),
-      items: const [
-        DropdownMenuItem(
-          value: PurchasePaymentType.cash,
-          child: Text('Contado'),
-        ),
-        DropdownMenuItem(
-          value: PurchasePaymentType.credit,
-          child: Text('Crédito'),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Tipo de pago'),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<PurchasePaymentType>(
+          key: ValueKey('payment_${viewController.paymentType.name}'),
+          initialValue: viewController.paymentType,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            border: OutlineInputBorder(),
+            isDense: true,
+            contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          ),
+          items: const [
+            DropdownMenuItem(
+              value: PurchasePaymentType.cash,
+              child: Text('Contado'),
+            ),
+            DropdownMenuItem(
+              value: PurchasePaymentType.credit,
+              child: Text('Crédito'),
+            ),
+          ],
+          onChanged: (value) {
+            if (value == null) return;
+            viewController.paymentType = value;
+          },
         ),
       ],
-      onChanged: (value) {
-        if (value == null) return;
-        viewController.paymentType = value;
-      },
     );
   }
 
-  Widget _buildSwitches() {
+  Widget _buildCreditTermHint() {
+    final supplier = viewController.selectedSupplier;
+    if (viewController.paymentType != PurchasePaymentType.credit ||
+        supplier == null ||
+        supplier.creditDays <= 0) {
+      return const SizedBox.shrink();
+    }
+    final days = supplier.creditDays;
+    final daysLabel = days == 1 ? '1 día' : '$days días';
+    final docDate = viewController.docDate;
+    final duePart = docDate == null
+        ? ''
+        : ' · Vence: ${DateTimeTool.formatddMMyy(docDate.add(Duration(days: days)))}';
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          Icon(
+            Icons.event_available_outlined,
+            size: 13,
+            color: Colors.indigo.shade700,
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              'Plazo proveedor: $daysLabel$duePart',
+              style: TextStyle(
+                fontSize: 11.5,
+                color: Colors.indigo.shade700,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildExpenseSwitch({bool dense = false}) {
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: dense,
+      title: const Text(
+        'Gastos / CxP',
+        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+      ),
+      subtitle: const Text(
+        'Registrar al aprobar',
+        style: TextStyle(fontSize: 11),
+      ),
+      value: viewController.registerAsExpense,
+      onChanged: (value) => viewController.registerAsExpense = value,
+    );
+  }
+
+  Widget _buildWebActionsRow() {
     return Row(
+      spacing: 8,
       children: [
-        Expanded(
-          child: SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            dense: widget.compact,
-            title: const Text(
-              'Kárdex',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-            ),
-            subtitle: const Text(
-              'Sugerido; se confirma al aprobar',
-              style: TextStyle(fontSize: 11),
-            ),
-            value: viewController.useKardex,
-            onChanged: (value) => viewController.useKardex = value,
+        ElevatedCtrlButton(
+          hotKey: '4',
+          onPressed: () => context.pushNamed('suppliers-catalog'),
+          icon: FluentIcons.building_multiple_20_filled,
+          label: 'Proveedores',
+        ),
+        ElevatedCtrlButton(
+          hotKey: '5',
+          onPressed: () => context.pushNamed('product-list'),
+          icon: FluentIcons.cube_12_filled,
+          label: 'Productos',
+        ),
+        const Spacer(),
+        ElevatedCtrlButton(
+          hotKey: 'G',
+          onPressed: viewController.canSave ? widget.onSave : null,
+          icon: Icons.save,
+          label: 'Guardar Pendiente',
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _buildDiscountTextFields({bool compactWidths = false}) {
+    Widget wrap(double width, Widget child) {
+      return compactWidths ? SizedBox(width: width, child: child) : Expanded(child: child);
+    }
+
+    return [
+      if (viewController.policy.allowsInvoiceDiscount)
+        wrap(
+          140,
+          TitleTextField(
+            title: 'Desc. factura (%)',
+            controller: _invoiceDiscountController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: const [DecimalTextInputFormatter()],
+            onChanged: (value) {
+              viewController.invoiceDiscountPercent =
+                  double.tryParse(value.replaceAll(',', '.')) ?? 0;
+            },
           ),
         ),
+      if (viewController.policy.allowsInvoiceDiscount &&
+          viewController.policy.allowsAdditionalDiscount)
         const SizedBox(width: 8),
-        Expanded(
-          child: SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            dense: widget.compact,
-            title: const Text(
-              'Gastos / CxP',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-            ),
-            subtitle: const Text(
-              'Registrar al aprobar',
-              style: TextStyle(fontSize: 11),
-            ),
-            value: viewController.registerAsExpense,
-            onChanged: (value) => viewController.registerAsExpense = value,
+      if (viewController.policy.allowsAdditionalDiscount)
+        wrap(
+          160,
+          TitleTextField(
+            title: compactWidths
+                ? 'Desc. adicional (%)'
+                : 'Desc. adicional / pronto pago (%)',
+            controller: _additionalDiscountController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: const [DecimalTextInputFormatter()],
+            onChanged: (value) {
+              viewController.additionalDiscountPercent =
+                  double.tryParse(value.replaceAll(',', '.')) ?? 0;
+            },
           ),
         ),
+    ];
+  }
+
+  Widget _buildExpenseAndDiscountsRow() {
+    final discountFields = _buildDiscountTextFields(compactWidths: true);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        SizedBox(
+          width: 200,
+          child: _buildExpenseSwitch(dense: true),
+        ),
+        if (discountFields.isNotEmpty) ...[
+          const SizedBox(width: 8),
+          ...discountFields,
+        ],
+        const Spacer(),
       ],
     );
   }
 
   Widget _buildDiscountsFields() {
-    return Row(
-      children: [
-        if (viewController.policy.allowsInvoiceDiscount)
-          Expanded(
-            child: TitleTextField(
-              title: 'Desc. factura (%)',
-              controller: _invoiceDiscountController,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: const [DecimalTextInputFormatter()],
-              onChanged: (value) {
-                viewController.invoiceDiscountPercent =
-                    double.tryParse(value.replaceAll(',', '.')) ?? 0;
-              },
-            ),
-          ),
-        if (viewController.policy.allowsInvoiceDiscount &&
-            viewController.policy.allowsAdditionalDiscount)
-          const SizedBox(width: 8),
-        if (viewController.policy.allowsAdditionalDiscount)
-          Expanded(
-            child: TitleTextField(
-              title: 'Desc. adicional / pronto pago (%)',
-              controller: _additionalDiscountController,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: const [DecimalTextInputFormatter()],
-              onChanged: (value) {
-                viewController.additionalDiscountPercent =
-                    double.tryParse(value.replaceAll(',', '.')) ?? 0;
-              },
-            ),
-          ),
-      ],
-    );
+    return Row(children: _buildDiscountTextFields());
   }
 
   Widget _buildObservationsField() {
     return TitleTextField(
       title: 'Observaciones',
       controller: _observationsController,
-      maxLines: widget.compact ? 2 : 1,
+      maxLines: 2,
       onChanged: (value) => viewController.observations = value,
     );
   }

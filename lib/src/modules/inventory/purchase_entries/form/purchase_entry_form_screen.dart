@@ -40,8 +40,12 @@ class _PurchaseEntryFormScreenState extends State<PurchaseEntryFormScreen> {
   @override
   void initState() {
     super.initState();
-    final settings = getIt<AppSettingsCubit>().policy.purchaseEntries;
-    _viewController = PurchaseEntryViewController(settings: settings);
+    final policy = getIt<AppSettingsCubit>().policy;
+    _viewController = PurchaseEntryViewController(
+      settings: policy.purchaseEntries,
+      taxName: policy.taxName,
+      taxRate: policy.taxRate,
+    );
     _editingEntry = widget.initialEntry;
 
     if (widget.isEditing) {

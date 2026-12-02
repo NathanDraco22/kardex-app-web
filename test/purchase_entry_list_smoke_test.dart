@@ -15,11 +15,11 @@ PurchaseEntriesRepository _repository() {
   return PurchaseEntriesRepository(_FakePurchaseEntriesDataSource());
 }
 
-PurchaseEntrySummaryInDb _summary({
+PurchaseEntryInDb _summary({
   String id = 'pe1',
   PurchaseEntryStatus status = PurchaseEntryStatus.pending,
 }) {
-  return PurchaseEntrySummaryInDb.fromJson({
+  return PurchaseEntryInDb.fromJson({
     'id': id,
     'docNumber': 'C-0001',
     'supplierDocNumber': 'F-001',
@@ -32,7 +32,12 @@ PurchaseEntrySummaryInDb _summary({
     'useKardex': true,
     'itemsSubtotal': 90000,
     'total': 76950,
-    'itemsCount': 3,
+    'items': [
+      {'productId': 'p1', 'productName': 'Producto 1'},
+      {'productId': 'p2', 'productName': 'Producto 2'},
+      {'productId': 'p3', 'productName': 'Producto 3'},
+    ],
+    'createdBy': {'id': 'u1', 'name': 'Admin'},
     'createdAt': 1700000000000,
   });
 }

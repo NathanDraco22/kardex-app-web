@@ -75,6 +75,8 @@ class PurchaseEntryItem {
   final int grossSubtotal;
   final int discountAmount;
   final int netLineTotal;
+  final bool applyTax;
+  final int taxAmount;
   final int finalLineTotal;
   final int effectiveBaseUnitCost;
   final int effectivePriceUnitCost;
@@ -105,6 +107,8 @@ class PurchaseEntryItem {
     this.grossSubtotal = 0,
     this.discountAmount = 0,
     this.netLineTotal = 0,
+    this.applyTax = false,
+    this.taxAmount = 0,
     this.finalLineTotal = 0,
     this.effectiveBaseUnitCost = 0,
     this.effectivePriceUnitCost = 0,
@@ -139,6 +143,8 @@ class PurchaseEntryItem {
       grossSubtotal: (json['grossSubtotal'] as num?)?.toInt() ?? 0,
       discountAmount: (json['discountAmount'] as num?)?.toInt() ?? 0,
       netLineTotal: (json['netLineTotal'] as num?)?.toInt() ?? 0,
+      applyTax: json['applyTax'] as bool? ?? false,
+      taxAmount: (json['taxAmount'] as num?)?.toInt() ?? 0,
       finalLineTotal: (json['finalLineTotal'] as num?)?.toInt() ?? 0,
       effectiveBaseUnitCost:
           (json['effectiveBaseUnitCost'] as num?)?.toInt() ?? 0,
@@ -174,6 +180,8 @@ class PurchaseEntryItem {
       'grossSubtotal': grossSubtotal,
       'discountAmount': discountAmount,
       'netLineTotal': netLineTotal,
+      'applyTax': applyTax,
+      'taxAmount': taxAmount,
       'finalLineTotal': finalLineTotal,
       'effectiveBaseUnitCost': effectiveBaseUnitCost,
       'effectivePriceUnitCost': effectivePriceUnitCost,
@@ -206,6 +214,8 @@ class PurchaseEntryItem {
     int? grossSubtotal,
     int? discountAmount,
     int? netLineTotal,
+    bool? applyTax,
+    int? taxAmount,
     int? finalLineTotal,
     int? effectiveBaseUnitCost,
     int? effectivePriceUnitCost,
@@ -236,6 +246,8 @@ class PurchaseEntryItem {
       grossSubtotal: grossSubtotal ?? this.grossSubtotal,
       discountAmount: discountAmount ?? this.discountAmount,
       netLineTotal: netLineTotal ?? this.netLineTotal,
+      applyTax: applyTax ?? this.applyTax,
+      taxAmount: taxAmount ?? this.taxAmount,
       finalLineTotal: finalLineTotal ?? this.finalLineTotal,
       effectiveBaseUnitCost:
           effectiveBaseUnitCost ?? this.effectiveBaseUnitCost,
@@ -262,6 +274,7 @@ class CreatePurchaseEntryItem {
   final int cost;
   final PurchaseDiscountType discountType;
   final int discountValue;
+  final bool applyTax;
   final int selectedPriceLevel;
   final int? updatedSalePrice;
   final int? expirationDate;
@@ -275,6 +288,7 @@ class CreatePurchaseEntryItem {
     required this.cost,
     this.discountType = PurchaseDiscountType.none,
     this.discountValue = 0,
+    this.applyTax = false,
     this.selectedPriceLevel = 1,
     this.updatedSalePrice,
     this.expirationDate,
@@ -292,6 +306,7 @@ class CreatePurchaseEntryItem {
         json['discountType'] as String?,
       ),
       discountValue: (json['discountValue'] as num?)?.toInt() ?? 0,
+      applyTax: json['applyTax'] as bool? ?? false,
       selectedPriceLevel: (json['selectedPriceLevel'] as num?)?.toInt() ?? 1,
       updatedSalePrice: (json['updatedSalePrice'] as num?)?.toInt(),
       expirationDate: (json['expirationDate'] as num?)?.toInt(),
@@ -308,6 +323,7 @@ class CreatePurchaseEntryItem {
       'cost': cost,
       'discountType': discountType.name,
       'discountValue': discountValue,
+      'applyTax': applyTax,
       'selectedPriceLevel': selectedPriceLevel,
       'updatedSalePrice': updatedSalePrice,
       'expirationDate': expirationDate,
@@ -328,6 +344,9 @@ class BasePurchaseEntry {
   final double additionalDiscountPercent;
   final int additionalDiscountAmount;
   final int itemsSubtotal;
+  final String taxName;
+  final double taxRate;
+  final int taxAmount;
   final int total;
   final bool useKardex;
   final bool registerAsExpense;
@@ -357,6 +376,9 @@ class BasePurchaseEntry {
     this.additionalDiscountPercent = 0,
     this.additionalDiscountAmount = 0,
     this.itemsSubtotal = 0,
+    this.taxName = 'IVA',
+    this.taxRate = 0,
+    this.taxAmount = 0,
     this.total = 0,
     this.useKardex = true,
     this.registerAsExpense = false,
@@ -391,6 +413,9 @@ class BasePurchaseEntry {
       'additionalDiscountPercent': additionalDiscountPercent,
       'additionalDiscountAmount': additionalDiscountAmount,
       'itemsSubtotal': itemsSubtotal,
+      'taxName': taxName,
+      'taxRate': taxRate,
+      'taxAmount': taxAmount,
       'total': total,
       'useKardex': useKardex,
       'registerAsExpense': registerAsExpense,
@@ -552,6 +577,9 @@ class PurchaseEntryInDb extends BasePurchaseEntry {
     super.additionalDiscountPercent,
     super.additionalDiscountAmount,
     super.itemsSubtotal,
+    super.taxName,
+    super.taxRate,
+    super.taxAmount,
     super.total,
     super.useKardex,
     super.registerAsExpense,
@@ -592,6 +620,11 @@ class PurchaseEntryInDb extends BasePurchaseEntry {
       additionalDiscountAmount:
           (json['additionalDiscountAmount'] as num?)?.toInt() ?? 0,
       itemsSubtotal: (json['itemsSubtotal'] as num?)?.toInt() ?? 0,
+      taxName: (json['taxName'] as String?)?.trim().isNotEmpty == true
+          ? (json['taxName'] as String).trim()
+          : 'IVA',
+      taxRate: (json['taxRate'] as num?)?.toDouble() ?? 0,
+      taxAmount: (json['taxAmount'] as num?)?.toInt() ?? 0,
       total: (json['total'] as num?)?.toInt() ?? 0,
       useKardex: json['useKardex'] as bool? ?? true,
       registerAsExpense: json['registerAsExpense'] as bool? ?? false,
@@ -649,6 +682,9 @@ class PurchaseEntrySummaryInDb {
   final PurchaseEntryStatus status;
   final bool useKardex;
   final int itemsSubtotal;
+  final String taxName;
+  final double taxRate;
+  final int taxAmount;
   final int total;
   final bool registerAsExpense;
   final String? expenseId;
@@ -669,6 +705,9 @@ class PurchaseEntrySummaryInDb {
     required this.status,
     this.useKardex = true,
     this.itemsSubtotal = 0,
+    this.taxName = 'IVA',
+    this.taxRate = 0,
+    this.taxAmount = 0,
     this.total = 0,
     this.registerAsExpense = false,
     this.expenseId,
@@ -693,6 +732,11 @@ class PurchaseEntrySummaryInDb {
       status: PurchaseEntryStatus.fromApi(json['status'] as String?),
       useKardex: json['useKardex'] as bool? ?? true,
       itemsSubtotal: (json['itemsSubtotal'] as num?)?.toInt() ?? 0,
+      taxName: (json['taxName'] as String?)?.trim().isNotEmpty == true
+          ? (json['taxName'] as String).trim()
+          : 'IVA',
+      taxRate: (json['taxRate'] as num?)?.toDouble() ?? 0,
+      taxAmount: (json['taxAmount'] as num?)?.toInt() ?? 0,
       total: (json['total'] as num?)?.toInt() ?? 0,
       registerAsExpense: json['registerAsExpense'] as bool? ?? false,
       expenseId: json['expenseId'] as String?,
@@ -719,6 +763,9 @@ class PurchaseEntrySummaryInDb {
       status: entry.status,
       useKardex: entry.useKardex,
       itemsSubtotal: entry.itemsSubtotal,
+      taxName: entry.taxName,
+      taxRate: entry.taxRate,
+      taxAmount: entry.taxAmount,
       total: entry.total,
       registerAsExpense: entry.registerAsExpense,
       expenseId: entry.expenseId,
@@ -742,6 +789,9 @@ class PurchaseEntrySummaryInDb {
       'status': status.name,
       'useKardex': useKardex,
       'itemsSubtotal': itemsSubtotal,
+      'taxName': taxName,
+      'taxRate': taxRate,
+      'taxAmount': taxAmount,
       'total': total,
       'registerAsExpense': registerAsExpense,
       'expenseId': expenseId,

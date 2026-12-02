@@ -19,13 +19,14 @@ class _DetailHeaderSection extends StatelessWidget {
     final createdAt = DateTime.fromMillisecondsSinceEpoch(entry.createdAt);
 
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          width: 380,
+          width: 390,
           child: Card(
             margin: EdgeInsets.zero,
             child: Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -38,7 +39,7 @@ class _DetailHeaderSection extends StatelessWidget {
                           readOnly: true,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       Expanded(
                         child: TitleTextField(
                           title: 'Fecha Doc',
@@ -46,27 +47,7 @@ class _DetailHeaderSection extends StatelessWidget {
                           readOnly: true,
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  TitleTextField(
-                    title: 'Proveedor',
-                    initialValue: entry.supplierName,
-                    readOnly: true,
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TitleTextField(
-                          title: 'N° Factura',
-                          initialValue: entry.supplierDocNumber.isEmpty
-                              ? '—'
-                              : entry.supplierDocNumber,
-                          readOnly: true,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       Expanded(
                         child: TitleTextField(
                           title: 'Tipo de pago',
@@ -77,7 +58,30 @@ class _DetailHeaderSection extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: TitleTextField(
+                          title: 'Proveedor',
+                          initialValue: entry.supplierName,
+                          readOnly: true,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: TitleTextField(
+                          title: 'N° Factura',
+                          initialValue: entry.supplierDocNumber.isEmpty
+                              ? '—'
+                              : entry.supplierDocNumber,
+                          readOnly: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
                   TitleTextField(
                     title: 'Creado por',
                     initialValue:
@@ -89,12 +93,12 @@ class _DetailHeaderSection extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 4),
         Expanded(
           child: Card(
             margin: EdgeInsets.zero,
             child: Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -126,20 +130,11 @@ class _DetailHeaderSection extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      _FlagChip(
-                        icon: entry.useKardex
-                            ? Icons.account_balance_outlined
-                            : Icons.bolt_outlined,
-                        label: entry.useKardex ? 'Kárdex' : 'Directo',
-                        color: entry.useKardex
-                            ? Colors.indigo.shade700
-                            : Colors.orange.shade800,
-                      ),
                       _FlagChip(
                         icon: Icons.receipt_long_outlined,
                         label: entry.registerAsExpense
@@ -158,33 +153,25 @@ class _DetailHeaderSection extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: TitleTextField(
-                              title: 'Observaciones',
-                              maxLines: 2,
-                              initialValue: entry.observations.isEmpty
-                                  ? 'Sin observaciones'
-                                  : entry.observations,
-                              readOnly: true,
-                            ),
-                          ),
+                  const Spacer(),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: TitleTextField(
+                          title: 'Observaciones',
+                          maxLines: 2,
+                          initialValue: entry.observations.isEmpty
+                              ? 'Sin observaciones'
+                              : entry.observations,
+                          readOnly: true,
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: _StatusPanel(entry: entry),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: _StatusPanel(entry: entry)),
+                    ],
                   ),
                 ],
               ),
@@ -251,8 +238,8 @@ class _StatusPanel extends StatelessWidget {
             border: Border.all(color: Colors.amber.shade300),
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Row(
                 children: [
@@ -288,8 +275,7 @@ class _StatusPanel extends StatelessWidget {
           title: 'Aprobado por: ${entry.approvedBy?.name ?? '—'}',
           date: entry.approvedAt,
           lines: [
-            'Kárdex: ${entry.useKardex ? 'Sí' : 'No'} · '
-                'Gasto/CxP: ${entry.registerAsExpense ? 'Sí' : 'No'}',
+            'Gasto/CxP: ${entry.registerAsExpense ? 'Sí' : 'No'}',
           ],
         ),
       PurchaseEntryStatus.cancelled => _ResultPanel(

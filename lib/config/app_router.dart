@@ -71,7 +71,6 @@ import 'package:kardex_app_front/src/modules/home/view/home_screen.dart';
 import 'package:kardex_app_front/src/modules/inventory/adjustment_request/adjustment_request_detail_screen.dart';
 import 'package:kardex_app_front/src/modules/inventory/adjustment_request/adjustment_request_form_screen.dart';
 import 'package:kardex_app_front/src/modules/inventory/adjustment_request/adjustment_request_list_screen.dart';
-import 'package:kardex_app_front/src/modules/inventory/purchase_entries/detail/purchase_entry_detail_screen.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/form/purchase_entry_form_screen.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/list/purchase_entry_list_screen.dart';
 import 'package:kardex_app_front/src/modules/inventory/adjust_entry/adjust_entry_screen.dart';
@@ -649,19 +648,6 @@ class AppRouter {
             path: "purchase-entries/create",
             name: RouteNames.purchaseEntryCreate,
             builder: (context, state) => const PurchaseEntryFormScreen(),
-          ),
-          GoRoute(
-            path: "purchase-entries/:purchaseEntryId",
-            name: RouteNames.purchaseEntryDetail,
-            builder: (context, state) {
-              final purchaseEntryId =
-                  state.pathParameters['purchaseEntryId'] ?? '';
-              final extra = state.extra;
-              return PurchaseEntryDetailScreen(
-                purchaseEntryId: purchaseEntryId,
-                initialEntry: extra is PurchaseEntryInDb ? extra : null,
-              );
-            },
           ),
           GoRoute(
             path: "purchase-entries/:purchaseEntryId/edit",

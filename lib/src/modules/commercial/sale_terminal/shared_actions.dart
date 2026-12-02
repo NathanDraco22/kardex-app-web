@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/constants/route_names.dart';
 import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/cubits/shift/shift_cubit.dart';
@@ -185,8 +186,8 @@ Future<void> openPendingClientsModal(
 /// Abre directamente el diálogo de movimientos de efectivo.
 ///
 /// Con turnos activos usa el turno abierto de la sucursal actual. Con turnos
-/// desactivados abre los Movimientos de Caja de la sucursal y el usuario
-/// actuales (Admin/root ven todos los usuarios).
+/// desactivados abre los Movimientos de Caja de la sucursal filtrados por el
+/// usuario loggeado.
 Future<void> openShiftCashMovementsModal(
   BuildContext context, {
   SaleTerminalViewController? viewController,
@@ -197,7 +198,7 @@ Future<void> openShiftCashMovementsModal(
   if (settingsCubit == null || settingsCubit.currentSettings == null) return;
 
   if (!settingsCubit.policy.useShifts) {
-    await showUserCashMovements(context);
+    await showUserCashMovements(context, onlyCurrentUser: true);
     if (context.mounted) {
       viewController?.requestSearchFocus();
     }
@@ -211,6 +212,25 @@ Future<void> openShiftCashMovementsModal(
   if (activeShift == null) return;
 
   await showCashMovementsListDialog(context, shift: activeShift);
+
+  if (context.mounted) {
+    viewController?.requestSearchFocus();
+  }
+}
+
+/// Navega a la vista "Arqueo y Resultados por Usuario" cuando los turnos están
+/// deshabilitados (`useShifts == false`).
+Future<void> openUserOperationsResults(
+  BuildContext context, {
+  SaleTerminalViewController? viewController,
+}) async {
+  final settingsCubit = getIt.isRegistered<AppSettingsCubit>()
+      ? getIt<AppSettingsCubit>()
+      : null;
+  if (settingsCubit == null || settingsCubit.currentSettings == null) return;
+  if (settingsCubit.policy.useShifts) return;
+
+  await context.pushNamed(RouteNames.userOperationsResults);
 
   if (context.mounted) {
     viewController?.requestSearchFocus();

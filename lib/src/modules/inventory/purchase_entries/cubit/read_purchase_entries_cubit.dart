@@ -190,11 +190,10 @@ class ReadPurchaseEntriesCubit extends Cubit<ReadPurchaseEntriesState> {
   void _markCreated(PurchaseEntryInDb item) {
     final currentState = state;
     if (currentState is! ReadPurchaseEntriesSuccess) return;
-    final summary = PurchaseEntrySummaryInDb.fromPurchaseEntry(item);
-    if (!_matchesFilters(summary)) return;
+    if (!_matchesFilters(item)) return;
 
     final alreadyPresent =
-        currentState.items.any((entry) => entry.id == summary.id);
+        currentState.items.any((entry) => entry.id == item.id);
     if (alreadyPresent) {
       _markUpdated(item);
       return;
@@ -202,22 +201,20 @@ class ReadPurchaseEntriesCubit extends Cubit<ReadPurchaseEntriesState> {
 
     _offset += 1;
     emit(
-      currentState.copyWith(items: [summary, ...currentState.items]),
+      currentState.copyWith(items: [item, ...currentState.items]),
     );
   }
 
   void _markUpdated(PurchaseEntryInDb item) {
     final currentState = state;
     if (currentState is! ReadPurchaseEntriesSuccess) return;
-    final summary = PurchaseEntrySummaryInDb.fromPurchaseEntry(item);
-    final index =
-        currentState.items.indexWhere((entry) => entry.id == summary.id);
-    final matches = _matchesFilters(summary);
+    final index = currentState.items.indexWhere((entry) => entry.id == item.id);
+    final matches = _matchesFilters(item);
 
     if (index == -1) {
       if (!matches) return;
       _offset += 1;
-      emit(currentState.copyWith(items: [summary, ...currentState.items]));
+      emit(currentState.copyWith(items: [item, ...currentState.items]));
       return;
     }
 
@@ -226,15 +223,15 @@ class ReadPurchaseEntriesCubit extends Cubit<ReadPurchaseEntriesState> {
       emit(
         currentState.copyWith(
           items: currentState.items
-              .where((entry) => entry.id != summary.id)
+              .where((entry) => entry.id != item.id)
               .toList(growable: false),
         ),
       );
       return;
     }
 
-    final updatedItems = List<PurchaseEntrySummaryInDb>.of(currentState.items);
-    updatedItems[index] = summary;
+    final updatedItems = List<PurchaseEntryInDb>.of(currentState.items);
+    updatedItems[index] = item;
     emit(currentState.copyWith(items: updatedItems));
   }
 
@@ -255,7 +252,7 @@ class ReadPurchaseEntriesCubit extends Cubit<ReadPurchaseEntriesState> {
     );
   }
 
-  bool _matchesFilters(PurchaseEntrySummaryInDb item) {
+  bool _matchesFilters(PurchaseEntryInDb item) {
     if (item.branchId != branchId) return false;
     if (status != null && item.status.name != status) return false;
     if (paymentType != null && item.paymentType.name != paymentType) {

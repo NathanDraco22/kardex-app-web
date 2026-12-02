@@ -64,7 +64,7 @@ class PurchaseEntryTableRow extends StatelessWidget {
     this.index = 0,
   });
 
-  final PurchaseEntrySummaryInDb entry;
+  final PurchaseEntryInDb entry;
   final VoidCallback onTap;
   final bool showDivider;
   final int index;
@@ -145,7 +145,7 @@ class PurchaseEntryTableRow extends StatelessWidget {
             Expanded(
               flex: 6,
               child: Text(
-                entry.itemsCount.toString(),
+                entry.items.length.toString(),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 12.5,
@@ -187,7 +187,7 @@ class PurchaseEntryCardTile extends StatelessWidget {
     this.index = 0,
   });
 
-  final PurchaseEntrySummaryInDb entry;
+  final PurchaseEntryInDb entry;
   final VoidCallback onTap;
   final int index;
 
@@ -270,7 +270,7 @@ class PurchaseEntryCardTile extends StatelessWidget {
                 Expanded(
                   child: _ListInfoPill(
                     label: 'Ítems',
-                    value: entry.itemsCount.toString(),
+                    value: entry.items.length.toString(),
                   ),
                 ),
                 const SizedBox(width: 4),

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
+import 'package:kardex_app_front/src/tools/input_formatter/input_formatter.dart';
 import 'package:kardex_app_front/src/tools/input_formatters.dart';
-import 'package:kardex_app_front/widgets/dialogs/search_products/widgets/price_level_dropdown_selector.dart';
 import 'package:kardex_app_front/widgets/dialogs/search_products/widgets/product_header_info.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
 import 'package:kardex_business/kardex_business.dart';
@@ -19,12 +21,14 @@ class PurchaseProductForm extends StatefulWidget {
     required this.onAccept,
     required this.onCancel,
     this.captureExpirationDate = false,
+    this.appSettingsPolicy,
   });
 
   final PurchaseProductResult result;
   final ValueChanged<PurchaseProductResult> onAccept;
   final VoidCallback onCancel;
   final bool captureExpirationDate;
+  final AppSettingsPolicy? appSettingsPolicy;
 
   @override
   State<PurchaseProductForm> createState() => _PurchaseProductFormState();
@@ -35,6 +39,12 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
 
   late final TextEditingController _quantityController;
   late final TextEditingController _bonusController;
+  late final TextEditingController _salePriceController;
+  late final TextEditingController _expirationController;
+
+  late final FocusNode _quantityFocusNode;
+  late final FocusNode _bonusFocusNode;
+  late final FocusNode _costFocusNode;
 
   @override
   void initState() {
@@ -46,12 +56,26 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
     _bonusController = TextEditingController(
       text: _formatQuantity(result.bonusQuantity),
     );
+    _salePriceController = TextEditingController(
+      text: _formatSalePrice(result.displaySalePrice),
+    );
+    _expirationController = TextEditingController(
+      text: _formatExpiration(result.expirationDate),
+    );
+    _quantityFocusNode = FocusNode();
+    _bonusFocusNode = FocusNode();
+    _costFocusNode = FocusNode();
   }
 
   @override
   void dispose() {
     _quantityController.dispose();
     _bonusController.dispose();
+    _salePriceController.dispose();
+    _expirationController.dispose();
+    _quantityFocusNode.dispose();
+    _bonusFocusNode.dispose();
+    _costFocusNode.dispose();
     super.dispose();
   }
 
@@ -84,11 +108,13 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
     );
     _quantityController.text = _formatQuantity(result.quantity);
     _bonusController.text = _formatQuantity(result.bonusQuantity);
+    _salePriceController.text = _formatSalePrice(result.displaySalePrice);
     setState(() {});
   }
 
   void _changePriceLevel(int level) {
     result.selectPriceLevel(level);
+    _salePriceController.text = _formatSalePrice(result.displaySalePrice);
     setState(() {});
   }
 
@@ -111,7 +137,7 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
       }
     }
     if (result.storedUnitCost <= 0) {
-      return 'El costo unitario debe ser mayor a 0.';
+      return 'El costo en factura debe ser mayor a 0.';
     }
     if (result.discountType == PurchaseDiscountType.percentage &&
         (result.discountValue < 0 || result.discountValue > 100)) {
@@ -126,7 +152,25 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
         result.displaySalePrice < 0) {
       return 'El precio de venta no puede ser negativo.';
     }
+    if (widget.captureExpirationDate) {
+      final expText = _expirationController.text.trim();
+      if (expText.isNotEmpty) {
+        try {
+          DateTimeTool.fromMMYY(expText);
+        } catch (_) {
+          return 'Ingresa una fecha de vencimiento válida (MM/AA).';
+        }
+      }
+    }
     return null;
+  }
+
+  void _focusAfterQuantity() {
+    if (result.allowsBonus) {
+      _bonusFocusNode.requestFocus();
+    } else {
+      _costFocusNode.requestFocus();
+    }
   }
 
   void _accept() {
@@ -153,29 +197,10 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
                 _StockRow(result: result),
                 const Divider(height: 24),
                 _buildUnitAndQuantity(),
-                if (result.allowsBonus) ...[
-                  const SizedBox(height: 12),
-                  QuantityField(
-                    key: ValueKey(
-                      'bonus_${result.selectedUnitIndex}',
-                    ),
-                    controller: _bonusController,
-                    conversionFactor: result.conversionFactor,
-                    allowDecimals: result.conversionFactor > 1 &&
-                        !result.isSuperiorUnit,
-                    step: result.isSuperiorUnit
-                        ? 1
-                        : UnitConversionTool.minimumStep(result.conversionFactor),
-                    showTitle: true,
-                    title: 'Bonificación (${result.selectedUnitName})',
-                    onChanged: (value) {
-                      result.bonusQuantity = value;
-                      setState(() {});
-                    },
-                  ),
-                ],
                 const SizedBox(height: 12),
                 _buildCostAndDiscount(),
+                const SizedBox(height: 10),
+                _buildTaxToggle(),
                 const SizedBox(height: 12),
                 _CostSummaryCard(result: result),
                 if (result.allowsSalePriceUpdate) ...[
@@ -216,47 +241,84 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DropdownButtonFormField<int>(
-          key: ValueKey('unit_${_effectiveUnitIndex}_${result.conversionFactor}'),
-          initialValue: _effectiveUnitIndex,
-          isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'Unidad de compra',
-            border: OutlineInputBorder(),
-            isDense: true,
-            contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        _LabeledField(
+          title: 'Unidad de compra',
+          child: DropdownButtonFormField<int>(
+            key: ValueKey('unit_${_effectiveUnitIndex}_${result.conversionFactor}'),
+            initialValue: _effectiveUnitIndex,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            ),
+            items: items,
+            onChanged: (value) {
+              if (value == null) return;
+              _changeUnit(value);
+            },
           ),
-          items: items,
-          onChanged: (value) {
-            if (value == null) return;
-            _changeUnit(value);
-          },
         ),
         const SizedBox(height: 12),
-        QuantityField(
-          key: ValueKey('quantity_${result.selectedUnitIndex}'),
-          controller: _quantityController,
-          conversionFactor: result.conversionFactor,
-          allowDecimals: result.conversionFactor > 1 && !result.isSuperiorUnit,
-          step: result.isSuperiorUnit
-              ? 1
-              : UnitConversionTool.minimumStep(result.conversionFactor),
-          showTitle: true,
-          title: 'Cantidad (${result.selectedUnitName})',
-          equivalenceUnitName: product.defaultUnitName,
-          equivalenceFactor: product.defaultUnitFactor,
-          onChanged: (value) {
-            result.quantity = value;
-            setState(() {});
-          },
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: QuantityField(
+                key: ValueKey('quantity_${result.selectedUnitIndex}'),
+                controller: _quantityController,
+                focusNode: _quantityFocusNode,
+                autofocus: true,
+                conversionFactor: result.conversionFactor,
+                allowDecimals:
+                    result.conversionFactor > 1 && !result.isSuperiorUnit,
+                step: result.isSuperiorUnit
+                    ? 1
+                    : UnitConversionTool.minimumStep(result.conversionFactor),
+                showTitle: true,
+                title: 'Cantidad (${result.selectedUnitName})',
+                equivalenceUnitName: product.defaultUnitName,
+                equivalenceFactor: product.defaultUnitFactor,
+                onEditingComplete: _focusAfterQuantity,
+                onChanged: (value) {
+                  result.quantity = value;
+                  setState(() {});
+                },
+              ),
+            ),
+            if (result.allowsBonus) ...[
+              const SizedBox(width: 10),
+              Expanded(
+                child: QuantityField(
+                  key: ValueKey('bonus_${result.selectedUnitIndex}'),
+                  controller: _bonusController,
+                  focusNode: _bonusFocusNode,
+                  conversionFactor: result.conversionFactor,
+                  allowDecimals:
+                      result.conversionFactor > 1 && !result.isSuperiorUnit,
+                  step: result.isSuperiorUnit
+                      ? 1
+                      : UnitConversionTool.minimumStep(result.conversionFactor),
+                  showTitle: true,
+                  title: 'Bonificación (${result.selectedUnitName})',
+                  onEditingComplete: () => _costFocusNode.requestFocus(),
+                  onChanged: (value) {
+                    result.bonusQuantity = value;
+                    setState(() {});
+                  },
+                ),
+              ),
+            ],
+          ],
         ),
       ],
     );
   }
 
   Widget _buildCostAndDiscount() {
-    final costText =
-        NumberFormatter.convertFromCentsToDouble(result.displayUnitCost)
+    final costText = result.displayUnitCost <= 0
+        ? ''
+        : NumberFormatter.convertFromCentsToDouble(result.displayUnitCost)
             .toStringAsFixed(2);
 
     return Row(
@@ -265,7 +327,8 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
         Expanded(
           child: TitleTextField(
             key: ValueKey('cost_${result.selectedUnitIndex}'),
-            title: 'Costo unitario (${result.selectedUnitName})',
+            title: 'Costo en factura (${result.selectedUnitName})',
+            focusNode: _costFocusNode,
             initialValue: costText,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: const [DecimalTextInputFormatter()],
@@ -282,38 +345,40 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DropdownButtonFormField<PurchaseDiscountType>(
-                key: ValueKey('discount_type_${result.discountType.name}'),
-                initialValue: result.discountType,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Descuento del producto',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                  contentPadding:
-                      EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              _LabeledField(
+                title: 'Descuento del producto',
+                child: DropdownButtonFormField<PurchaseDiscountType>(
+                  key: ValueKey('discount_type_${result.discountType.name}'),
+                  initialValue: result.discountType,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: PurchaseDiscountType.none,
+                      child: Text('Sin descuento'),
+                    ),
+                    DropdownMenuItem(
+                      value: PurchaseDiscountType.percentage,
+                      child: Text('Porcentaje'),
+                    ),
+                    DropdownMenuItem(
+                      value: PurchaseDiscountType.amount,
+                      child: Text('Monto'),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() {
+                      result.discountType = value;
+                      result.discountValue = 0;
+                    });
+                  },
                 ),
-                items: const [
-                  DropdownMenuItem(
-                    value: PurchaseDiscountType.none,
-                    child: Text('Sin descuento'),
-                  ),
-                  DropdownMenuItem(
-                    value: PurchaseDiscountType.percentage,
-                    child: Text('Porcentaje'),
-                  ),
-                  DropdownMenuItem(
-                    value: PurchaseDiscountType.amount,
-                    child: Text('Monto'),
-                  ),
-                ],
-                onChanged: (value) {
-                  if (value == null) return;
-                  setState(() {
-                    result.discountType = value;
-                    result.discountValue = 0;
-                  });
-                },
               ),
               if (result.discountType != PurchaseDiscountType.none) ...[
                 const SizedBox(height: 8),
@@ -351,10 +416,52 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
     );
   }
 
+  Widget _buildTaxToggle() {
+    return Material(
+      color: result.applyTax ? Colors.teal.shade50 : Colors.grey.shade50,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(
+          color: result.applyTax ? Colors.teal.shade200 : Colors.grey.shade200,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SwitchListTile.adaptive(
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+        title: Text(
+          'Aplica ${result.taxDisplayLabel}',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: result.applyTax ? Colors.teal.shade900 : Colors.black87,
+          ),
+        ),
+        subtitle: Text(
+          result.applyTax
+              ? 'Suma ${AppTaxLabel.formatRate(result.taxRate)}% al costo de inventario y al total de la línea.'
+              : 'Producto exento en esta compra.',
+          style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+        ),
+        value: result.applyTax,
+        onChanged: (value) {
+          setState(() {
+            result.applyTax = value;
+          });
+        },
+      ),
+    );
+  }
+
+  AppSettingsPolicy? _resolveAppSettingsPolicy() {
+    if (widget.appSettingsPolicy != null) return widget.appSettingsPolicy;
+    if (getIt.isRegistered<AppSettingsCubit>()) {
+      return getIt<AppSettingsCubit>().policy;
+    }
+    return null;
+  }
+
   Widget _buildSalePrice() {
-    final salePriceText =
-        NumberFormatter.convertFromCentsToDouble(result.displaySalePrice)
-            .toStringAsFixed(2);
     final level = result.selectedPriceLevel;
     final storedPrice = result.storedSalePriceForSelectedLevel;
     final effectivePriceCost = result.effectivePriceUnitCost;
@@ -362,26 +469,49 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
     final marginPercent = effectivePriceCost > 0
         ? (marginCents / effectivePriceCost) * 100
         : 0.0;
+    final suggestion = _resolveAppSettingsPolicy()?.suggestedPriceFor(
+      costInCents: result.effectiveBaseUnitCost,
+      unitFactor: result.conversionFactor,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: PriceLevelDropdown(
+              child: _LabeledField(
                 title: 'Nivel de precio de venta',
-                value: level,
-                labelBuilder: (value) => 'Precio $value',
-                onChanged: _changePriceLevel,
+                child: DropdownButtonFormField<int>(
+                  key: ValueKey('price_level_$level'),
+                  initialValue: level,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  ),
+                  items: [
+                    for (var itemLevel = 1; itemLevel <= 4; itemLevel++)
+                      DropdownMenuItem<int>(
+                        value: itemLevel,
+                        child: Text('Precio $itemLevel'),
+                      ),
+                  ],
+                  onChanged: (selected) {
+                    if (selected == null) return;
+                    _changePriceLevel(selected);
+                  },
+                ),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: TitleTextField(
-                key: ValueKey('sale_${level}_${result.selectedUnitIndex}'),
                 title: 'Precio venta (${result.selectedUnitName})',
-                initialValue: salePriceText,
+                controller: _salePriceController,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: const [DecimalTextInputFormatter()],
@@ -425,53 +555,97 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
           '(${marginPercent.toStringAsFixed(1)}%)',
           style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700),
         ),
+        if (suggestion != null) ...[
+          const SizedBox(height: 8),
+          SuggestedPriceCard(
+            suggestion: suggestion,
+            baseUnitName: product.unitName,
+            selectedUnitName:
+                result.conversionFactor > 1 ? result.selectedUnitName : null,
+            onApplySuggested: (baseCents) {
+              final displayCents = UnitConversionTool.toDisplayPriceOrCost(
+                baseCents * product.priceUnitFactor,
+                result.conversionFactor,
+                priceUnitFactor: product.priceUnitFactor,
+              );
+              result.markSalePriceEdited(displayCents);
+              _salePriceController.text = _formatSalePrice(displayCents);
+              setState(() {});
+            },
+          ),
+        ],
       ],
     );
   }
 
   Widget _buildExpirationDate() {
-    final date = result.expirationDate;
-    return Row(
-      children: [
-        Expanded(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: () async {
-              final picked = await showDatePicker(
-                context: context,
-                initialDate: date ?? DateTime.now(),
-                firstDate: DateTime.now().subtract(const Duration(days: 1)),
-                lastDate: DateTime.now().add(const Duration(days: 3650)),
-              );
-              if (picked == null) return;
-              setState(() => result.expirationDate = picked);
-            },
-            child: InputDecorator(
-              decoration: const InputDecoration(
-                labelText: 'Fecha de vencimiento',
-                border: OutlineInputBorder(),
-                isDense: true,
+    return TitleTextField(
+      title: 'Fecha de vencimiento (MM/AA)',
+      controller: _expirationController,
+      keyboardType: const TextInputType.numberWithOptions(decimal: false),
+      inputFormatters: [MonthYearInputFormatter()],
+      decoration: InputDecoration(
+        hintText: 'MM/AA',
+        border: const OutlineInputBorder(),
+        isDense: true,
+        suffixIcon: _expirationController.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Quitar fecha',
+                onPressed: () {
+                  _expirationController.clear();
+                  setState(() => result.expirationDate = null);
+                },
+                icon: const Icon(Icons.clear_rounded, size: 18),
               ),
-              child: Text(
-                date == null
-                    ? 'Sin fecha'
-                    : DateTimeTool.formatddMMyy(date),
-              ),
-            ),
-          ),
-        ),
-        if (date != null)
-          IconButton(
-            tooltip: 'Quitar fecha',
-            onPressed: () => setState(() => result.expirationDate = null),
-            icon: const Icon(Icons.clear_rounded),
-          ),
-      ],
+      ),
+      onChanged: (value) {
+        try {
+          result.expirationDate = DateTimeTool.fromMMYY(value);
+        } catch (_) {
+          result.expirationDate = null;
+        }
+        setState(() {});
+      },
     );
   }
 
   String _formatQuantity(num value) {
     return UnitConversionTool.formatQuantity(value, maxDecimals: 6);
+  }
+
+  String _formatSalePrice(int cents) {
+    return NumberFormatter.convertFromCentsToDouble(cents).toStringAsFixed(2);
+  }
+
+  String _formatExpiration(DateTime? date) {
+    if (date == null) return '';
+    final mm = date.month.toString().padLeft(2, '0');
+    final yy = (date.year % 100).toString().padLeft(2, '0');
+    return '$mm/$yy';
+  }
+}
+
+class _LabeledField extends StatelessWidget {
+  const _LabeledField({
+    required this.title,
+    required this.child,
+  });
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title),
+        const SizedBox(height: 6),
+        child,
+      ],
+    );
   }
 }
 
@@ -511,9 +685,40 @@ class _CostSummaryCard extends StatelessWidget {
 
   final PurchaseProductResult result;
 
+  String _formatPercent(double value) {
+    return value == value.roundToDouble()
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(2);
+  }
+
+  int _previousComparableCost() {
+    final account = result.product.account;
+    final storedRef =
+        account.lastCost > 0 ? account.lastCost : account.averageCost;
+    if (storedRef <= 0) return 0;
+    if (result.isContinuousDecimalScale || result.product.priceUnitFactor <= 1) {
+      return storedRef;
+    }
+    return (storedRef / result.product.priceUnitFactor).round();
+  }
+
   @override
   Widget build(BuildContext context) {
     final costs = result.effectiveCostPresentations;
+    final invoicePercent = result.appliedCostInvoiceDiscountPercent;
+    final additionalPercent = result.appliedCostAdditionalDiscountPercent;
+    final discountParts = <String>[
+      if (invoicePercent > 0)
+        'desc. factura (${_formatPercent(invoicePercent)}%)',
+      if (additionalPercent > 0)
+        'desc. adicional (${_formatPercent(additionalPercent)}%)',
+      if (result.applyTax && result.taxRate > 0) result.taxDisplayLabel,
+    ];
+    final previousCost = _previousComparableCost();
+    final newCost = result.primaryEffectiveCost;
+    final showComparison = newCost > 0 && previousCost > 0;
+    final diff = newCost - previousCost;
+    final diffPercent = previousCost > 0 ? (diff / previousCost) * 100 : 0.0;
 
     return Container(
       padding: const EdgeInsets.all(10),
@@ -546,8 +751,94 @@ class _CostSummaryCard extends StatelessWidget {
             '· ${result.totalQuantity} ${result.baseUnitLabel}',
             style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700),
           ),
+          if (showComparison) ...[
+            const SizedBox(height: 4),
+            _CostComparisonLine(
+              previousCost: previousCost,
+              diff: diff,
+              diffPercent: diffPercent,
+              unitLabel: result.primaryEffectiveCostLabel,
+            ),
+          ],
+          if (discountParts.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Icon(
+                  Icons.local_offer_outlined,
+                  size: 13,
+                  color: Colors.indigo.shade700,
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    'Costo neto aplicando: ${discountParts.join(' + ')}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.indigo.shade800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
+    );
+  }
+}
+
+class _CostComparisonLine extends StatelessWidget {
+  const _CostComparisonLine({
+    required this.previousCost,
+    required this.diff,
+    required this.diffPercent,
+    required this.unitLabel,
+  });
+
+  final int previousCost;
+  final int diff;
+  final double diffPercent;
+  final String unitLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color;
+    final IconData icon;
+    final String deltaText;
+
+    if (diff > 0) {
+      color = Colors.red.shade700;
+      icon = Icons.trending_up_rounded;
+      deltaText =
+          '+${NumberFormatter.convertToMoneyLike(diff)} (+${diffPercent.toStringAsFixed(1)}%)';
+    } else if (diff < 0) {
+      color = Colors.green.shade700;
+      icon = Icons.trending_down_rounded;
+      deltaText =
+          '-${NumberFormatter.convertToMoneyLike(diff.abs())} (${diffPercent.toStringAsFixed(1)}%)';
+    } else {
+      color = Colors.grey.shade700;
+      icon = Icons.trending_flat_rounded;
+      deltaText = 'Sin cambio (0.0%)';
+    }
+
+    return Row(
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            'Vs. costo ant. ($unitLabel): ${NumberFormatter.convertToMoneyLike(previousCost)} · $deltaText',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -621,9 +912,24 @@ class _LineTotalsCard extends StatelessWidget {
             child: _SummaryValue(
               label: 'Subtotal',
               value: result.netLineTotal,
-              emphasized: true,
+              emphasized: !(result.applyTax && result.taxRate > 0),
             ),
           ),
+          if (result.applyTax && result.taxRate > 0) ...[
+            Expanded(
+              child: _SummaryValue(
+                label: result.taxDisplayLabel,
+                value: result.taxAmount,
+              ),
+            ),
+            Expanded(
+              child: _SummaryValue(
+                label: 'Total línea',
+                value: result.lineTotalWithTax,
+                emphasized: true,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -685,7 +991,9 @@ class _BottomBar extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Subtotal: ${NumberFormatter.convertToMoneyLike(result.netLineTotal)}',
+                  result.applyTax && result.taxRate > 0
+                      ? 'Total línea: ${NumberFormatter.convertToMoneyLike(result.lineTotalWithTax)}'
+                      : 'Subtotal: ${NumberFormatter.convertToMoneyLike(result.netLineTotal)}',
                   style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
                 ),
                 Text(

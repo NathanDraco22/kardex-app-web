@@ -5,6 +5,7 @@ import 'package:kardex_business/src/core/policies/receipts/abono_payment_policy.
 import 'package:kardex_business/src/domain/models/app_setting/app_currency.dart';
 import 'package:kardex_business/src/domain/models/app_setting/app_setting_model.dart';
 import 'package:kardex_business/src/domain/models/app_setting/app_tax_id_label.dart';
+import 'package:kardex_business/src/domain/models/app_setting/app_tax_label.dart';
 import 'package:kardex_business/src/domain/models/app_setting/product_feature_scope.dart';
 import 'package:kardex_business/src/domain/models/app_setting/purchase_entry_settings.dart';
 import 'package:kardex_business/src/domain/models/client/client_model.dart';
@@ -44,6 +45,13 @@ final class AppSettingsPolicy {
     final value = settings.taxIdLabel.trim();
     return value.isEmpty ? 'RUC' : value;
   }
+
+  String get taxName => AppTaxLabel.normalizeName(settings.taxName);
+
+  double get taxRate => AppTaxLabel.normalizeRate(settings.taxRate);
+
+  String get formattedTaxLabel =>
+      '$taxName (${AppTaxLabel.formatRate(taxRate)}%)';
 
   ProductFeatureScope get invoiceExpirationAndBatchMode =>
       settings.invoiceExpirationAndBatchMode;

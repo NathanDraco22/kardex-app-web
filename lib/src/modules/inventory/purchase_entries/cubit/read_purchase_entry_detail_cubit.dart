@@ -28,9 +28,10 @@ class ReadPurchaseEntryDetailCubit
   Future<void> load({PurchaseEntryInDb? initialEntry}) async {
     if (initialEntry != null) {
       emit(ReadPurchaseEntryDetailSuccess(initialEntry));
-    } else {
-      emit(ReadPurchaseEntryDetailLoading());
+      return;
     }
+
+    emit(ReadPurchaseEntryDetailLoading());
 
     try {
       final entry = await repository.getPurchaseEntryById(purchaseEntryId);

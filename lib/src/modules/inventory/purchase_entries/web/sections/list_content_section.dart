@@ -78,12 +78,10 @@ class _ListContentSectionState extends State<_ListContentSection> {
                               entry: entry,
                               showDivider: index < success.items.length - 1,
                               index: index,
-                              onTap: () => context.pushNamed(
-                                RouteNames.purchaseEntryDetail,
-                                pathParameters: {
-                                  'purchaseEntryId': entry.id,
-                                },
-                                extra: entry,
+                              onTap: () => showPurchaseEntryDetailScreen(
+                                context,
+                                entry.id,
+                                initialEntry: entry,
                               ),
                             );
                           },
@@ -148,7 +146,7 @@ class _ListContentSectionState extends State<_ListContentSection> {
 class _TableFooter extends StatelessWidget {
   const _TableFooter({required this.items});
 
-  final List<PurchaseEntrySummaryInDb> items;
+  final List<PurchaseEntryInDb> items;
 
   @override
   Widget build(BuildContext context) {

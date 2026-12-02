@@ -17,14 +17,14 @@ class ReadPurchaseEntriesSuccess extends ReadPurchaseEntriesState {
     this.loadMoreError,
   });
 
-  final List<PurchaseEntrySummaryInDb> items;
+  final List<PurchaseEntryInDb> items;
   final bool hasMore;
   final bool isLoadingMore;
   final bool isRefreshing;
   final String? loadMoreError;
 
   ReadPurchaseEntriesSuccess copyWith({
-    List<PurchaseEntrySummaryInDb>? items,
+    List<PurchaseEntryInDb>? items,
     bool? hasMore,
     bool? isLoadingMore,
     bool? isRefreshing,

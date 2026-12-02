@@ -123,15 +123,6 @@ class PurchaseEntryDetailMobileScreen extends StatelessWidget {
                     runSpacing: 6,
                     children: [
                       _FlagPill(
-                        icon: entry.useKardex
-                            ? Icons.account_balance_outlined
-                            : Icons.bolt_outlined,
-                        label: entry.useKardex ? 'Kárdex' : 'Directo',
-                        color: entry.useKardex
-                            ? Colors.indigo.shade700
-                            : Colors.orange.shade800,
-                      ),
-                      _FlagPill(
                         icon: Icons.receipt_long_outlined,
                         label: entry.registerAsExpense
                             ? 'Gastos / CxP'
@@ -348,8 +339,7 @@ class _MobileStatusPanel extends StatelessWidget {
           title: 'Aprobado por: ${entry.approvedBy?.name ?? '—'}',
           date: entry.approvedAt,
           lines: [
-            'Kárdex: ${entry.useKardex ? 'Sí' : 'No'} · '
-                'Gasto/CxP: ${entry.registerAsExpense ? 'Sí' : 'No'}',
+            'Gasto/CxP: ${entry.registerAsExpense ? 'Sí' : 'No'}',
           ],
         ),
       PurchaseEntryStatus.cancelled => _ResultPanel(
@@ -467,6 +457,19 @@ class _DetailBottomAppBar extends StatelessWidget {
               ),
             ),
           ),
+          if (entry.taxAmount > 0)
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: TitleLabel(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  title:
+                      '${entry.taxName} (${AppTaxLabel.formatRate(entry.taxRate)}%)',
+                  bigTitle:
+                      NumberFormatter.convertToMoneyLike(entry.taxAmount),
+                ),
+              ),
+            ),
           Expanded(
             child: FittedBox(
               fit: BoxFit.scaleDown,

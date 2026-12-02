@@ -12,6 +12,8 @@ Future<PurchaseProductResult?> showPurchaseProductModal(
   PurchaseProductResult? result,
   double invoiceDiscountPercent = 0,
   double additionalDiscountPercent = 0,
+  String taxName = 'IVA',
+  double taxRate = 15.0,
   bool captureExpirationDate = false,
 }) {
   final initialResult = result ??
@@ -20,6 +22,8 @@ Future<PurchaseProductResult?> showPurchaseProductModal(
         settings: settings,
         invoiceDiscountPercent: invoiceDiscountPercent,
         additionalDiscountPercent: additionalDiscountPercent,
+        taxName: taxName,
+        taxRate: taxRate,
       );
 
   return Navigator.push<PurchaseProductResult>(

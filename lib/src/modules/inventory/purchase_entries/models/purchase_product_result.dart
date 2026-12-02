@@ -11,6 +11,9 @@ class PurchaseProductResult {
     required this.settings,
     this.invoiceDiscountPercent = 0,
     this.additionalDiscountPercent = 0,
+    this.taxName = 'IVA',
+    this.taxRate = 0,
+    this.applyTax = false,
     int defaultPriceLevel = 1,
     int? selectedUnitIndex,
     int? conversionFactor,
@@ -33,12 +36,7 @@ class PurchaseProductResult {
         selectedUnitName = selectedUnitName ?? product.defaultUnitName,
         selectedPriceLevel = selectedPriceLevel ?? defaultPriceLevel {
     final factor = this.conversionFactor;
-    this.displayUnitCost = displayUnitCost ??
-        UnitConversionTool.toDisplayPriceOrCost(
-          _referenceCost,
-          factor,
-          priceUnitFactor: product.priceUnitFactor,
-        );
+    this.displayUnitCost = displayUnitCost ?? 0;
     final storedPrice =
         updatedSalePrice ?? storedSalePriceForLevel(this.selectedPriceLevel);
     this.displaySalePrice = displaySalePrice ??
@@ -57,6 +55,11 @@ class PurchaseProductResult {
   /// el formulario para recalcular el costo de inventario en vivo.
   double invoiceDiscountPercent;
   double additionalDiscountPercent;
+
+  /// Impuesto configurado en AppSettings (nombre y tasa %) y bandera por línea.
+  final String taxName;
+  final double taxRate;
+  bool applyTax;
 
   int selectedUnitIndex;
   int conversionFactor;
@@ -96,10 +99,6 @@ class PurchaseProductResult {
       product.priceUnitFactor > 1 &&
       conversionFactor != product.priceUnitFactor;
 
-  int get _referenceCost => product.account.lastCost > 0
-      ? product.account.lastCost
-      : product.account.averageCost;
-
   int get storedUnitCost => UnitConversionTool.toStoredPriceOrCost(
         displayUnitCost,
         conversionFactor,
@@ -137,6 +136,19 @@ class PurchaseProductResult {
     );
   }
 
+  /// Porcentaje de descuento en factura aplicado efectivamente al costo (`0` si no aplica).
+  double get appliedCostInvoiceDiscountPercent => _costBasisPoints.invoice / 100.0;
+
+  /// Porcentaje de descuento adicional aplicado efectivamente al costo (`0` si no aplica).
+  double get appliedCostAdditionalDiscountPercent =>
+      _costBasisPoints.additional / 100.0;
+
+  int get _taxBasisPoints =>
+      applyTax ? toPurchaseEntryBasisPoints(taxRate) : 0;
+
+  String get taxDisplayLabel =>
+      '${AppTaxLabel.normalizeName(taxName)} (${AppTaxLabel.formatRate(taxRate)}%)';
+
   PurchaseEntryLineCalculation get calculation {
     final costBp = _costBasisPoints;
     return PurchaseEntryPricingPolicy.calculateLine(
@@ -148,12 +160,15 @@ class PurchaseProductResult {
       discountValue: storedDiscountValue,
       invoiceBasisPoints: costBp.invoice,
       additionalBasisPoints: costBp.additional,
+      taxBasisPoints: _taxBasisPoints,
     );
   }
 
   int get grossSubtotal => calculation.grossSubtotal;
   int get discountAmount => calculation.discountAmount;
   int get netLineTotal => calculation.netLineTotal;
+  int get taxAmount => calculation.taxAmount;
+  int get lineTotalWithTax => netLineTotal + taxAmount;
   int get finalLineTotal => calculation.finalLineTotal;
   int get totalQuantity => calculation.totalQuantity;
   int get effectiveBaseUnitCost => calculation.effectiveBaseUnitCost;
@@ -299,6 +314,9 @@ class PurchaseProductResult {
       settings: settings,
       invoiceDiscountPercent: invoiceDiscountPercent,
       additionalDiscountPercent: additionalDiscountPercent,
+      taxName: taxName,
+      taxRate: taxRate,
+      applyTax: applyTax,
       defaultPriceLevel: selectedPriceLevel,
       selectedUnitIndex: selectedUnitIndex,
       conversionFactor: conversionFactor,
@@ -326,6 +344,7 @@ class PurchaseProductResult {
       cost: storedUnitCost,
       discountType: discountType,
       discountValue: discountValue,
+      applyTax: applyTax,
       selectedPriceLevel: selectedPriceLevel,
       updatedSalePrice: updatedSalePrice,
       expirationDate: expirationDateInMillis,
@@ -339,6 +358,8 @@ class PurchaseProductResult {
     required PurchaseEntrySettings settings,
     double invoiceDiscountPercent = 0,
     double additionalDiscountPercent = 0,
+    String taxName = 'IVA',
+    double taxRate = 0,
   }) {
     final factor = UnitConversionTool.ensureSafeFactor(item.conversionFactor);
     final unitIndex = _resolveUnitIndex(product, item.unitName, factor);
@@ -351,6 +372,9 @@ class PurchaseProductResult {
       settings: settings,
       invoiceDiscountPercent: invoiceDiscountPercent,
       additionalDiscountPercent: additionalDiscountPercent,
+      taxName: taxName,
+      taxRate: taxRate,
+      applyTax: item.applyTax,
       defaultPriceLevel: item.selectedPriceLevel,
       selectedUnitIndex: unitIndex,
       conversionFactor: factor,

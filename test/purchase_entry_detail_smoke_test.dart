@@ -66,7 +66,7 @@ void main() {
     expect(find.text('Aprobado por: Supervisor'), findsOneWidget);
     expect(find.text('Proveedor Uno'), findsOneWidget);
     expect(find.text('Acetaminofen'), findsOneWidget);
-    expect(find.text('Total: '), findsOneWidget);
+    expect(find.text('Total'), findsOneWidget);
   });
 
   testWidgets('detalle movil muestra tarjetas y estado pendiente', (tester) async {

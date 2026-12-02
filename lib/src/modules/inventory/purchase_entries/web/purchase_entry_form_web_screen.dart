@@ -5,7 +5,6 @@ import 'package:kardex_app_front/src/modules/inventory/purchase_entries/form/pur
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/form/purchase_entry_mediator.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/widgets/purchase_entry_editor_table.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/widgets/purchase_entry_header_fields.dart';
-import 'package:kardex_app_front/widgets/buttons/elevated_ctrl_button.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
 import 'package:kardex_business/kardex_business.dart';
 
@@ -59,37 +58,24 @@ class _WebScaffold extends StatelessWidget {
           },
           icon: const Icon(Icons.arrow_back),
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: ElevatedCtrlButton(
-              hotKey: 'G',
-              onPressed: viewController.canSave
-                  ? () => savePurchaseEntryAction(
-                        context,
-                        editingEntry: editingEntry,
-                      )
-                  : null,
-              icon: Icons.save,
-              label: 'Guardar Pendiente',
-            ),
-          ),
-        ],
       ),
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                height: 300,
+              IntrinsicHeight(
                 child: PurchaseEntryHeaderFields(
                   viewController: viewController,
                   isEditing: isEditing,
+                  onSave: () => savePurchaseEntryAction(
+                    context,
+                    editingEntry: editingEntry,
+                  ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Flexible(
                 fit: FlexFit.tight,
                 child: PurchaseEntryEditorTable(
