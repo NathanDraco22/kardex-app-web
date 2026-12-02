@@ -13,6 +13,7 @@ class UserCashArqueoPdfTemplate implements PdfTemplate {
     required this.branch,
     required this.date,
     required this.summary,
+    this.countedCash,
   });
 
   final TotalsResult result;
@@ -20,6 +21,7 @@ class UserCashArqueoPdfTemplate implements PdfTemplate {
   final BranchInDb branch;
   final DateTime date;
   final UserCashArqueoSummary summary;
+  final int? countedCash;
 
   @override
   Future<pw.Document> buildDocument() async {
@@ -372,6 +374,64 @@ class UserCashArqueoPdfTemplate implements PdfTemplate {
               ],
             ),
           ),
+          if (countedCash != null) ...[
+            pw.SizedBox(height: 6),
+            ...() {
+              final reconciliation = UserCashArqueoPolicy.reconcileCash(
+                expectedCash: summary.netCash,
+                countedCash: countedCash!,
+              );
+              final (statusLabel, statusColor) = switch (reconciliation.status) {
+                CashReconciliationStatus.exact => (
+                  'Cuadre exacto',
+                  PdfColors.green800,
+                ),
+                CashReconciliationStatus.surplus => (
+                  '+${NumberFormatter.convertToMoneyLike(reconciliation.difference)}',
+                  PdfColors.indigo800,
+                ),
+                CashReconciliationStatus.shortage => (
+                  '-${NumberFormatter.convertToMoneyLike(reconciliation.difference.abs())}',
+                  PdfColors.red800,
+                ),
+              };
+              return [
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  decoration: pw.BoxDecoration(
+                    color: PdfColors.grey50,
+                    border: pw.Border.all(color: statusColor, width: 0.8),
+                    borderRadius: const pw.BorderRadius.all(
+                      pw.Radius.circular(4),
+                    ),
+                  ),
+                  child: pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text(
+                        'Efectivo contado: ${NumberFormatter.convertToMoneyLike(reconciliation.countedCash)}',
+                        style: const pw.TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
+                      ),
+                      pw.Text(
+                        statusLabel,
+                        style: pw.TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: pw.FontWeight.bold,
+                          color: statusColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ];
+            }(),
+          ],
           _summaryRow(
             'TOTAL TARJETAS',
             count: summary.cardInvoicesCount,

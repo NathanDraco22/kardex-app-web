@@ -1,4 +1,5 @@
 export 'policies/app_settings/app_settings_policy.dart';
+export 'policies/invoices/mixed_payment_policy.dart';
 export 'policies/app_settings/converted_order_shift_policy.dart';
 export 'policies/app_settings/secondary_currency_availability.dart';
 export 'policies/app_settings/secondary_currency_display.dart';

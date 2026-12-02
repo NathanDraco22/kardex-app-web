@@ -1161,6 +1161,51 @@ class InvoiceViewerContent extends StatelessWidget {
                         ],
                       ),
                     ],
+                    if (invoice.paymentType == PaymentType.mixed &&
+                        invoice.mixedPayments.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        "Desglose de pago:",
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey.shade800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      for (final part in invoice.mixedPayments)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  "${part.method == PaymentType.cash ? 'Efectivo' : part.method.typeLabel}${part.bankReference.isNotEmpty ? ' (Ref: ${part.bankReference})' : ''}:",
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                  textAlign: TextAlign.end,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              SizedBox(
+                                width: 120,
+                                child: Text(
+                                  NumberFormatter.convertToMoneyLike(part.amount),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                  textAlign: TextAlign.end,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                     if (invoice.paymentDetail != null) ...[
                       const SizedBox(height: 6),
                       Row(

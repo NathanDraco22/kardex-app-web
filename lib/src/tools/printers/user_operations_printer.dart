@@ -15,6 +15,7 @@ Future<bool> printUserOperationsTicket({
   required BranchInDb branch,
   UserInDb? user,
   DateTime? date,
+  int? countedCash,
 }) async {
   final paperSize = await PrintManager.getLocalPaperSize();
   final bytes = await generateUserOperationsTicketPdf(
@@ -22,6 +23,7 @@ Future<bool> printUserOperationsTicket({
     branch: branch,
     user: user,
     date: date,
+    countedCash: countedCash,
     paperSize: paperSize,
   );
 
@@ -38,6 +40,7 @@ Future<Uint8List> generateUserOperationsTicketPdf({
   required BranchInDb branch,
   UserInDb? user,
   DateTime? date,
+  int? countedCash,
   PaperSize paperSize = PaperSize.mm80,
   double? extraRightMarginMm,
 }) async {
@@ -228,6 +231,30 @@ Future<Uint8List> generateUserOperationsTicketPdf({
             NumberFormatter.convertToMoneyLike(netCash),
             bold: true,
           ),
+          if (countedCash != null) ...[
+            pw.SizedBox(height: 2),
+            ...() {
+              final reconciliation = UserCashArqueoPolicy.reconcileCash(
+                expectedCash: netCash,
+                countedCash: countedCash,
+              );
+              final statusLabel = switch (reconciliation.status) {
+                CashReconciliationStatus.exact => 'CUADRE EXACTO',
+                CashReconciliationStatus.surplus =>
+                  '+${NumberFormatter.convertToMoneyLike(reconciliation.difference)}',
+                CashReconciliationStatus.shortage =>
+                  '-${NumberFormatter.convertToMoneyLike(reconciliation.difference.abs())}',
+              };
+              return [
+                row(
+                  'Efectivo contado:',
+                  NumberFormatter.convertToMoneyLike(reconciliation.countedCash),
+                ),
+                pw.SizedBox(height: 2),
+                row('Cuadre:', statusLabel, bold: true),
+              ];
+            }(),
+          ],
           pw.Divider(),
           row(
             'TOTAL TARJETAS ($cardCount):',

@@ -23,6 +23,7 @@ class AppSettingModel {
   final bool useHoldSales;
   final bool useQuickProductSearch;
   final bool autoAddProductByCodeInTerminal;
+  final bool useCashDrawerButton;
   final bool useShifts;
   final bool chargeConvertedOrdersToShift;
   final bool requireShiftForConvertedOrders;
@@ -39,6 +40,7 @@ class AppSettingModel {
   final bool showInvoiceTotalInSecondaryCurrency;
   final bool allowSecondaryCurrencyPayment;
   final bool useAbonoReceivedAmount;
+  final bool useMixedPayments;
   final bool confirmPaymentOnOrderConversion;
   final bool showInvoiceItemsSummary;
   final bool showInvoiceOrderCreator;
@@ -63,6 +65,7 @@ class AppSettingModel {
     this.useHoldSales = true,
     this.useQuickProductSearch = false,
     this.autoAddProductByCodeInTerminal = true,
+    this.useCashDrawerButton = false,
     this.useShifts = false,
     this.chargeConvertedOrdersToShift = false,
     this.requireShiftForConvertedOrders = false,
@@ -79,6 +82,7 @@ class AppSettingModel {
     this.showInvoiceTotalInSecondaryCurrency = false,
     this.allowSecondaryCurrencyPayment = false,
     this.useAbonoReceivedAmount = false,
+    this.useMixedPayments = false,
     this.confirmPaymentOnOrderConversion = true,
     this.showInvoiceItemsSummary = false,
     this.showInvoiceOrderCreator = false,
@@ -107,6 +111,8 @@ class AppSettingModel {
       useQuickProductSearch: json['useQuickProductSearch'] as bool? ?? false,
       autoAddProductByCodeInTerminal:
           json['autoAddProductByCodeInTerminal'] as bool? ?? true,
+      useCashDrawerButton:
+          json['useCashDrawerButton'] as bool? ?? false,
       useShifts: json['useShifts'] as bool? ?? false,
       chargeConvertedOrdersToShift:
           json['chargeConvertedOrdersToShift'] as bool? ?? false,
@@ -134,6 +140,7 @@ class AppSettingModel {
       allowSecondaryCurrencyPayment:
           json['allowSecondaryCurrencyPayment'] as bool? ?? false,
       useAbonoReceivedAmount: json['useAbonoReceivedAmount'] as bool? ?? false,
+      useMixedPayments: json['useMixedPayments'] as bool? ?? false,
       confirmPaymentOnOrderConversion:
           json['confirmPaymentOnOrderConversion'] as bool? ?? true,
       showInvoiceItemsSummary:
@@ -170,6 +177,7 @@ class AppSettingModel {
       'useHoldSales': useHoldSales,
       'useQuickProductSearch': useQuickProductSearch,
       'autoAddProductByCodeInTerminal': autoAddProductByCodeInTerminal,
+      'useCashDrawerButton': useCashDrawerButton,
       'useShifts': useShifts,
       'chargeConvertedOrdersToShift': chargeConvertedOrdersToShift,
       'requireShiftForConvertedOrders': requireShiftForConvertedOrders,
@@ -187,6 +195,7 @@ class AppSettingModel {
           showInvoiceTotalInSecondaryCurrency,
       'allowSecondaryCurrencyPayment': allowSecondaryCurrencyPayment,
       'useAbonoReceivedAmount': useAbonoReceivedAmount,
+      'useMixedPayments': useMixedPayments,
       'confirmPaymentOnOrderConversion': confirmPaymentOnOrderConversion,
       'showInvoiceItemsSummary': showInvoiceItemsSummary,
       'showInvoiceOrderCreator': showInvoiceOrderCreator,
@@ -213,6 +222,7 @@ class AppSettingModel {
     bool? useHoldSales,
     bool? useQuickProductSearch,
     bool? autoAddProductByCodeInTerminal,
+    bool? useCashDrawerButton,
     bool? useShifts,
     bool? chargeConvertedOrdersToShift,
     bool? requireShiftForConvertedOrders,
@@ -229,6 +239,7 @@ class AppSettingModel {
     bool? showInvoiceTotalInSecondaryCurrency,
     bool? allowSecondaryCurrencyPayment,
     bool? useAbonoReceivedAmount,
+    bool? useMixedPayments,
     bool? confirmPaymentOnOrderConversion,
     bool? showInvoiceItemsSummary,
     bool? showInvoiceOrderCreator,
@@ -257,6 +268,8 @@ class AppSettingModel {
           useQuickProductSearch ?? this.useQuickProductSearch,
       autoAddProductByCodeInTerminal:
           autoAddProductByCodeInTerminal ?? this.autoAddProductByCodeInTerminal,
+      useCashDrawerButton:
+          useCashDrawerButton ?? this.useCashDrawerButton,
       useShifts: useShifts ?? this.useShifts,
       chargeConvertedOrdersToShift:
           chargeConvertedOrdersToShift ?? this.chargeConvertedOrdersToShift,
@@ -283,6 +296,7 @@ class AppSettingModel {
           allowSecondaryCurrencyPayment ?? this.allowSecondaryCurrencyPayment,
       useAbonoReceivedAmount:
           useAbonoReceivedAmount ?? this.useAbonoReceivedAmount,
+      useMixedPayments: useMixedPayments ?? this.useMixedPayments,
       confirmPaymentOnOrderConversion:
           confirmPaymentOnOrderConversion ??
           this.confirmPaymentOnOrderConversion,
@@ -319,6 +333,7 @@ class UpdateAppSetting {
   final bool? useHoldSales;
   final bool? useQuickProductSearch;
   final bool? autoAddProductByCodeInTerminal;
+  final bool? useCashDrawerButton;
   final bool? useShifts;
   final bool? chargeConvertedOrdersToShift;
   final bool? requireShiftForConvertedOrders;
@@ -335,6 +350,7 @@ class UpdateAppSetting {
   final bool? showInvoiceTotalInSecondaryCurrency;
   final bool? allowSecondaryCurrencyPayment;
   final bool? useAbonoReceivedAmount;
+  final bool? useMixedPayments;
   final bool? confirmPaymentOnOrderConversion;
   final bool? showInvoiceItemsSummary;
   final bool? showInvoiceOrderCreator;
@@ -356,6 +372,7 @@ class UpdateAppSetting {
     this.useHoldSales,
     this.useQuickProductSearch,
     this.autoAddProductByCodeInTerminal,
+    this.useCashDrawerButton,
     this.useShifts,
     this.chargeConvertedOrdersToShift,
     this.requireShiftForConvertedOrders,
@@ -372,6 +389,7 @@ class UpdateAppSetting {
     this.showInvoiceTotalInSecondaryCurrency,
     this.allowSecondaryCurrencyPayment,
     this.useAbonoReceivedAmount,
+    this.useMixedPayments,
     this.confirmPaymentOnOrderConversion,
     this.showInvoiceItemsSummary,
     this.showInvoiceOrderCreator,
@@ -416,6 +434,9 @@ class UpdateAppSetting {
     }
     if (autoAddProductByCodeInTerminal != null) {
       data['autoAddProductByCodeInTerminal'] = autoAddProductByCodeInTerminal;
+    }
+    if (useCashDrawerButton != null) {
+      data['useCashDrawerButton'] = useCashDrawerButton;
     }
     if (useShifts != null) {
       data['useShifts'] = useShifts;
@@ -465,6 +486,9 @@ class UpdateAppSetting {
     }
     if (useAbonoReceivedAmount != null) {
       data['useAbonoReceivedAmount'] = useAbonoReceivedAmount;
+    }
+    if (useMixedPayments != null) {
+      data['useMixedPayments'] = useMixedPayments;
     }
     if (confirmPaymentOnOrderConversion != null) {
       data['confirmPaymentOnOrderConversion'] = confirmPaymentOnOrderConversion;

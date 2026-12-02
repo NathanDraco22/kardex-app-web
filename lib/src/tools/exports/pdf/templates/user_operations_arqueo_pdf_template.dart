@@ -11,12 +11,14 @@ class UserOperationsArqueoPdfTemplate implements PdfTemplate {
   final BranchInDb branch;
   final UserInDb? user;
   final DateTime? date;
+  final int? countedCash;
 
   UserOperationsArqueoPdfTemplate({
     required this.result,
     required this.branch,
     this.user,
     this.date,
+    this.countedCash,
   });
 
   @override
@@ -24,7 +26,9 @@ class UserOperationsArqueoPdfTemplate implements PdfTemplate {
     await branch.resolveLogoBytes();
     final doc = await PdfTheme.newDocument();
 
-    final validInvoices = result.detailInvoices.where((e) => e.paymentType != PaymentType.credit).toList();
+    final validInvoices = result.detailInvoices
+        .where((e) => e.paymentType != PaymentType.credit && e.paymentType != PaymentType.mixed)
+        .toList();
     final creditInvoices = result.detailInvoices.where((e) => e.paymentType == PaymentType.credit).toList();
     final validReceipts = result.detailReceipts;
     final activeMovements = result.shiftCashMovements.where((m) => !m.isDeleted).toList();
@@ -275,6 +279,44 @@ class UserOperationsArqueoPdfTemplate implements PdfTemplate {
                     "Efectivo en Caja: ${NumberFormatter.convertToMoneyLike(totalEfectivo)}",
                     style: const pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800),
                   ),
+                  if (countedCash != null) ...[
+                    pw.SizedBox(height: 2),
+                    ...() {
+                      final reconciliation = UserCashArqueoPolicy.reconcileCash(
+                        expectedCash: totalEfectivo,
+                        countedCash: countedCash!,
+                      );
+                      final (statusLabel, statusColor) = switch (reconciliation.status) {
+                        CashReconciliationStatus.exact => (
+                          'Cuadre exacto',
+                          PdfColors.green800,
+                        ),
+                        CashReconciliationStatus.surplus => (
+                          '+${NumberFormatter.convertToMoneyLike(reconciliation.difference)}',
+                          PdfColors.indigo800,
+                        ),
+                        CashReconciliationStatus.shortage => (
+                          '-${NumberFormatter.convertToMoneyLike(reconciliation.difference.abs())}',
+                          PdfColors.red800,
+                        ),
+                      };
+                      return [
+                        pw.Text(
+                          "Efectivo Contado: ${NumberFormatter.convertToMoneyLike(reconciliation.countedCash)}",
+                          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey800),
+                        ),
+                        pw.SizedBox(height: 2),
+                        pw.Text(
+                          statusLabel,
+                          style: pw.TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: pw.FontWeight.bold,
+                            color: statusColor,
+                          ),
+                        ),
+                      ];
+                    }(),
+                  ],
                 ],
               ),
             ],

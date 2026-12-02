@@ -6,6 +6,7 @@ import 'package:kardex_app_front/src/services/thermal_printer_service.dart';
 import 'package:kardex_app_front/src/tools/printers/paper_settings.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart' hide Printer;
 
 import 'package:kardex_app_front/src/tools/printers/devolution_printer.dart';
@@ -217,6 +218,37 @@ class PrintManager with HiveService {
 
     // Fallback: Administrador de impresión nativo del sistema
     return await Printing.layoutPdf(onLayout: (_) => bytes, name: name);
+  }
+
+  /// Genera un PDF mínimo (1 mm de alto) para disparar la apertura del cajón
+  /// de dinero mediante el driver de la impresora.
+  static Future<Uint8List> generateCashDrawerPdfBytes({
+    PaperSize paperSize = PaperSize.mm80,
+  }) async {
+    final doc = pw.Document();
+    final pageFormat = PdfPageFormat(
+      TicketSettings.ticketWidth(paperSize) * PdfPageFormat.mm,
+      1.0 * PdfPageFormat.mm,
+    );
+    doc.addPage(
+      pw.Page(
+        pageFormat: pageFormat,
+        build: (_) => pw.SizedBox(height: 1),
+      ),
+    );
+    return doc.save();
+  }
+
+  /// Envía un trabajo de impresión mínimo al driver configurado para disparar
+  /// la apertura del cajón de dinero (workaround para PWA con modo kiosko).
+  static Future<bool> openCashDrawer() async {
+    final paperSize = await getLocalPaperSize();
+    final bytes = await generateCashDrawerPdfBytes(paperSize: paperSize);
+    return await printPdf(
+      bytes,
+      name: 'abrir_caja.pdf',
+      paperSize: paperSize,
+    );
   }
 
   /// Imprime el documento correspondiente según su tipo en tiempo de ejecución.

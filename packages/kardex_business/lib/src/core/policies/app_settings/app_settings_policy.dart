@@ -89,6 +89,8 @@ final class AppSettingsPolicy {
   bool get allowSecondaryCurrencyPayment =>
       settings.allowSecondaryCurrencyPayment;
   bool get useAbonoReceivedAmount => settings.useAbonoReceivedAmount;
+  bool get useMixedPayments => settings.useMixedPayments;
+  bool get useCashDrawerButton => settings.useCashDrawerButton;
   bool get confirmPaymentOnOrderConversion =>
       settings.confirmPaymentOnOrderConversion;
 

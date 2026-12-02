@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/sale_terminal/cubit/read_terminal_product_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/sale_terminal/cubit/write_terminal_invoice_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/sale_terminal/sale_completion.dart';
@@ -79,6 +80,7 @@ class _RootScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final viewController = SaleTerminalTabletMediator.of(context).viewController;
+    final showCashDrawerButton = context.watch<AppSettingsCubit>().policy.useCashDrawerButton;
 
     return PopScope(
       canPop: false,
@@ -103,6 +105,19 @@ class _RootScaffold extends StatelessWidget {
               padding: EdgeInsets.symmetric(vertical: 8),
               child: ShiftStatusButton(compact: true),
             ),
+            if (showCashDrawerButton)
+              IconButton(
+                icon: const Icon(Icons.point_of_sale_outlined),
+                tooltip: "Abrir caja",
+                onPressed: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  SystemChannels.textInput.invokeMethod('TextInput.hide');
+                  openCashDrawerFromTerminal(
+                    context,
+                    viewController: viewController,
+                  );
+                },
+              ),
             ShiftCashMovementsIconButton(
               onPressed: () {
                 FocusManager.instance.primaryFocus?.unfocus();

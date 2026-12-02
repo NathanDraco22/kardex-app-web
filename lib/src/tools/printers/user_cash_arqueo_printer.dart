@@ -19,6 +19,7 @@ Future<void> printUserCashArqueoPdf({
   required BranchInDb branch,
   required DateTime date,
   required UserCashArqueoSummary summary,
+  int? countedCash,
 }) async {
   final template = UserCashArqueoPdfTemplate(
     result: result,
@@ -26,6 +27,7 @@ Future<void> printUserCashArqueoPdf({
     branch: branch,
     date: date,
     summary: summary,
+    countedCash: countedCash,
   );
   final document = await template.buildDocument();
   final bytes = await document.save();
@@ -43,6 +45,7 @@ Future<bool> printUserCashArqueoTicket({
   required BranchInDb branch,
   required DateTime date,
   required UserCashArqueoSummary summary,
+  int? countedCash,
 }) async {
   final paperSize = await PrintManager.getLocalPaperSize();
   final bytes = await generateUserCashArqueoTicketPdf(
@@ -51,6 +54,7 @@ Future<bool> printUserCashArqueoTicket({
     branch: branch,
     date: date,
     summary: summary,
+    countedCash: countedCash,
     paperSize: paperSize,
   );
 
@@ -68,6 +72,7 @@ Future<Uint8List> generateUserCashArqueoTicketPdf({
   required BranchInDb branch,
   required DateTime date,
   required UserCashArqueoSummary summary,
+  int? countedCash,
   PaperSize paperSize = PaperSize.mm80,
   double? extraRightMarginMm,
 }) async {
@@ -189,6 +194,30 @@ Future<Uint8List> generateUserCashArqueoTicketPdf({
             NumberFormatter.convertToMoneyLike(summary.netCash),
             bold: true,
           ),
+          if (countedCash != null) ...[
+            pw.SizedBox(height: 2),
+            ...() {
+              final reconciliation = UserCashArqueoPolicy.reconcileCash(
+                expectedCash: summary.netCash,
+                countedCash: countedCash,
+              );
+              final statusLabel = switch (reconciliation.status) {
+                CashReconciliationStatus.exact => 'CUADRE EXACTO',
+                CashReconciliationStatus.surplus =>
+                  '+${NumberFormatter.convertToMoneyLike(reconciliation.difference)}',
+                CashReconciliationStatus.shortage =>
+                  '-${NumberFormatter.convertToMoneyLike(reconciliation.difference.abs())}',
+              };
+              return [
+                row(
+                  'Efectivo contado:',
+                  NumberFormatter.convertToMoneyLike(reconciliation.countedCash),
+                ),
+                pw.SizedBox(height: 2),
+                row('Cuadre:', statusLabel, bold: true),
+              ];
+            }(),
+          ],
           pw.Divider(),
           row(
             'TOTAL TARJETAS (${summary.cardInvoicesCount}):',
@@ -537,6 +566,29 @@ Future<Uint8List> generateUsersCashArqueoTicketPdf({
                       '  Salidas: -${NumberFormatter.convertToMoneyLike(summary.cashOutMovementsTotal)}',
                       style: pw.TextStyle(fontSize: contentSize - 1),
                     ),
+                    if (entry.countedCash != null) ...() {
+                      final reconciliation = UserCashArqueoPolicy.reconcileCash(
+                        expectedCash: summary.netCash,
+                        countedCash: entry.countedCash!,
+                      );
+                      final statusLabel = switch (reconciliation.status) {
+                        CashReconciliationStatus.exact => 'Cuadre exacto',
+                        CashReconciliationStatus.surplus =>
+                          '+${NumberFormatter.convertToMoneyLike(reconciliation.difference)}',
+                        CashReconciliationStatus.shortage =>
+                          '-${NumberFormatter.convertToMoneyLike(reconciliation.difference.abs())}',
+                      };
+                      return [
+                        pw.Text(
+                          'Contado: ${NumberFormatter.convertToMoneyLike(reconciliation.countedCash)}'
+                          ' ($statusLabel)',
+                          style: pw.TextStyle(
+                            fontSize: contentSize - 1,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
+                        ),
+                      ];
+                    }(),
                   ],
                 ),
               );

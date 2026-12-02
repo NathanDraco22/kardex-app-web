@@ -31,8 +31,23 @@ class UsersArqueoScreen extends StatelessWidget {
   }
 }
 
-class _UsersArqueoScaffold extends StatelessWidget {
+class _UsersArqueoScaffold extends StatefulWidget {
   const _UsersArqueoScaffold();
+
+  @override
+  State<_UsersArqueoScaffold> createState() => _UsersArqueoScaffoldState();
+}
+
+class _UsersArqueoScaffoldState extends State<_UsersArqueoScaffold> {
+  final Map<String, int?> _countedCashByUserId = {};
+  DateTime? _lastDate;
+
+  void _syncDateReset(DateTime date) {
+    if (_lastDate != null && _lastDate != date) {
+      _countedCashByUserId.clear();
+    }
+    _lastDate = date;
+  }
 
   Future<TotalsResult?> _resolveResult(
     BuildContext context,
@@ -94,6 +109,7 @@ class _UsersArqueoScaffold extends StatelessWidget {
       branch: branch,
       date: date,
       summary: snapshotSummary,
+      countedCash: _countedCashByUserId[entry.user.id],
     );
 
     if (!printed && context.mounted) {
@@ -144,6 +160,7 @@ class _UsersArqueoScaffold extends StatelessWidget {
       branch: branch,
       date: date,
       summary: snapshotSummary,
+      countedCash: _countedCashByUserId[entry.user.id],
     );
   }
 
@@ -241,17 +258,25 @@ class _UsersArqueoScaffold extends StatelessWidget {
                     final cubit = context.read<ReadUsersArqueoCubit>();
                     final branch = getIt<AuthCubit>().currentBranch;
                     final date = cubit.date;
+                    _syncDateReset(date);
                     final totalSummary = state.totalSummary;
                     final printEntries = state.successfulEntries
                         .map(
                           (entry) => UserCashArqueoPrintEntry(
                             user: entry.user,
                             summary: entry.summary!,
+                            countedCash: _countedCashByUserId[entry.user.id],
                           ),
                         )
                         .toList();
                     return _EntriesList(
                       entries: state.entries,
+                      countedCashByUserId: _countedCashByUserId,
+                      onCountedCashChanged: (userId, value) {
+                        setState(() {
+                          _countedCashByUserId[userId] = value;
+                        });
+                      },
                       totalSummary: totalSummary,
                       successCount: state.successCount,
                       errorCount: state.errorCount,
@@ -296,6 +321,8 @@ class _UsersArqueoScaffold extends StatelessWidget {
 class _EntriesList extends StatelessWidget {
   const _EntriesList({
     required this.entries,
+    required this.countedCashByUserId,
+    required this.onCountedCashChanged,
     required this.totalSummary,
     required this.successCount,
     required this.errorCount,
@@ -308,6 +335,8 @@ class _EntriesList extends StatelessWidget {
   });
 
   final List<UsersArqueoEntry> entries;
+  final Map<String, int?> countedCashByUserId;
+  final void Function(String userId, int? value) onCountedCashChanged;
   final UserCashArqueoSummary? totalSummary;
   final int successCount;
   final int errorCount;
@@ -357,6 +386,9 @@ class _EntriesList extends StatelessWidget {
                 return UserCashArqueoCard(
                   key: ValueKey(entry.user.id),
                   entry: entry,
+                  countedCash: countedCashByUserId[entry.user.id],
+                  onCountedCashChanged: (value) =>
+                      onCountedCashChanged(entry.user.id, value),
                   onRetry: () => onRetry(entry),
                   onPrintTicket: canPrint ? () => onPrintTicket(entry) : null,
                   onPrintPdf: canPrint ? () => onPrintPdf(entry) : null,

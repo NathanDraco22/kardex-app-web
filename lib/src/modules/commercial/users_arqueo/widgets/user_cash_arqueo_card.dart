@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kardex_app_front/src/modules/commercial/users_arqueo/cubit/read_users_arqueo_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/users_arqueo/widgets/user_cash_arqueo_print_menu.dart';
+import 'package:kardex_app_front/widgets/cash_reconciliation_input.dart';
 import 'package:kardex_app_front/widgets/design_system/app_theme_tokens.dart';
 import 'package:kardex_business/kardex_business.dart';
 
@@ -12,12 +13,16 @@ class UserCashArqueoCard extends StatefulWidget {
   const UserCashArqueoCard({
     super.key,
     required this.entry,
+    this.countedCash,
+    this.onCountedCashChanged,
     this.onRetry,
     this.onPrintTicket,
     this.onPrintPdf,
   });
 
   final UsersArqueoEntry entry;
+  final int? countedCash;
+  final ValueChanged<int?>? onCountedCashChanged;
   final VoidCallback? onRetry;
   final Future<void> Function()? onPrintTicket;
   final Future<void> Function()? onPrintPdf;
@@ -173,6 +178,16 @@ class _UserCashArqueoCardState extends State<UserCashArqueoCard> {
                     ),
                   ],
                 ),
+                if (widget.onCountedCashChanged != null) ...[
+                  const SizedBox(height: 10),
+                  CashReconciliationInput(
+                    expectedCash: summary.netCash,
+                    countedCash: widget.countedCash,
+                    onCountedCashChanged: widget.onCountedCashChanged!,
+                    compact: true,
+                    labelText: 'Efectivo contado',
+                  ),
+                ],
               ],
             ),
           ),

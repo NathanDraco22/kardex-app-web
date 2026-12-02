@@ -10,7 +10,13 @@ class DailyReceiptsTotalsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int totalGeneral = result.receipts.fold<int>(0, (prev, element) => prev + element.total);
+    final regularReceipts = result.receipts
+        .where((r) => r.regularCount > 0 || r.regularTotal > 0)
+        .toList();
+    final int totalGeneral = regularReceipts.fold<int>(
+      0,
+      (prev, element) => prev + element.regularTotal,
+    );
 
     return SectionCard(
       title: "Recaudos (Abonos/Recibos)",
@@ -20,7 +26,7 @@ class DailyReceiptsTotalsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (result.receipts.isEmpty)
+          if (regularReceipts.isEmpty)
             const Padding(
               padding: EdgeInsets.all(20.0),
               child: Text(
@@ -29,12 +35,12 @@ class DailyReceiptsTotalsCard extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ),
-          for (final receipt in result.receipts)
+          for (final receipt in regularReceipts)
             SummaryRowItem(
               icon: Icons.receipt_long_rounded,
               title: receipt.paymentMethod?.display ?? "Sin especificar",
-              subtitle: "${receipt.count} movimientos",
-              total: receipt.total,
+              subtitle: "${receipt.regularCount} movimientos",
+              total: receipt.regularTotal,
               totalColor: Colors.black87,
             ),
           SummaryRowItem(

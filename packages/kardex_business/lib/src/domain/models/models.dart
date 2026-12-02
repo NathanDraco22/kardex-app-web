@@ -17,6 +17,7 @@ export 'common/entry_items.dart';
 export 'common/exit_items.dart';
 export 'common/order_info.dart';
 export 'common/payment_detail.dart';
+export 'common/mixed_payment_part.dart';
 export 'common/product_sale_total.dart';
 export 'common/product_invoice_line.dart';
 export 'common/product_sales_summary.dart';

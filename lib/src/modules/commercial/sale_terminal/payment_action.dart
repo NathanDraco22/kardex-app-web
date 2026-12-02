@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/src/core/access_manager.dart';
 import 'package:kardex_app_front/src/core/shift_guard.dart';
 import 'package:kardex_app_front/src/modules/commercial/sale_terminal/cubit/write_terminal_invoice_cubit.dart';
@@ -48,10 +49,15 @@ Future<void> startTerminalPayment(BuildContext context) async {
   final initialMethod = (!hasCredit && viewController.selectedPaymentType == PaymentType.credit)
       ? PaymentType.cash
       : viewController.selectedPaymentType;
+  final allowMixedPayment = context
+      .read<AppSettingsCubit>()
+      .policy
+      .useMixedPayments;
   final paymentResult = await showTerminalPaymentConfirmationDialog(
     context,
     createInvoice.total,
     showCredit: hasCredit,
+    allowMixedPayment: allowMixedPayment,
     initialMethod: initialMethod,
     initialObservations: viewController.description,
   );
@@ -69,6 +75,7 @@ Future<void> startTerminalPayment(BuildContext context) async {
     paymentResult.method,
     paymentResult.reference,
     paymentDetail: paymentResult.paymentDetail,
+    mixedPayments: paymentResult.mixedPayments,
   );
 
   context.read<WriteTerminalInvoiceCubit>().createSaleInvoice(finalInvoice);

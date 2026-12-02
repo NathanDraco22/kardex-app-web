@@ -492,16 +492,22 @@ class UsersCashArqueoPdfTemplate implements PdfTemplate {
   }
 
   pw.Widget _buildUsersTable() {
+    final hasCounted = entries.any((e) => e.countedCash != null);
+    final allCounted =
+        entries.isNotEmpty && entries.every((e) => e.countedCash != null);
+
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
       columnWidths: {
-        0: const pw.FlexColumnWidth(2.4),
-        1: const pw.FlexColumnWidth(1.6),
-        2: const pw.FlexColumnWidth(1.6),
-        3: const pw.FlexColumnWidth(1.6),
-        4: const pw.FlexColumnWidth(1.6),
-        5: const pw.FlexColumnWidth(1.8),
-        6: const pw.FlexColumnWidth(1.8),
+        0: const pw.FlexColumnWidth(2.2),
+        1: const pw.FlexColumnWidth(1.5),
+        2: const pw.FlexColumnWidth(1.5),
+        3: const pw.FlexColumnWidth(1.5),
+        4: const pw.FlexColumnWidth(1.5),
+        5: const pw.FlexColumnWidth(1.6),
+        6: const pw.FlexColumnWidth(1.7),
+        if (hasCounted) 7: const pw.FlexColumnWidth(1.7),
+        if (hasCounted) 8: const pw.FlexColumnWidth(1.9),
       },
       children: [
         pw.TableRow(
@@ -514,10 +520,29 @@ class UsersCashArqueoPdfTemplate implements PdfTemplate {
             _tableCell('Salidas', bold: true, alignRight: true),
             _tableCell('Devoluciones', bold: true, alignRight: true),
             _tableCell('Efectivo', bold: true, alignRight: true),
+            if (hasCounted) _tableCell('Contado', bold: true, alignRight: true),
+            if (hasCounted) _tableCell('Cuadre', bold: true, alignRight: true),
           ],
         ),
         ...entries.map((entry) {
           final summary = entry.summary;
+          final counted = entry.countedCash;
+          final reconciliation = counted == null
+              ? null
+              : UserCashArqueoPolicy.reconcileCash(
+                  expectedCash: summary.netCash,
+                  countedCash: counted,
+                );
+          final cuadreText = reconciliation == null
+              ? '-'
+              : switch (reconciliation.status) {
+                  CashReconciliationStatus.exact => 'Exacto',
+                  CashReconciliationStatus.surplus =>
+                    '+${NumberFormatter.convertToMoneyLike(reconciliation.difference)}',
+                  CashReconciliationStatus.shortage =>
+                    '-${NumberFormatter.convertToMoneyLike(reconciliation.difference.abs())}',
+                };
+
           return pw.TableRow(
             children: [
               _tableCell(entry.user.username),
@@ -548,6 +573,15 @@ class UsersCashArqueoPdfTemplate implements PdfTemplate {
                 bold: true,
                 alignRight: true,
               ),
+              if (hasCounted)
+                _tableCell(
+                  counted == null
+                      ? '-'
+                      : NumberFormatter.convertToMoneyLike(counted),
+                  alignRight: true,
+                ),
+              if (hasCounted)
+                _tableCell(cuadreText, bold: counted != null, alignRight: true),
             ],
           );
         }),
@@ -587,6 +621,37 @@ class UsersCashArqueoPdfTemplate implements PdfTemplate {
               bold: true,
               alignRight: true,
             ),
+            if (hasCounted) ...() {
+              if (!allCounted) {
+                return [
+                  _tableCell('-', alignRight: true),
+                  _tableCell('-', alignRight: true),
+                ];
+              }
+              final totalCounted = entries.fold<int>(
+                0,
+                (prev, e) => prev + (e.countedCash ?? 0),
+              );
+              final totalReconciliation = UserCashArqueoPolicy.reconcileCash(
+                expectedCash: totalSummary.netCash,
+                countedCash: totalCounted,
+              );
+              final totalCuadreText = switch (totalReconciliation.status) {
+                CashReconciliationStatus.exact => 'Exacto',
+                CashReconciliationStatus.surplus =>
+                  '+${NumberFormatter.convertToMoneyLike(totalReconciliation.difference)}',
+                CashReconciliationStatus.shortage =>
+                  '-${NumberFormatter.convertToMoneyLike(totalReconciliation.difference.abs())}',
+              };
+              return [
+                _tableCell(
+                  NumberFormatter.convertToMoneyLike(totalCounted),
+                  bold: true,
+                  alignRight: true,
+                ),
+                _tableCell(totalCuadreText, bold: true, alignRight: true),
+              ];
+            }(),
           ],
         ),
       ],
