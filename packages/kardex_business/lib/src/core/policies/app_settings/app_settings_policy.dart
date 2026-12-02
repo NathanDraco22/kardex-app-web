@@ -5,7 +5,9 @@ import 'package:kardex_business/src/core/policies/receipts/abono_payment_policy.
 import 'package:kardex_business/src/domain/models/app_setting/app_currency.dart';
 import 'package:kardex_business/src/domain/models/app_setting/app_setting_model.dart';
 import 'package:kardex_business/src/domain/models/app_setting/app_tax_id_label.dart';
+import 'package:kardex_business/src/domain/models/app_setting/app_tax_label.dart';
 import 'package:kardex_business/src/domain/models/app_setting/product_feature_scope.dart';
+import 'package:kardex_business/src/domain/models/app_setting/purchase_entry_settings.dart';
 import 'package:kardex_business/src/domain/models/client/client_model.dart';
 import 'package:kardex_business/src/domain/models/invoice/invoice_model.dart';
 import 'package:kardex_business/src/domain/models/product/product_model.dart';
@@ -43,6 +45,13 @@ final class AppSettingsPolicy {
     final value = settings.taxIdLabel.trim();
     return value.isEmpty ? 'RUC' : value;
   }
+
+  String get taxName => AppTaxLabel.normalizeName(settings.taxName);
+
+  double get taxRate => AppTaxLabel.normalizeRate(settings.taxRate);
+
+  String get formattedTaxLabel =>
+      '$taxName (${AppTaxLabel.formatRate(taxRate)}%)';
 
   ProductFeatureScope get invoiceExpirationAndBatchMode =>
       settings.invoiceExpirationAndBatchMode;
@@ -93,6 +102,14 @@ final class AppSettingsPolicy {
   bool get useCashDrawerButton => settings.useCashDrawerButton;
   bool get confirmPaymentOnOrderConversion =>
       settings.confirmPaymentOnOrderConversion;
+
+  // ── Entrada por Compra a Proveedor ──────────────────────────────────────
+
+  /// Configuración anidada del módulo de compras. Nunca es `null`: el modelo
+  /// aplica los defaults conservadores cuando el backend no envía el objeto.
+  PurchaseEntrySettings get purchaseEntries => settings.purchaseEntries;
+
+  bool get usePurchaseEntries => purchaseEntries.enabled;
 
   /// Política de captura del abono rápido. La bandera decide si se usa el
   /// modo histórico de un monto o el modo de abono + dinero recibido.

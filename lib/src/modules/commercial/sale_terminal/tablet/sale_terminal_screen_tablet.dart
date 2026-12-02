@@ -125,6 +125,18 @@ class _RootScaffold extends StatelessWidget {
                 openShiftCashMovementsModal(context);
               },
             ),
+            Gate(
+              filters: const [CashMovementsGateFilter()],
+              child: IconButton(
+                icon: const Icon(Icons.badge_outlined),
+                tooltip: "Arqueo y Resultados por Usuario",
+                onPressed: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  SystemChannels.textInput.invokeMethod('TextInput.hide');
+                  openUserOperationsResults(context);
+                },
+              ),
+            ),
             IconButton(
               icon: const Icon(Icons.account_balance_wallet_outlined),
               tooltip: "Cuentas por cobrar",

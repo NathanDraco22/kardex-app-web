@@ -132,6 +132,7 @@ class _MobileBody extends StatelessWidget {
         addAutomaticKeepAlives: true,
         padding: const EdgeInsets.only(bottom: 112, top: 8),
         children: [
+          const PurchaseEntriesInventoryEntryWarning(),
           const _MobileHeaderSection(
             key: ValueKey("header"),
           ),

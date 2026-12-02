@@ -1,7 +1,13 @@
 import 'dart:io';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/adapters.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
 import 'package:kardex_app_front/constants/route_names.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_state.dart';
+import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
+import 'package:kardex_app_front/src/modules/commercial/sale_terminal/shared_actions.dart';
 import 'package:kardex_app_front/src/modules/commercial/shifts/cubit/shift_cash_movement_cubit/read_shift_cash_movements_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/shifts/cubit/shift_cash_movement_cubit/read_shift_cash_movements_state.dart';
 import 'package:kardex_app_front/src/modules/commercial/shifts/dialogs/cash_movements_list_dialog.dart';
@@ -20,11 +26,81 @@ class _FakeShiftCashMovementsRepository extends ShiftCashMovementsRepository {
   _FakeShiftCashMovementsRepository(this.movements) : super(_FakeShiftCashMovementsDataSource());
 
   final List<ShiftCashMovementInDb> movements;
+  ShiftCashMovementQueryParams? lastParams;
 
   @override
   Future<List<ShiftCashMovementInDb>> getAllShiftCashMovements([
     ShiftCashMovementQueryParams? params,
-  ]) async => movements;
+  ]) async {
+    lastParams = params;
+    return movements;
+  }
+}
+
+class _FakeAuthRepository implements AuthRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeBranchesRepository implements BranchesRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeServinRepository implements ServinRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeAppSettingsRepository implements AppSettingsRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+AuthCubit _createAuthCubitForTest({
+  required String userId,
+  required String roleName,
+}) {
+  final cubit = AuthCubit(
+    authRepository: _FakeAuthRepository(),
+    branchesRepository: _FakeBranchesRepository(),
+    servinRepository: _FakeServinRepository(),
+  );
+  final branch = BranchInDb(
+    id: 'branch-1',
+    name: 'Sucursal Central',
+    idCard: 'J0310000000000',
+    address: 'Managua',
+    email: 'test@example.com',
+    phone: '88888888',
+    createdAt: DateTime(2026),
+  );
+  cubit.emit(
+    Authenticated(
+      LoginResponse(
+        accessToken: 'token',
+        user: UserInDbWithRole(
+          id: userId,
+          username: userId,
+          password: '',
+          role: roleName,
+          branches: const ['branch-1'],
+          createdAt: DateTime(2026),
+          userRole: UserRole(name: roleName, access: const []),
+        ),
+      ),
+      branch,
+      [branch],
+      Servin(
+        name: 'Test Servin',
+        nickname: 'test',
+        url: 'https://example.com',
+        isActive: true,
+        isUsingExpirationDate: true,
+      ),
+    ),
+  );
+  return cubit;
 }
 
 ShiftCashMovementInDb _movement({
@@ -529,5 +605,142 @@ void main() {
       expect(find.text('27/11/26 - 29/11/26'), findsOneWidget);
       expect(find.text('Hoy'), findsNothing);
     });
+  });
+
+  group('Filtro por usuario en Terminal de Venta sin turnos', () {
+    tearDown(() async {
+      await getIt.reset();
+    });
+
+    testWidgets(
+      'openShiftCashMovementsModal con useShifts=false filtra por el usuario loggeado aunque sea Admin',
+      (tester) async {
+        final authCubit = _createAuthCubitForTest(
+          userId: 'admin-1',
+          roleName: 'Admin',
+        );
+        final settingsCubit = AppSettingsCubit(_FakeAppSettingsRepository())
+          ..emit(
+            AppSettingsLoaded(
+              AppSettingModel.fromJson({
+                'id': 'Default',
+                'createdAt': 1000,
+                'useShifts': false,
+              }),
+            ),
+          );
+        final repo = _FakeShiftCashMovementsRepository(const []);
+
+        getIt.registerSingleton<AuthCubit>(authCubit);
+        getIt.registerSingleton<AppSettingsCubit>(settingsCubit);
+
+        late BuildContext capturedContext;
+        await tester.pumpWidget(
+          RepositoryProvider<ShiftCashMovementsRepository>.value(
+            value: repo,
+            child: MaterialApp(
+              home: Scaffold(
+                body: Builder(
+                  builder: (ctx) {
+                    capturedContext = ctx;
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final dialogFuture = openShiftCashMovementsModal(capturedContext);
+        await tester.pumpAndSettle();
+
+        expect(repo.lastParams?.createdBy, 'admin-1');
+        expect(repo.lastParams?.branchId, 'branch-1');
+
+        Navigator.of(capturedContext, rootNavigator: true).pop();
+        await dialogFuture;
+        await authCubit.close();
+        await settingsCubit.close();
+      },
+    );
+
+    testWidgets(
+      'showUserCashMovements por defecto mantiene createdBy=null para Admin',
+      (tester) async {
+        final authCubit = _createAuthCubitForTest(
+          userId: 'admin-1',
+          roleName: 'Admin',
+        );
+        final repo = _FakeShiftCashMovementsRepository(const []);
+
+        getIt.registerSingleton<AuthCubit>(authCubit);
+
+        late BuildContext capturedContext;
+        await tester.pumpWidget(
+          RepositoryProvider<ShiftCashMovementsRepository>.value(
+            value: repo,
+            child: MaterialApp(
+              home: Scaffold(
+                body: Builder(
+                  builder: (ctx) {
+                    capturedContext = ctx;
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final dialogFuture = showUserCashMovements(capturedContext);
+        await tester.pumpAndSettle();
+
+        expect(repo.lastParams?.createdBy, isNull);
+        expect(repo.lastParams?.branchId, 'branch-1');
+
+        Navigator.of(capturedContext, rootNavigator: true).pop();
+        await dialogFuture;
+        await authCubit.close();
+      },
+    );
+
+    testWidgets(
+      'showUserCashMovements con onlyCurrentUser=true y sin usuario autenticado retorna null sin consultar',
+      (tester) async {
+        final authCubit = AuthCubit(
+          authRepository: _FakeAuthRepository(),
+          branchesRepository: _FakeBranchesRepository(),
+          servinRepository: _FakeServinRepository(),
+        );
+        final repo = _FakeShiftCashMovementsRepository(const []);
+        getIt.registerSingleton<AuthCubit>(authCubit);
+
+        late BuildContext capturedContext;
+        await tester.pumpWidget(
+          RepositoryProvider<ShiftCashMovementsRepository>.value(
+            value: repo,
+            child: MaterialApp(
+              home: Scaffold(
+                body: Builder(
+                  builder: (ctx) {
+                    capturedContext = ctx;
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final result = await showUserCashMovements(
+          capturedContext,
+          onlyCurrentUser: true,
+        );
+
+        expect(result, isNull);
+        expect(repo.lastParams, isNull);
+        await authCubit.close();
+      },
+    );
   });
 }

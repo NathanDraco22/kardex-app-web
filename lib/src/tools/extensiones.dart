@@ -43,6 +43,8 @@ extension TransactionSubTypeExtension on TransactionSubType {
         return 'Nota de Crédito';
       case TransactionSubType.invoiceCancellation:
         return 'Anulación de Factura';
+      case TransactionSubType.purchase:
+        return 'Compra';
     }
   }
 }

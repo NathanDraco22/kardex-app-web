@@ -182,13 +182,23 @@ Future<bool?> showCashMovementsListDialog(
 
 /// Abre los Movimientos de Caja de la sucursal actual.
 ///
-/// `Admin` y `root` ven los movimientos de todos los usuarios de la sucursal;
-/// el resto se limita a sus propios movimientos. La lista incluye movimientos
-/// con y sin turno.
-Future<bool?> showUserCashMovements(BuildContext context) {
+/// Por defecto, `Admin` y `root` ven los movimientos de todos los usuarios de
+/// la sucursal; el resto se limita a sus propios movimientos. Cuando
+/// [onlyCurrentUser] es `true` (por ejemplo, desde el Terminal de Venta),
+/// siempre se filtran únicamente los movimientos del usuario autenticado.
+/// La lista incluye movimientos con y sin turno.
+Future<bool?> showUserCashMovements(
+  BuildContext context, {
+  bool onlyCurrentUser = false,
+}) {
   final authCubit = getIt<AuthCubit>();
   final user = authCubit.user;
-  final canSeeAll = user != null && (user.id == 'root' || user.userRole.name == 'Admin');
+  if (onlyCurrentUser && user == null) {
+    return Future.value(null);
+  }
+  final canSeeAll = !onlyCurrentUser &&
+      user != null &&
+      (user.id == 'root' || user.userRole.name == 'Admin');
   final range = todayCashMovementRange();
 
   return showCashMovementsListDialog(

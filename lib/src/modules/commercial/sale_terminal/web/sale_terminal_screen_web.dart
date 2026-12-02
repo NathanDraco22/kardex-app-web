@@ -122,6 +122,17 @@ class _RootScaffold extends StatelessWidget {
                 viewController: viewController,
               ),
             ),
+            Gate(
+              filters: const [CashMovementsGateFilter()],
+              child: IconButton(
+                icon: const Icon(Icons.badge_outlined),
+                tooltip: "Arqueo y Resultados por Usuario",
+                onPressed: () => openUserOperationsResults(
+                  context,
+                  viewController: viewController,
+                ),
+              ),
+            ),
             IconButton(
               icon: const Icon(Icons.account_balance_wallet_outlined),
               tooltip: "Cuentas por cobrar",

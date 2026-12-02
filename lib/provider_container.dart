@@ -64,6 +64,7 @@ class ProviderContainer extends StatelessWidget {
     final adjustEntryDatasource = AdjustEntriesDataSource();
     final adjustExitDatasource = AdjustExitsDataSource();
     final adjustmentRequestsDataSource = AdjustmentRequestsDataSource();
+    final purchaseEntriesDataSource = PurchaseEntriesDataSource();
     final invoiceCancellationRequestsDataSource = InvoiceCancellationRequestsDataSource();
     final receiptCancellationRequestsDataSource = ReceiptCancellationRequestsDataSource();
     final integrationsDataSource = IntegrationsDataSource();
@@ -260,6 +261,12 @@ class ProviderContainer extends StatelessWidget {
         RepositoryProvider(
           create: (context) => AdjustmentRequestsRepository(
             adjustmentRequestsDataSource,
+          ),
+          dispose: (repo) => repo.disposeReactiveRepo(),
+        ),
+        RepositoryProvider(
+          create: (context) => PurchaseEntriesRepository(
+            purchaseEntriesDataSource,
           ),
           dispose: (repo) => repo.disposeReactiveRepo(),
         ),

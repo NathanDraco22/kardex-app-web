@@ -1,6 +1,8 @@
 import 'app_currency.dart';
 import 'app_tax_id_label.dart';
+import 'app_tax_label.dart';
 import 'product_feature_scope.dart';
+import 'purchase_entry_settings.dart';
 
 class AppSettingModel {
   /// Configuración de respaldo cuando todavía no se cargaron los ajustes.
@@ -46,9 +48,12 @@ class AppSettingModel {
   final bool showInvoiceOrderCreator;
   final String? companyLogoUrl;
   final String taxIdLabel;
+  final String taxName;
+  final double taxRate;
   final ProductFeatureScope invoiceExpirationAndBatchMode;
   final ProductFeatureScope saleUniqueIdMode;
   final String saleUniqueIdLabel;
+  final PurchaseEntrySettings purchaseEntries;
   final int createdAt;
   final int? updatedAt;
 
@@ -88,9 +93,12 @@ class AppSettingModel {
     this.showInvoiceOrderCreator = false,
     this.companyLogoUrl,
     this.taxIdLabel = 'RUC',
+    this.taxName = 'IVA',
+    this.taxRate = 15.0,
     this.invoiceExpirationAndBatchMode = ProductFeatureScope.none,
     this.saleUniqueIdMode = ProductFeatureScope.none,
     this.saleUniqueIdLabel = 'UID',
+    this.purchaseEntries = PurchaseEntrySettings.defaults,
     required this.createdAt,
     this.updatedAt,
   });
@@ -149,6 +157,8 @@ class AppSettingModel {
           json['showInvoiceOrderCreator'] as bool? ?? false,
       companyLogoUrl: json['companyLogoUrl'] as String?,
       taxIdLabel: AppTaxIdLabel.normalize(json['taxIdLabel'] as String?),
+      taxName: AppTaxLabel.normalizeName(json['taxName'] as String?),
+      taxRate: AppTaxLabel.normalizeRate(json['taxRate'] as num?),
       invoiceExpirationAndBatchMode: ProductFeatureScope.fromApi(
         json['invoiceExpirationAndBatchMode'] as String?,
       ),
@@ -158,6 +168,11 @@ class AppSettingModel {
       saleUniqueIdLabel: _normalizeUniqueIdLabel(
         json['saleUniqueIdLabel'] as String?,
       ),
+      purchaseEntries: json['purchaseEntries'] is Map<String, dynamic>
+          ? PurchaseEntrySettings.fromJson(
+              json['purchaseEntries'] as Map<String, dynamic>,
+            )
+          : PurchaseEntrySettings.defaults,
       createdAt: json['createdAt'] as int? ?? 0,
       updatedAt: json['updatedAt'] as int?,
     );
@@ -201,9 +216,12 @@ class AppSettingModel {
       'showInvoiceOrderCreator': showInvoiceOrderCreator,
       'companyLogoUrl': companyLogoUrl,
       'taxIdLabel': taxIdLabel,
+      'taxName': taxName,
+      'taxRate': taxRate,
       'invoiceExpirationAndBatchMode': invoiceExpirationAndBatchMode.apiValue,
       'saleUniqueIdMode': saleUniqueIdMode.apiValue,
       'saleUniqueIdLabel': saleUniqueIdLabel,
+      'purchaseEntries': purchaseEntries.toJson(),
       'createdAt': createdAt,
       'updatedAt': updatedAt,
     };
@@ -245,9 +263,12 @@ class AppSettingModel {
     bool? showInvoiceOrderCreator,
     String? companyLogoUrl,
     String? taxIdLabel,
+    String? taxName,
+    double? taxRate,
     ProductFeatureScope? invoiceExpirationAndBatchMode,
     ProductFeatureScope? saleUniqueIdMode,
     String? saleUniqueIdLabel,
+    PurchaseEntrySettings? purchaseEntries,
     int? createdAt,
     int? updatedAt,
   }) {
@@ -306,10 +327,13 @@ class AppSettingModel {
           showInvoiceOrderCreator ?? this.showInvoiceOrderCreator,
       companyLogoUrl: companyLogoUrl ?? this.companyLogoUrl,
       taxIdLabel: taxIdLabel ?? this.taxIdLabel,
+      taxName: taxName ?? this.taxName,
+      taxRate: taxRate ?? this.taxRate,
       invoiceExpirationAndBatchMode:
           invoiceExpirationAndBatchMode ?? this.invoiceExpirationAndBatchMode,
       saleUniqueIdMode: saleUniqueIdMode ?? this.saleUniqueIdMode,
       saleUniqueIdLabel: saleUniqueIdLabel ?? this.saleUniqueIdLabel,
+      purchaseEntries: purchaseEntries ?? this.purchaseEntries,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -356,9 +380,12 @@ class UpdateAppSetting {
   final bool? showInvoiceOrderCreator;
   final String? companyLogoUrl;
   final String? taxIdLabel;
+  final String? taxName;
+  final double? taxRate;
   final ProductFeatureScope? invoiceExpirationAndBatchMode;
   final ProductFeatureScope? saleUniqueIdMode;
   final String? saleUniqueIdLabel;
+  final UpdatePurchaseEntrySettings? purchaseEntries;
 
   const UpdateAppSetting({
     this.useDefaultProfitMargin,
@@ -395,9 +422,12 @@ class UpdateAppSetting {
     this.showInvoiceOrderCreator,
     this.companyLogoUrl,
     this.taxIdLabel,
+    this.taxName,
+    this.taxRate,
     this.invoiceExpirationAndBatchMode,
     this.saleUniqueIdMode,
     this.saleUniqueIdLabel,
+    this.purchaseEntries,
   });
 
   Map<String, dynamic> toJson() {
@@ -505,6 +535,12 @@ class UpdateAppSetting {
     if (taxIdLabel != null && taxIdLabel!.trim().isNotEmpty) {
       data['taxIdLabel'] = taxIdLabel!.trim();
     }
+    if (taxName != null && taxName!.trim().isNotEmpty) {
+      data['taxName'] = taxName!.trim();
+    }
+    if (taxRate != null) {
+      data['taxRate'] = AppTaxLabel.normalizeRate(taxRate);
+    }
     if (invoiceExpirationAndBatchMode != null) {
       data['invoiceExpirationAndBatchMode'] =
           invoiceExpirationAndBatchMode!.apiValue;
@@ -514,6 +550,12 @@ class UpdateAppSetting {
     }
     if (saleUniqueIdLabel != null && saleUniqueIdLabel!.trim().isNotEmpty) {
       data['saleUniqueIdLabel'] = saleUniqueIdLabel!.trim();
+    }
+    if (purchaseEntries != null) {
+      final purchaseEntriesJson = purchaseEntries!.toJson();
+      if (purchaseEntriesJson.isNotEmpty) {
+        data['purchaseEntries'] = purchaseEntriesJson;
+      }
     }
     return data;
   }

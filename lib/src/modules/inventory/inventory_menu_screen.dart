@@ -135,13 +135,59 @@ class _Body extends StatelessWidget {
 
           const MenuSectionDivider(title: "Entradas y Salidas de Mercancía"),
 
+          Gate(
+            filters: const [PurchaseEntriesGateFilter()],
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.amber.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.amber.shade300),
+                ),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      size: 18,
+                      color: Colors.amber,
+                    ),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'El módulo de compras está activo. Registra las facturas de proveedor en "Entradas por Compra". '
+                        '"Entrada de Inventario" sigue disponible para otras recepciones, pero no debe usarse para la misma factura.',
+                        style: TextStyle(fontSize: 12, height: 1.35),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          ShortcutAddableListTile(
+            routeName: RouteNames.purchaseEntries,
+            child: Gate(
+              filters: const [PurchaseEntriesGateFilter()],
+              child: MenuOptionCard(
+                icon: Icons.shopping_cart_checkout_rounded,
+                accentColor: Colors.indigo,
+                title: "Entradas por Compra",
+                subtitle: "Compras a proveedor con revisión y aprobación",
+                onTap: () => context.pushNamed("purchase-entries"),
+              ),
+            ),
+          ),
           ShortcutAddableListTile(
             routeName: RouteNames.inventoryEntry,
             child: MenuOptionCard(
               icon: FluentIcons.arrow_download_24_filled,
               accentColor: Colors.blue.shade600,
               title: "Entrada de Inventario",
-              subtitle: "Recepción y abastecimiento de mercancía",
+              subtitle: "Recepción y abastecimiento · no usar para facturas de compra",
               onTap: () => context.pushNamed("inventory-entry"),
             ),
           ),

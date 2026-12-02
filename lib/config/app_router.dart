@@ -73,6 +73,8 @@ import 'package:kardex_app_front/src/modules/home/view/home_screen.dart';
 import 'package:kardex_app_front/src/modules/inventory/adjustment_request/adjustment_request_detail_screen.dart';
 import 'package:kardex_app_front/src/modules/inventory/adjustment_request/adjustment_request_form_screen.dart';
 import 'package:kardex_app_front/src/modules/inventory/adjustment_request/adjustment_request_list_screen.dart';
+import 'package:kardex_app_front/src/modules/inventory/purchase_entries/form/purchase_entry_form_screen.dart';
+import 'package:kardex_app_front/src/modules/inventory/purchase_entries/list/purchase_entry_list_screen.dart';
 import 'package:kardex_app_front/src/modules/inventory/adjust_entry/adjust_entry_screen.dart';
 import 'package:kardex_app_front/src/modules/inventory/adjust_entry/history/adjust_entry_history_screen.dart';
 import 'package:kardex_app_front/src/modules/inventory/adjust_exit/history/adjust_exit_history_screen.dart';
@@ -651,6 +653,29 @@ class AppRouter {
               return AdjustmentRequestFormScreen(
                 requestId: requestId,
                 initialRequest: extra is AdjustmentRequestInDb ? extra : null,
+              );
+            },
+          ),
+          GoRoute(
+            path: "purchase-entries",
+            name: RouteNames.purchaseEntries,
+            builder: (context, state) => const PurchaseEntryListScreen(),
+          ),
+          GoRoute(
+            path: "purchase-entries/create",
+            name: RouteNames.purchaseEntryCreate,
+            builder: (context, state) => const PurchaseEntryFormScreen(),
+          ),
+          GoRoute(
+            path: "purchase-entries/:purchaseEntryId/edit",
+            name: RouteNames.purchaseEntryEdit,
+            builder: (context, state) {
+              final purchaseEntryId =
+                  state.pathParameters['purchaseEntryId'] ?? '';
+              final extra = state.extra;
+              return PurchaseEntryFormScreen(
+                purchaseEntryId: purchaseEntryId,
+                initialEntry: extra is PurchaseEntryInDb ? extra : null,
               );
             },
           ),

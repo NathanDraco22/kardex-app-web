@@ -15,6 +15,7 @@ import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/src/tools/uploaders/image_uploader.dart';
 import 'currency_settings_dialog.dart';
 import 'tax_id_label_settings_dialog.dart';
+import 'tax_settings_dialog.dart';
 
 class AppSettingsScreen extends StatelessWidget {
   const AppSettingsScreen({super.key});
@@ -72,8 +73,11 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   bool _showInvoiceItemsSummary = false;
   bool _showInvoiceOrderCreator = false;
   String _taxIdLabel = 'RUC';
+  String _taxName = 'IVA';
+  double _taxRate = 15.0;
   ProductFeatureScope _invoiceExpirationAndBatchMode = ProductFeatureScope.none;
   ProductFeatureScope _saleUniqueIdMode = ProductFeatureScope.none;
+  PurchaseEntrySettings _purchaseEntries = PurchaseEntrySettings.defaults;
 
   @override
   void initState() {
@@ -132,6 +136,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       _invoiceExpirationAndBatchMode = settings.invoiceExpirationAndBatchMode;
       _saleUniqueIdMode = settings.saleUniqueIdMode;
       _saleUniqueIdLabelController.text = settings.saleUniqueIdLabel;
+      _purchaseEntries = settings.purchaseEntries;
       _initialized = true;
     }
 
@@ -142,6 +147,8 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
     _exchangeRate = settings.exchangeRate;
     _companyLogoUrl = settings.companyLogoUrl;
     _taxIdLabel = settings.taxIdLabel;
+    _taxName = settings.taxName;
+    _taxRate = settings.taxRate;
   }
 
   static const double _fallbackProfitMargin = 20.0;
@@ -199,7 +206,8 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
         _showInvoiceOrderCreator != settings.showInvoiceOrderCreator ||
         _invoiceExpirationAndBatchMode != settings.invoiceExpirationAndBatchMode ||
         _saleUniqueIdMode != settings.saleUniqueIdMode ||
-        _saleUniqueIdLabelValue != settings.saleUniqueIdLabel;
+        _saleUniqueIdLabelValue != settings.saleUniqueIdLabel ||
+        _purchaseEntries != settings.purchaseEntries;
   }
 
   /// Construye un PATCH parcial con solo los campos que cambiaron respecto de
@@ -208,6 +216,36 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
     final profitMargin = _profitMarginValue;
     final paymentTerm = _paymentTermValue;
     T? changed<T>(T local, T remote) => local == remote ? null : local;
+
+    final currentPurchaseEntries = settings.purchaseEntries;
+    final purchaseEntriesUpdate = _purchaseEntries == currentPurchaseEntries
+        ? null
+        : UpdatePurchaseEntrySettings(
+            enabled: changed(
+              _purchaseEntries.enabled,
+              currentPurchaseEntries.enabled,
+            ),
+            useBonus: changed(
+              _purchaseEntries.useBonus,
+              currentPurchaseEntries.useBonus,
+            ),
+            useInvoiceDiscount: changed(
+              _purchaseEntries.useInvoiceDiscount,
+              currentPurchaseEntries.useInvoiceDiscount,
+            ),
+            useAdditionalDiscount: changed(
+              _purchaseEntries.useAdditionalDiscount,
+              currentPurchaseEntries.useAdditionalDiscount,
+            ),
+            useSalePriceUpdate: changed(
+              _purchaseEntries.useSalePriceUpdate,
+              currentPurchaseEntries.useSalePriceUpdate,
+            ),
+            applyGlobalDiscountsToCost: changed(
+              _purchaseEntries.applyGlobalDiscountsToCost,
+              currentPurchaseEntries.applyGlobalDiscountsToCost,
+            ),
+          );
 
     return UpdateAppSetting(
       useDefaultProfitMargin: changed(_useDefaultProfitMargin, settings.useDefaultProfitMargin),
@@ -299,7 +337,32 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
         _saleUniqueIdLabelValue,
         settings.saleUniqueIdLabel,
       ),
+      purchaseEntries: purchaseEntriesUpdate,
     );
+  }
+
+  PurchaseEntrySettings _purchaseEntrySettingsFor({
+    bool? enabled,
+    bool? useBonus,
+    bool? useInvoiceDiscount,
+    bool? useAdditionalDiscount,
+    bool? useSalePriceUpdate,
+    bool? applyGlobalDiscountsToCost,
+  }) {
+    return _purchaseEntries.copyWith(
+      enabled: enabled,
+      useBonus: useBonus,
+      useInvoiceDiscount: useInvoiceDiscount,
+      useAdditionalDiscount: useAdditionalDiscount,
+      useSalePriceUpdate: useSalePriceUpdate,
+      applyGlobalDiscountsToCost: applyGlobalDiscountsToCost,
+    );
+  }
+
+  void _applyPurchaseEntryPreset(PurchaseEntrySettings preset) {
+    setState(() {
+      _purchaseEntries = preset;
+    });
   }
 
   Future<void> _saveSettings() async {
@@ -370,6 +433,18 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
 
     if (saved == true && mounted) {
       _showSettingsSnackBar("Etiqueta tributaria actualizada");
+    }
+  }
+
+  Future<void> _openTaxSettingsDialog() async {
+    final saved = await showTaxSettingsDialog(
+      context,
+      currentName: _taxName,
+      currentRate: _taxRate,
+    );
+
+    if (saved == true && mounted) {
+      _showSettingsSnackBar("Configuración de impuesto actualizada");
     }
   }
 
@@ -593,6 +668,80 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: hasRate ? Colors.teal.shade900 : Colors.orange.shade800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTaxSettingsSummaryTile({required bool isSaving}) {
+    final formattedRate = AppTaxLabel.formatRate(_taxRate);
+    final preset = AppTaxLabel.tryFromLabel(_taxName);
+    final subtitle = preset != null
+        ? '${preset.label} ($formattedRate%)  ·  ${preset.countries}'
+        : '$_taxName ($formattedRate%)  ·  Personalizado';
+
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: Colors.teal.shade100),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: isSaving ? null : _openTaxSettingsDialog,
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.teal.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.percent_rounded,
+                  color: Colors.teal.shade700,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            "Impuesto",
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.edit_outlined,
+                          size: 18,
+                          color: Colors.teal.shade700,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.teal.shade900,
                       ),
                     ),
                   ],
@@ -1192,6 +1341,8 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                   const SizedBox(height: 12),
                   _buildTaxIdLabelSummaryTile(isSaving: isSaving),
                   const SizedBox(height: 12),
+                  _buildTaxSettingsSummaryTile(isSaving: isSaving),
+                  const SizedBox(height: 12),
                   _buildInvoiceSecondaryTotalSwitch(isSaving: isSaving),
                   const SizedBox(height: 12),
                   _buildSecondaryPaymentSwitch(isSaving: isSaving),
@@ -1322,6 +1473,170 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                               ),
                             ),
                           ),
+                        const Divider(height: 1),
+                        SwitchListTile(
+                          secondary: const Icon(
+                            Icons.shopping_cart_outlined,
+                            color: Colors.indigo,
+                          ),
+                          title: const Text(
+                            "Entradas por Compra a Proveedor",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: const Text(
+                            "Habilita el registro de compras con revisión previa, bonificación, descuentos y actualización opcional de precios de venta",
+                            style: TextStyle(fontSize: 13, color: Colors.black54),
+                          ),
+                          value: _purchaseEntries.enabled,
+                          onChanged: isSaving
+                              ? null
+                              : (val) => setState(() {
+                                    _purchaseEntries =
+                                        _purchaseEntrySettingsFor(enabled: val);
+                                  }),
+                        ),
+                        if (_purchaseEntries.enabled) ...[
+                          const Divider(height: 1),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(48, 8, 16, 4),
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: isSaving
+                                      ? null
+                                      : () => _applyPurchaseEntryPreset(
+                                            PurchaseEntrySettings.pharmacyPreset,
+                                          ),
+                                  icon: const Icon(
+                                    Icons.local_pharmacy_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text("Preset Farmacia"),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: isSaving
+                                      ? null
+                                      : () => _applyPurchaseEntryPreset(
+                                            PurchaseEntrySettings.standardPreset,
+                                          ),
+                                  icon: const Icon(
+                                    Icons.storefront_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text("Preset Estándar"),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SwitchListTile(
+                            contentPadding: const EdgeInsets.fromLTRB(48, 4, 16, 4),
+                            title: const Text(
+                              "Permitir bonificación",
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: const Text(
+                              "Captura cantidades bonificadas por el proveedor y las reparte en el costo unitario",
+                              style: TextStyle(fontSize: 13, color: Colors.black54),
+                            ),
+                            value: _purchaseEntries.useBonus,
+                            onChanged: isSaving
+                                ? null
+                                : (val) => setState(() {
+                                      _purchaseEntries =
+                                          _purchaseEntrySettingsFor(
+                                        useBonus: val,
+                                      );
+                                    }),
+                          ),
+                          const Divider(height: 1),
+                          SwitchListTile(
+                            contentPadding: const EdgeInsets.fromLTRB(48, 4, 16, 4),
+                            title: const Text(
+                              "Permitir descuento en factura",
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: const Text(
+                              "Habilita un porcentaje de descuento global sobre el subtotal de la compra",
+                              style: TextStyle(fontSize: 13, color: Colors.black54),
+                            ),
+                            value: _purchaseEntries.useInvoiceDiscount,
+                            onChanged: isSaving
+                                ? null
+                                : (val) => setState(() {
+                                      _purchaseEntries =
+                                          _purchaseEntrySettingsFor(
+                                        useInvoiceDiscount: val,
+                                      );
+                                    }),
+                          ),
+                          const Divider(height: 1),
+                          SwitchListTile(
+                            contentPadding: const EdgeInsets.fromLTRB(48, 4, 16, 4),
+                            title: const Text(
+                              "Permitir descuento adicional / pronto pago",
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: const Text(
+                              "Habilita un segundo porcentaje en cascada después del descuento de factura",
+                              style: TextStyle(fontSize: 13, color: Colors.black54),
+                            ),
+                            value: _purchaseEntries.useAdditionalDiscount,
+                            onChanged: isSaving
+                                ? null
+                                : (val) => setState(() {
+                                      _purchaseEntries =
+                                          _purchaseEntrySettingsFor(
+                                        useAdditionalDiscount: val,
+                                      );
+                                    }),
+                          ),
+                          const Divider(height: 1),
+                          SwitchListTile(
+                            contentPadding: const EdgeInsets.fromLTRB(48, 4, 16, 4),
+                            title: const Text(
+                              "Aplicar descuentos globales al costo de inventario",
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: const Text(
+                              "Si está activo, los descuentos de factura y pronto pago reducen el costo unitario que entra al inventario. Si no, solo reducen el total financiero",
+                              style: TextStyle(fontSize: 13, color: Colors.black54),
+                            ),
+                            value: _purchaseEntries.applyGlobalDiscountsToCost,
+                            onChanged: isSaving ||
+                                    (!_purchaseEntries.useInvoiceDiscount &&
+                                        !_purchaseEntries.useAdditionalDiscount)
+                                ? null
+                                : (val) => setState(() {
+                                      _purchaseEntries =
+                                          _purchaseEntrySettingsFor(
+                                        applyGlobalDiscountsToCost: val,
+                                      );
+                                    }),
+                          ),
+                          const Divider(height: 1),
+                          SwitchListTile(
+                            contentPadding: const EdgeInsets.fromLTRB(48, 4, 16, 4),
+                            title: const Text(
+                              "Permitir actualizar precio de venta",
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: const Text(
+                              "Muestra el precio de venta por nivel en la compra y lo aplica al aprobarla",
+                              style: TextStyle(fontSize: 13, color: Colors.black54),
+                            ),
+                            value: _purchaseEntries.useSalePriceUpdate,
+                            onChanged: isSaving
+                                ? null
+                                : (val) => setState(() {
+                                      _purchaseEntries =
+                                          _purchaseEntrySettingsFor(
+                                        useSalePriceUpdate: val,
+                                      );
+                                    }),
+                          ),
+                        ],
                         const Divider(height: 1),
                         SwitchListTile(
                           title: const Text(

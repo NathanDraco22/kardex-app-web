@@ -13,6 +13,7 @@ enum TransactionSubType {
   loss,
   creditNote,
   invoiceCancellation,
+  purchase,
 }
 
 class BaseProductTransaction {

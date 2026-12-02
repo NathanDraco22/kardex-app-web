@@ -29,6 +29,9 @@ class EntryHistoryInDb {
   final UserInfo createdBy;
   final DateTime createdAt;
 
+  /// Origen del historial: `entry` (EntryDocs) o `purchase` (compras).
+  final String source;
+
   int get total {
     return items.fold(0, (total, item) => total + item.lineTotal);
   }
@@ -44,6 +47,7 @@ class EntryHistoryInDb {
     required this.id,
     required this.createdAt,
     required this.createdBy,
+    this.source = 'entry',
   });
 
   factory EntryHistoryInDb.fromJson(Map<String, dynamic> json) {
@@ -58,6 +62,7 @@ class EntryHistoryInDb {
       id: json['id'] as String,
       createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt'] as int),
       createdBy: UserInfo.fromJson(json['createdBy'] as Map<String, dynamic>),
+      source: json['source'] as String? ?? 'entry',
     );
   }
 
@@ -73,6 +78,7 @@ class EntryHistoryInDb {
       'id': id,
       'createdAt': createdAt.millisecondsSinceEpoch,
       'createdBy': createdBy.toJson(),
+      'source': source,
     };
   }
 }

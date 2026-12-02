@@ -157,9 +157,20 @@ class _ContentSection extends StatelessWidget {
                                 ),
                                 Expanded(
                                   flex: 2,
-                                  child: Text(
-                                    entryHistory.supplier.name,
-                                    style: const TextStyle(fontWeight: FontWeight.w500),
+                                  child: Row(
+                                    children: [
+                                      EntrySourceBadge(
+                                        source: entryHistory.source,
+                                      ),
+                                      Expanded(
+                                        child: Text(
+                                          entryHistory.supplier.name,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                                 Expanded(
