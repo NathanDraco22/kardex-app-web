@@ -23,7 +23,7 @@ class _DailyCashFlowArqueoViewState extends State<DailyCashFlowArqueoView> {
   @override
   Widget build(BuildContext context) {
     final validInvoices = widget.result.detailInvoices
-        .where((e) => e.paymentType != PaymentType.credit)
+        .where((e) => e.paymentType != PaymentType.credit && e.paymentType != PaymentType.mixed)
         .toList();
     final validReceipts = widget.result.detailReceipts;
     final activeMovements = widget.result.shiftCashMovements

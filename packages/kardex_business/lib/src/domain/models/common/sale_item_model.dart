@@ -9,7 +9,8 @@ enum PaymentType {
   transfer,
   card,
   check,
-  other;
+  other,
+  mixed;
 
   String get typeLabel {
     switch (this) {
@@ -25,7 +26,21 @@ enum PaymentType {
         return "Cheque";
       case PaymentType.other:
         return "Otro";
+      case PaymentType.mixed:
+        return "Combinado";
     }
+  }
+
+  static PaymentType tryFromApi(
+    dynamic value, {
+    PaymentType fallback = PaymentType.other,
+  }) {
+    if (value == null) return fallback;
+    final normalized = value.toString().trim().toLowerCase();
+    for (final type in PaymentType.values) {
+      if (type.name == normalized) return type;
+    }
+    return fallback;
   }
 }
 

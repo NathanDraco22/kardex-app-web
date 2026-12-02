@@ -33,13 +33,61 @@ class UserOperationsResultsScreen extends StatelessWidget {
   }
 }
 
-class _RootScaffold extends StatelessWidget {
+class _RootScaffold extends StatefulWidget {
   const _RootScaffold();
+
+  @override
+  State<_RootScaffold> createState() => _RootScaffoldState();
+}
+
+class _RootScaffoldState extends State<_RootScaffold> {
+  int? _countedCash;
+  String? _lastFilterSignature;
+
+  void _syncFilterReset(ReadUserReportsCubit cubit) {
+    final signature =
+        '${cubit.selectedUser?.id ?? 'all'}|${cubit.startDate?.toIso8601String() ?? ''}';
+    if (_lastFilterSignature != null && _lastFilterSignature != signature) {
+      _countedCash = null;
+    }
+    _lastFilterSignature = signature;
+  }
+
+  Future<void> _openCashCounter(
+    BuildContext context,
+    ReadUserReportsCubit cubit,
+    ReadUserReportsState cubitState,
+  ) async {
+    final selectedUser = cubit.selectedUser ?? getIt<AuthCubit>().user;
+    final userId = selectedUser?.id ?? 'general';
+    final userName = selectedUser?.username ?? 'General';
+    final date = cubit.startDate ?? DateTime.now();
+
+    final double? expectedCash = cubitState is ReadUserReportsSuccess
+        ? UserCashArqueoPolicy.expectedCashFromTotals(cubitState.result) / 100.0
+        : null;
+
+    final record = await CashCounterDialog.show(
+      context,
+      branchId: getIt<AuthCubit>().currentBranchId,
+      userId: userId,
+      userName: userName,
+      date: date,
+      expectedCash: expectedCash,
+    );
+
+    if (record != null && mounted) {
+      setState(() {
+        _countedCash = (record.grandTotalCordobas * 100).round();
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final cubitState = context.watch<ReadUserReportsCubit>().state;
     final cubit = context.read<ReadUserReportsCubit>();
+    _syncFilterReset(cubit);
     final authState = getIt<AuthCubit>().state;
     final branch = authState is Authenticated ? authState.branch : null;
 
@@ -52,40 +100,7 @@ class _RootScaffold extends StatelessWidget {
           IconButton(
             tooltip: "Contador de Billetes y Monedas",
             icon: const Icon(Icons.calculate_outlined),
-            onPressed: () {
-              final selectedUser = cubit.selectedUser ?? getIt<AuthCubit>().user;
-              final userId = selectedUser?.id ?? "general";
-              final userName = selectedUser?.username ?? "General";
-              final date = cubit.startDate ?? DateTime.now();
-
-              double? expectedCash;
-              if (cubitState is ReadUserReportsSuccess) {
-                final cashInvoices = cubitState.result.detailInvoices
-                    .where((inv) => inv.paymentType == PaymentType.cash);
-                final cashReceipts = cubitState.result.detailReceipts
-                    .where((rec) => rec.paymentMethod == PaymentMethod.cash);
-                final activeMovements = cubitState.result.shiftCashMovements
-                    .where((m) => !m.isDeleted);
-                final cashIn = activeMovements
-                    .where((m) => m.type == CashMovementType.inMovement)
-                    .fold<int>(0, (prev, m) => prev + m.amount);
-                final cashOut = activeMovements
-                    .where((m) => m.type == CashMovementType.outMovement)
-                    .fold<int>(0, (prev, m) => prev + m.amount);
-                final totalFacturasEfectivo = cashInvoices.fold<int>(0, (prev, inv) => prev + inv.total);
-                final totalAbonosEfectivo = cashReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
-                expectedCash = (totalFacturasEfectivo + totalAbonosEfectivo + cashIn - cashOut) / 100.0;
-              }
-
-              CashCounterDialog.show(
-                context,
-                branchId: getIt<AuthCubit>().currentBranchId,
-                userId: userId,
-                userName: userName,
-                date: date,
-                expectedCash: expectedCash,
-              );
-            },
+            onPressed: () => _openCashCounter(context, cubit, cubitState),
           ),
           IconButton(
             tooltip: "Imprimir Ticket",
@@ -97,6 +112,7 @@ class _RootScaffold extends StatelessWidget {
                       branch: branch,
                       user: cubit.selectedUser,
                       date: cubit.startDate,
+                      countedCash: _countedCash,
                     );
 
                     if (!printed && context.mounted) {
@@ -129,6 +145,7 @@ class _RootScaffold extends StatelessWidget {
                       branch: branch,
                       user: cubit.selectedUser,
                       date: cubit.startDate,
+                      countedCash: _countedCash,
                     );
 
                     await PdfExportTool.export(
@@ -140,24 +157,52 @@ class _RootScaffold extends StatelessWidget {
           ),
         ],
       ),
-      body: const _Body(),
+      body: _Body(
+        countedCash: _countedCash,
+        onCountedCashChanged: (value) {
+          setState(() {
+            _countedCash = value;
+          });
+        },
+        onOpenCashCounter: () => _openCashCounter(context, cubit, cubitState),
+      ),
     );
   }
 }
 
 class _Body extends StatelessWidget {
-  const _Body();
+  const _Body({
+    required this.countedCash,
+    required this.onCountedCashChanged,
+    required this.onOpenCashCounter,
+  });
+
+  final int? countedCash;
+  final ValueChanged<int?> onCountedCashChanged;
+  final VoidCallback onOpenCashCounter;
 
   @override
   Widget build(BuildContext context) {
     if (context.isDesktop()) {
-      return const UserOperationsResultsDesktop();
+      return UserOperationsResultsDesktop(
+        countedCash: countedCash,
+        onCountedCashChanged: onCountedCashChanged,
+        onOpenCashCounter: onOpenCashCounter,
+      );
     }
 
     if (context.isTablet()) {
-      return const UserOperationsResultsTablet();
+      return UserOperationsResultsTablet(
+        countedCash: countedCash,
+        onCountedCashChanged: onCountedCashChanged,
+        onOpenCashCounter: onOpenCashCounter,
+      );
     }
 
-    return const UserOperationsResultsMobile();
+    return UserOperationsResultsMobile(
+      countedCash: countedCash,
+      onCountedCashChanged: onCountedCashChanged,
+      onOpenCashCounter: onOpenCashCounter,
+    );
   }
 }

@@ -112,6 +112,7 @@ class BaseReceipt {
   final int total;
   final UserInfo createdBy;
   final String? shiftId;
+  final bool isMixedPayment;
 
   BaseReceipt({
     required this.branchId,
@@ -127,6 +128,7 @@ class BaseReceipt {
     required this.total,
     required this.createdBy,
     this.shiftId,
+    this.isMixedPayment = false,
   });
 
   factory BaseReceipt.fromJson(Map<String, dynamic> json) => BaseReceipt(
@@ -147,6 +149,7 @@ class BaseReceipt {
     total: json['total'],
     createdBy: UserInfo.fromJson(json['createdBy']),
     shiftId: json['shiftId'] as String?,
+    isMixedPayment: json['isMixedPayment'] as bool? ?? false,
   );
 
   Map<String, dynamic> toJson() => {
@@ -163,6 +166,7 @@ class BaseReceipt {
     'total': total,
     'createdBy': createdBy.toJson(),
     if (shiftId != null) 'shiftId': shiftId,
+    'isMixedPayment': isMixedPayment,
   };
 }
 
@@ -181,6 +185,7 @@ class CreateReceipt extends BaseReceipt {
     required super.total,
     required super.createdBy,
     super.shiftId,
+    super.isMixedPayment = false,
   });
 
   factory CreateReceipt.fromJson(Map<String, dynamic> json) => CreateReceipt(
@@ -201,6 +206,7 @@ class CreateReceipt extends BaseReceipt {
     total: json['total'],
     createdBy: UserInfo.fromJson(json['createdBy']),
     shiftId: json['shiftId'] as String?,
+    isMixedPayment: json['isMixedPayment'] as bool? ?? false,
   );
 }
 
@@ -236,6 +242,7 @@ class ReceiptInDb extends BaseReceipt {
     required this.updatedAt,
     required super.createdBy,
     super.shiftId,
+    super.isMixedPayment = false,
     this.isDeleted = false,
     this.deletedAt,
     this.cancelledAt,
@@ -267,6 +274,7 @@ class ReceiptInDb extends BaseReceipt {
     updatedAt: (json['updatedAt'] != null) ? DateTime.fromMillisecondsSinceEpoch(json['updatedAt']) : null,
     createdBy: UserInfo.fromJson(json['createdBy']),
     shiftId: json['shiftId'] as String?,
+    isMixedPayment: json['isMixedPayment'] as bool? ?? false,
     isDeleted: json['isDeleted'] as bool? ?? false,
     deletedAt: json['deletedAt'] != null
         ? DateTime.fromMillisecondsSinceEpoch((json['deletedAt'] as num).toInt())

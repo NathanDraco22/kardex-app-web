@@ -60,6 +60,7 @@ Future<bool?> showConfirmOrderInvoiceModal(
                           PaymentType.check => ('CHEQUE', Icons.receipt_long_outlined, Colors.amber),
                           PaymentType.other => ('OTRO', Icons.payments_outlined, Colors.blueGrey),
                           PaymentType.credit => ('CRÉDITO', Icons.credit_score_outlined, Colors.indigo),
+                          PaymentType.mixed => ('COMBINADO', Icons.call_split_rounded, Colors.deepPurple),
                         };
                         return Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

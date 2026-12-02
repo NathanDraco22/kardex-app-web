@@ -12,6 +12,7 @@ import 'package:kardex_app_front/src/modules/commercial/sale_terminal/widgets/ho
 import 'package:kardex_app_front/src/modules/commercial/sale_terminal/widgets/hold_sales_dialog.dart';
 import 'package:kardex_app_front/src/modules/commercial/pending_invoice/web/pending_invoice_web_screen.dart';
 import 'package:kardex_app_front/src/modules/commercial/shifts/dialogs/cash_movements_list_dialog.dart';
+import 'package:kardex_app_front/src/tools/printers/print_manager.dart';
 import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
 import 'package:kardex_app_front/widgets/dialogs/pending_clients_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/recent_invoices_dialog.dart';
@@ -292,6 +293,40 @@ Future<void> handleTerminalExit(
     viewController.clear();
     if (context.mounted) {
       context.pop();
+    }
+  }
+}
+
+/// Envía un trabajo de impresión mínimo para disparar la apertura del cajón de
+/// dinero configurado en el driver de la impresora.
+Future<void> openCashDrawerFromTerminal(
+  BuildContext context, {
+  SaleTerminalViewController? viewController,
+}) async {
+  try {
+    final sent = await PrintManager.openCashDrawer();
+    if (!context.mounted) return;
+    if (!sent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("No se completó el envío para abrir la caja."),
+          duration: Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  } catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text("No se pudo abrir la caja: $e"),
+        duration: const Duration(seconds: 3),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  } finally {
+    if (context.mounted) {
+      viewController?.requestSearchFocus();
     }
   }
 }

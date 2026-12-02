@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/src/tools/tools.dart';
+import 'package:kardex_app_front/src/modules/commercial/sale_terminal/widgets/mixed_payment_dialog.dart';
 import 'package:kardex_app_front/widgets/bank_chips_selector.dart';
 import 'package:kardex_app_front/widgets/custom_slider.dart';
 import 'package:kardex_app_front/widgets/payment_currency_selector.dart';
@@ -12,6 +13,7 @@ class TerminalPaymentResult {
   final String? reference;
   final String? observations;
   final PaymentDetail? paymentDetail;
+  final List<MixedPaymentPart> mixedPayments;
 
   TerminalPaymentResult({
     required this.method,
@@ -19,6 +21,7 @@ class TerminalPaymentResult {
     this.reference,
     this.observations,
     this.paymentDetail,
+    this.mixedPayments = const [],
   });
 }
 
@@ -26,6 +29,7 @@ Future<TerminalPaymentResult?> showTerminalPaymentConfirmationDialog(
   BuildContext context,
   int total, {
   bool showCredit = false,
+  bool allowMixedPayment = true,
   PaymentType initialMethod = PaymentType.cash,
   String? initialObservations,
 }) async {
@@ -37,6 +41,7 @@ Future<TerminalPaymentResult?> showTerminalPaymentConfirmationDialog(
       return _TerminalPaymentDialog(
         total: total,
         showCredit: showCredit,
+        allowMixedPayment: allowMixedPayment,
         initialMethod: initialMethod,
         initialObservations: initialObservations,
       );
@@ -49,12 +54,14 @@ Future<TerminalPaymentResult?> showTerminalPaymentConfirmationDialog(
 class _TerminalPaymentDialog extends StatefulWidget {
   final int total;
   final bool showCredit;
+  final bool allowMixedPayment;
   final PaymentType initialMethod;
   final String? initialObservations;
 
   const _TerminalPaymentDialog({
     required this.total,
     this.showCredit = false,
+    this.allowMixedPayment = true,
     this.initialMethod = PaymentType.cash,
     this.initialObservations,
   });
@@ -269,7 +276,24 @@ class _TerminalPaymentDialogState extends State<_TerminalPaymentDialog> {
                 border: OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 30),
+            const SizedBox(height: 12),
+            if (widget.allowMixedPayment) ...[
+              OutlinedButton.icon(
+                icon: const Icon(Icons.call_split_rounded),
+                label: const Text("Pago Combinado (Efectivo / Tarjeta / Transf.)"),
+                onPressed: () async {
+                  final mixedResult = await showMixedPaymentDialog(
+                    context,
+                    widget.total,
+                    initialObservations: _observationsController.text.trim(),
+                  );
+                  if (mixedResult != null && context.mounted) {
+                    context.pop(mixedResult);
+                  }
+                },
+              ),
+              const SizedBox(height: 20),
+            ],
             AbsorbPointer(
               absorbing: !canConfirm,
               child: Row(

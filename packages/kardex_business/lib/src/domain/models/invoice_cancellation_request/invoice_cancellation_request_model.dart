@@ -93,8 +93,9 @@ class InvoiceCancellationRequestInDb {
       invoiceId: json['invoiceId'] as String? ?? '',
       invoiceDocNumber: json['invoiceDocNumber'] as String? ?? '',
       invoiceTotal: (json['invoiceTotal'] as num?)?.toInt() ?? 0,
-      invoicePaymentType: PaymentType.values.byName(
-        (json['invoicePaymentType'] ?? 'cash').toString().toLowerCase(),
+      invoicePaymentType: PaymentType.tryFromApi(
+        json['invoicePaymentType'],
+        fallback: PaymentType.cash,
       ),
       invoiceStatus: InvoiceStatus.values.byName(
         (json['invoiceStatus'] ?? 'paid').toString().toLowerCase(),

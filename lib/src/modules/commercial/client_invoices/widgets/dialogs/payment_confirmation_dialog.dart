@@ -27,6 +27,7 @@ class PaymentResult {
     PaymentType.check => PaymentMethod.check,
     PaymentType.other => PaymentMethod.other,
     PaymentType.credit => PaymentMethod.other,
+    PaymentType.mixed => PaymentMethod.other,
   };
 }
 

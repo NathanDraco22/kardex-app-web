@@ -4,7 +4,16 @@ import 'package:kardex_app_front/src/cubits/user_reports/read_user_reports_cubit
 import 'package:kardex_app_front/src/modules/commercial/user_operations_results/widgets/widgets.dart';
 
 class UserOperationsResultsDesktop extends StatefulWidget {
-  const UserOperationsResultsDesktop({super.key});
+  const UserOperationsResultsDesktop({
+    super.key,
+    this.countedCash,
+    this.onCountedCashChanged,
+    this.onOpenCashCounter,
+  });
+
+  final int? countedCash;
+  final ValueChanged<int?>? onCountedCashChanged;
+  final VoidCallback? onOpenCashCounter;
 
   @override
   State<UserOperationsResultsDesktop> createState() => _UserOperationsResultsDesktopState();
@@ -61,6 +70,14 @@ class _UserOperationsResultsDesktopState extends State<UserOperationsResultsDesk
                         child: ListView(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                           children: [
+                            UserCashReconciliationCard(
+                              result: result,
+                              countedCash: widget.countedCash,
+                              onCountedCashChanged:
+                                  widget.onCountedCashChanged ?? (_) {},
+                              onOpenCashCounter: widget.onOpenCashCounter,
+                            ),
+                            const SizedBox(height: 16),
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [

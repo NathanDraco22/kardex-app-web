@@ -50,6 +50,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   bool _useHoldSales = true;
   bool _useQuickProductSearch = false;
   bool _autoAddProductByCodeInTerminal = true;
+  bool _useCashDrawerButton = false;
   bool _useShifts = false;
   bool _chargeConvertedOrdersToShift = false;
   bool _requireShiftForConvertedOrders = false;
@@ -66,6 +67,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   bool _showInvoiceTotalInSecondaryCurrency = false;
   bool _allowSecondaryCurrencyPayment = false;
   bool _useAbonoReceivedAmount = false;
+  bool _useMixedPayments = false;
   bool _confirmPaymentOnOrderConversion = true;
   bool _showInvoiceItemsSummary = false;
   bool _showInvoiceOrderCreator = false;
@@ -109,6 +111,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       _useHoldSales = settings.useHoldSales;
       _useQuickProductSearch = settings.useQuickProductSearch;
       _autoAddProductByCodeInTerminal = settings.autoAddProductByCodeInTerminal;
+      _useCashDrawerButton = settings.useCashDrawerButton;
       _useShifts = settings.useShifts;
       _chargeConvertedOrdersToShift = settings.chargeConvertedOrdersToShift;
       _requireShiftForConvertedOrders = settings.requireShiftForConvertedOrders;
@@ -122,6 +125,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       _showInvoiceTotalInSecondaryCurrency = settings.showInvoiceTotalInSecondaryCurrency;
       _allowSecondaryCurrencyPayment = settings.allowSecondaryCurrencyPayment;
       _useAbonoReceivedAmount = settings.useAbonoReceivedAmount;
+      _useMixedPayments = settings.useMixedPayments;
       _confirmPaymentOnOrderConversion = settings.confirmPaymentOnOrderConversion;
       _showInvoiceItemsSummary = settings.showInvoiceItemsSummary;
       _showInvoiceOrderCreator = settings.showInvoiceOrderCreator;
@@ -175,6 +179,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
         _useHoldSales != settings.useHoldSales ||
         _useQuickProductSearch != settings.useQuickProductSearch ||
         _autoAddProductByCodeInTerminal != settings.autoAddProductByCodeInTerminal ||
+        _useCashDrawerButton != settings.useCashDrawerButton ||
         _useShifts != settings.useShifts ||
         _chargeConvertedOrdersToShift != settings.chargeConvertedOrdersToShift ||
         _requireShiftForConvertedOrders != settings.requireShiftForConvertedOrders ||
@@ -188,6 +193,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
         _showInvoiceTotalInSecondaryCurrency != settings.showInvoiceTotalInSecondaryCurrency ||
         _allowSecondaryCurrencyPayment != settings.allowSecondaryCurrencyPayment ||
         _useAbonoReceivedAmount != settings.useAbonoReceivedAmount ||
+        _useMixedPayments != settings.useMixedPayments ||
         _confirmPaymentOnOrderConversion != settings.confirmPaymentOnOrderConversion ||
         _showInvoiceItemsSummary != settings.showInvoiceItemsSummary ||
         _showInvoiceOrderCreator != settings.showInvoiceOrderCreator ||
@@ -217,6 +223,10 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       autoAddProductByCodeInTerminal: changed(
         _autoAddProductByCodeInTerminal,
         settings.autoAddProductByCodeInTerminal,
+      ),
+      useCashDrawerButton: changed(
+        _useCashDrawerButton,
+        settings.useCashDrawerButton,
       ),
       useShifts: changed(_useShifts, settings.useShifts),
       chargeConvertedOrdersToShift: changed(
@@ -260,6 +270,10 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       useAbonoReceivedAmount: changed(
         _useAbonoReceivedAmount,
         settings.useAbonoReceivedAmount,
+      ),
+      useMixedPayments: changed(
+        _useMixedPayments,
+        settings.useMixedPayments,
       ),
       confirmPaymentOnOrderConversion: changed(
         _confirmPaymentOnOrderConversion,
@@ -1364,6 +1378,20 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                         ),
                         const Divider(height: 1),
                         SwitchListTile(
+                          secondary: const Icon(Icons.point_of_sale_outlined, color: Colors.teal),
+                          title: const Text(
+                            "Botón Abrir Caja en Terminal de Venta",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: const Text(
+                            "Muestra un botón para abrir el cajón de dinero enviando un trabajo de impresión mínimo al driver (útil en PWA con modo kiosko).",
+                            style: TextStyle(fontSize: 13, color: Colors.black54),
+                          ),
+                          value: _useCashDrawerButton,
+                          onChanged: isSaving ? null : (val) => setState(() => _useCashDrawerButton = val),
+                        ),
+                        const Divider(height: 1),
+                        SwitchListTile(
                           title: const Text(
                             "Ventas en espera (Hold Sales)",
                             style: TextStyle(fontWeight: FontWeight.bold),
@@ -1490,6 +1518,23 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                           ),
                           value: _useAbonoReceivedAmount,
                           onChanged: isSaving ? null : (val) => setState(() => _useAbonoReceivedAmount = val),
+                        ),
+                        const Divider(height: 1),
+                        SwitchListTile(
+                          secondary: const Icon(
+                            Icons.call_split_rounded,
+                            color: Colors.teal,
+                          ),
+                          title: const Text(
+                            "Pagos combinados en Terminal de Ventas",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: const Text(
+                            "Permite cobrar una venta combinando Efectivo, Tarjeta y Transferencia desde el Terminal POS.",
+                            style: TextStyle(fontSize: 13, color: Colors.black54),
+                          ),
+                          value: _useMixedPayments,
+                          onChanged: isSaving ? null : (val) => setState(() => _useMixedPayments = val),
                         ),
                         const Divider(height: 1),
                         SwitchListTile(

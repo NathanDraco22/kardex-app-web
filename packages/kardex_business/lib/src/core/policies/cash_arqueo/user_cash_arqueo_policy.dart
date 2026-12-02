@@ -1,3 +1,4 @@
+import 'package:kardex_business/src/domain/models/common/sale_item_model.dart';
 import 'package:kardex_business/src/domain/models/receipt/receipt_model.dart';
 import 'package:kardex_business/src/domain/models/reports/totals_result.dart';
 import 'package:kardex_business/src/domain/models/shift_cash_movement_model/shift_cash_movement_model.dart';
@@ -63,6 +64,35 @@ class UserCashArqueoSummary {
   int get totalGeneral => netCash + cardInvoicesTotal + transferInvoicesTotal;
 }
 
+/// Estado del cuadre entre el efectivo contado y el efectivo esperado.
+enum CashReconciliationStatus {
+  /// Cuadre exacto (`difference == 0`).
+  exact,
+
+  /// Sobrante (`difference > 0`).
+  surplus,
+
+  /// Faltante (`difference < 0`).
+  shortage,
+}
+
+/// Resultado del cuadre de efectivo (todos los montos en centavos).
+class CashReconciliationResult {
+  const CashReconciliationResult({
+    required this.expectedCash,
+    required this.countedCash,
+    required this.difference,
+    required this.status,
+  });
+
+  final int expectedCash;
+  final int countedCash;
+
+  /// Diferencia `countedCash - expectedCash` en centavos.
+  final int difference;
+  final CashReconciliationStatus status;
+}
+
 /// Reglas puras del arqueo de efectivo por usuario.
 class UserCashArqueoPolicy {
   const UserCashArqueoPolicy();
@@ -70,6 +100,85 @@ class UserCashArqueoPolicy {
   /// Nota informativa para los comprobantes impresos del arqueo.
   static const String informativePaymentsNote =
       'Nota: Las ventas a crédito, con tarjeta o transferencia son informativas y no se suman al dinero en efectivo.';
+
+  /// Desglosa el efectivo esperado de un [TotalsResult] en centavos:
+  /// facturas en efectivo + abonos en efectivo + entradas activas - salidas activas.
+  static ({
+    int cashInvoicesTotal,
+    int cashReceiptsTotal,
+    int cashInTotal,
+    int cashOutTotal,
+    int expectedCash,
+  })
+  expectedCashBreakdown(TotalsResult result) {
+    final cashInvoicesTotal = result.detailInvoices
+        .where((inv) => inv.paymentType == PaymentType.cash)
+        .fold<int>(0, (prev, inv) => prev + inv.total);
+    final cashReceiptsTotal = result.detailReceipts
+        .where((rec) => rec.paymentMethod == PaymentMethod.cash)
+        .fold<int>(0, (prev, rec) => prev + rec.total);
+
+    var cashInTotal = 0;
+    var cashOutTotal = 0;
+    for (final movement in result.shiftCashMovements) {
+      if (movement.isDeleted) continue;
+      switch (movement.type) {
+        case CashMovementType.inMovement:
+          cashInTotal += movement.amount;
+        case CashMovementType.outMovement:
+          cashOutTotal += movement.amount;
+      }
+    }
+
+    final expectedCash =
+        cashInvoicesTotal + cashReceiptsTotal + cashInTotal - cashOutTotal;
+    return (
+      cashInvoicesTotal: cashInvoicesTotal,
+      cashReceiptsTotal: cashReceiptsTotal,
+      cashInTotal: cashInTotal,
+      cashOutTotal: cashOutTotal,
+      expectedCash: expectedCash,
+    );
+  }
+
+  /// Efectivo esperado en centavos a partir de [TotalsResult].
+  static int expectedCashFromTotals(TotalsResult result) {
+    return expectedCashBreakdown(result).expectedCash;
+  }
+
+  /// Compara [countedCash] contra [expectedCash] (ambos en centavos).
+  static CashReconciliationResult reconcileCash({
+    required int expectedCash,
+    required int countedCash,
+  }) {
+    final difference = countedCash - expectedCash;
+    final status = switch (difference) {
+      0 => CashReconciliationStatus.exact,
+      > 0 => CashReconciliationStatus.surplus,
+      _ => CashReconciliationStatus.shortage,
+    };
+
+    return CashReconciliationResult(
+      expectedCash: expectedCash,
+      countedCash: countedCash,
+      difference: difference,
+      status: status,
+    );
+  }
+
+  /// Convierte un texto decimal (ej. `"1,250.50"`) a centavos; retorna `null`
+  /// si está vacío o no es un monto numérico no negativo válido.
+  static int? parseCountedAmountToCents(String rawText) {
+    final normalized = rawText.trim().replaceAll(',', '');
+    if (normalized.isEmpty) return null;
+
+    final parsed = double.tryParse(normalized);
+    if (parsed == null || parsed.isNaN || parsed.isInfinite || parsed < 0) {
+      return null;
+    }
+
+    return (parsed * 100).round();
+  }
 
   static UserCashArqueoSummary summarize(TotalsResult result) {
     var cashInvoicesTotal = 0;
@@ -98,10 +207,34 @@ class UserCashArqueoPolicy {
 
     var cashReceiptsTotal = 0;
     var cashReceiptsCount = 0;
+    var hasMixedSummaryFromReceipts = false;
     for (final receipt in result.receipts) {
       if (receipt.paymentMethod == PaymentMethod.cash) {
         cashReceiptsTotal += receipt.total;
         cashReceiptsCount += receipt.count;
+      } else if (receipt.paymentMethod == PaymentMethod.card &&
+          receipt.mixedTotal > 0) {
+        cardInvoicesTotal += receipt.mixedTotal;
+        cardInvoicesCount += receipt.mixedCount;
+        hasMixedSummaryFromReceipts = true;
+      } else if (receipt.paymentMethod == PaymentMethod.transfer &&
+          receipt.mixedTotal > 0) {
+        transferInvoicesTotal += receipt.mixedTotal;
+        transferInvoicesCount += receipt.mixedCount;
+        hasMixedSummaryFromReceipts = true;
+      }
+    }
+
+    if (!hasMixedSummaryFromReceipts) {
+      for (final receipt in result.detailReceipts) {
+        if (!receipt.isMixedPayment || receipt.isCancelled) continue;
+        if (receipt.paymentMethod == PaymentMethod.card) {
+          cardInvoicesTotal += receipt.total;
+          cardInvoicesCount += 1;
+        } else if (receipt.paymentMethod == PaymentMethod.transfer) {
+          transferInvoicesTotal += receipt.total;
+          transferInvoicesCount += 1;
+        }
       }
     }
 

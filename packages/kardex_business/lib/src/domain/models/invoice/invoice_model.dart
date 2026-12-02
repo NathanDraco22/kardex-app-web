@@ -2,6 +2,7 @@ import 'package:kardex_business/src/domain/models/common/client_info.dart';
 import 'package:kardex_business/src/domain/models/common/discount_type.dart';
 import 'package:kardex_business/src/domain/models/common/order_info.dart';
 import 'package:kardex_business/src/domain/models/common/payment_detail.dart';
+import 'package:kardex_business/src/domain/models/common/mixed_payment_part.dart';
 import 'package:kardex_business/src/domain/models/common/sale_item_model.dart';
 import 'package:kardex_business/src/domain/models/common/user_info.dart';
 import 'package:kardex_business/src/tools/invoice_rounding.dart';
@@ -51,6 +52,7 @@ class BaseInvoice {
   final PaymentType paymentType;
   final String bankReference;
   final PaymentDetail? paymentDetail;
+  final List<MixedPaymentPart> mixedPayments;
   final DiscountType? discountType;
   final int discountValue;
   int itemDiscounts;
@@ -80,6 +82,7 @@ class BaseInvoice {
     required this.paymentType,
     required this.bankReference,
     this.paymentDetail,
+    this.mixedPayments = const [],
     this.discountType,
     this.discountValue = 0,
     this.itemDiscounts = 0,
@@ -133,11 +136,16 @@ class BaseInvoice {
     description: json['description'] ?? "",
     amountPaid: json['amountPaid'] ?? 0,
     status: InvoiceStatus.values.byName(json['status'].toString().toLowerCase()),
-    paymentType: PaymentType.values.byName(json['paymentType'].toString().toLowerCase()),
+    paymentType: PaymentType.tryFromApi(json['paymentType']),
     bankReference: json['bankReference'] ?? "",
     paymentDetail: json['paymentDetail'] != null
         ? PaymentDetail.fromJson(Map<String, dynamic>.from(json['paymentDetail']))
         : null,
+    mixedPayments: json['mixedPayments'] != null
+        ? (json['mixedPayments'] as List)
+              .map((e) => MixedPaymentPart.fromJson(Map<String, dynamic>.from(e as Map)))
+              .toList()
+        : const [],
     discountType: DiscountType.tryFromApi(json['discountType'] as String?),
     discountValue: json['discountValue'] as int? ?? 0,
     itemDiscounts: json['itemDiscounts'] as int? ?? 0,
@@ -174,6 +182,8 @@ class BaseInvoice {
     'paymentType': paymentType.name,
     'bankReference': bankReference,
     if (paymentDetail != null) 'paymentDetail': paymentDetail!.toJson(),
+    if (mixedPayments.isNotEmpty)
+      'mixedPayments': mixedPayments.map((e) => e.toJson()).toList(),
     if (discountType != null) 'discountType': discountType!.apiValue,
     'discountValue': discountValue,
     'itemDiscounts': itemDiscounts,
@@ -206,6 +216,7 @@ class CreateInvoice extends BaseInvoice {
     required super.paymentType,
     required super.bankReference,
     super.paymentDetail,
+    super.mixedPayments = const [],
     super.discountType,
     super.discountValue = 0,
     super.itemDiscounts = 0,
@@ -232,11 +243,16 @@ class CreateInvoice extends BaseInvoice {
     description: json['description'] ?? "",
     amountPaid: json['amountPaid'] ?? 0,
     status: InvoiceStatus.values.byName(json['status'].toString().toLowerCase()),
-    paymentType: PaymentType.values.byName(json['paymentType'].toString().toLowerCase()),
+    paymentType: PaymentType.tryFromApi(json['paymentType']),
     bankReference: json['bankReference'] ?? "",
     paymentDetail: json['paymentDetail'] != null
         ? PaymentDetail.fromJson(Map<String, dynamic>.from(json['paymentDetail']))
         : null,
+    mixedPayments: json['mixedPayments'] != null
+        ? (json['mixedPayments'] as List)
+              .map((e) => MixedPaymentPart.fromJson(Map<String, dynamic>.from(e as Map)))
+              .toList()
+        : const [],
     discountType: DiscountType.tryFromApi(json['discountType'] as String?),
     discountValue: json['discountValue'] as int? ?? 0,
     itemDiscounts: json['itemDiscounts'] as int? ?? 0,
@@ -262,6 +278,7 @@ class CreateInvoice extends BaseInvoice {
     PaymentType paymentType,
     String? bankReference, {
     PaymentDetail? paymentDetail,
+    List<MixedPaymentPart>? mixedPayments,
   }) {
     return CreateInvoice(
       branchId: branchId,
@@ -277,6 +294,7 @@ class CreateInvoice extends BaseInvoice {
       paymentType: paymentType,
       bankReference: bankReference ?? "",
       paymentDetail: paymentDetail ?? this.paymentDetail,
+      mixedPayments: mixedPayments ?? this.mixedPayments,
       discountType: discountType,
       discountValue: discountValue,
       itemDiscounts: itemDiscounts,
@@ -359,6 +377,7 @@ class InvoiceInDb extends BaseInvoice {
     required super.paymentType,
     required super.bankReference,
     super.paymentDetail,
+    super.mixedPayments = const [],
     super.discountType,
     super.discountValue = 0,
     super.itemDiscounts = 0,
@@ -389,11 +408,16 @@ class InvoiceInDb extends BaseInvoice {
     description: json['description'] ?? "",
     amountPaid: json['amountPaid'] ?? 0,
     status: InvoiceStatus.values.byName(json['status'].toString().toLowerCase()),
-    paymentType: PaymentType.values.byName(json['paymentType'].toString().toLowerCase()),
+    paymentType: PaymentType.tryFromApi(json['paymentType']),
     bankReference: json['bankReference'] ?? "",
     paymentDetail: json['paymentDetail'] != null
         ? PaymentDetail.fromJson(Map<String, dynamic>.from(json['paymentDetail']))
         : null,
+    mixedPayments: json['mixedPayments'] != null
+        ? (json['mixedPayments'] as List)
+              .map((e) => MixedPaymentPart.fromJson(Map<String, dynamic>.from(e as Map)))
+              .toList()
+        : const [],
     discountType: DiscountType.tryFromApi(json['discountType'] as String?),
     discountValue: json['discountValue'] as int? ?? 0,
     itemDiscounts: json['itemDiscounts'] as int? ?? 0,

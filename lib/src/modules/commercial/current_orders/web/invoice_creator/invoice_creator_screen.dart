@@ -270,6 +270,7 @@ class _RootScaffold extends StatelessWidget {
                                 context,
                                 invoiceTotal,
                                 showCredit: false,
+                                allowMixedPayment: false,
                                 initialMethod: order.paymentType,
                                 initialObservations: order.description,
                               );
