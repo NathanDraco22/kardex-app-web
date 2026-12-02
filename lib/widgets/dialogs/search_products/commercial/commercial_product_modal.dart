@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
 import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
+import 'package:kardex_app_front/src/core/access_manager.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/widgets/dialogs/models/commercial_product_result.dart';
@@ -240,6 +241,9 @@ class _CommercialProductModalState extends State<CommercialProductModal> {
     final authState = getIt<AuthCubit>().state;
     if (authState is! Authenticated) return const SizedBox.shrink();
     final isUserAdmin = authState.session.user.role == "Admin";
+    final canChangePriceLevel = AccessManager().hasCurrentCapability(
+      RoleCapability.allowPriceLevelChange,
+    );
     final product = commercialProductResult.product;
     double price = NumberFormatter.convertFromCentsToDouble(
       UnitConversionTool.toDisplayPriceOrCost(
@@ -299,6 +303,7 @@ class _CommercialProductModalState extends State<CommercialProductModal> {
                           PriceLevelDropdownSelector(
                             result: commercialProductResult,
                             isUserAdmin: isUserAdmin,
+                            enabled: canChangePriceLevel,
                             onChanged: () {
                               _manualPriceOverride = true;
                               commercialProductResult.isManualPriceOverride = true;
@@ -470,7 +475,8 @@ class _CommercialProductModalState extends State<CommercialProductModal> {
                                     key: ValueKey(
                                       "${commercialProductResult.selectedPriceLevel}_${commercialProductResult.selectedUnitIndex}",
                                     ),
-                                    readOnly: commercialProductResult.selectedPriceLevel != 0,
+                                    readOnly: !canChangePriceLevel ||
+                                        commercialProductResult.selectedPriceLevel != 0,
                                     titleTextAlign: TextAlign.center,
                                     initialValue: price.toString(),
                                     style: const TextStyle(fontWeight: FontWeight.w600),

@@ -11,6 +11,7 @@ class PriceLevelDropdown extends StatelessWidget {
     required this.onChanged,
     this.labelBuilder,
     this.includeManualOption = false,
+    this.enabled = true,
     this.focusNode,
     this.title,
   });
@@ -19,6 +20,7 @@ class PriceLevelDropdown extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final String Function(int level)? labelBuilder;
   final bool includeManualOption;
+  final bool enabled;
   final FocusNode? focusNode;
   final String? title;
 
@@ -42,10 +44,12 @@ class PriceLevelDropdown extends StatelessWidget {
       value: value,
       isExpanded: true,
       items: items,
-      onChanged: (selected) {
-        if (selected == null) return;
-        onChanged(selected);
-      },
+      onChanged: enabled
+          ? (selected) {
+              if (selected == null) return;
+              onChanged(selected);
+            }
+          : null,
     );
 
     if (title == null) return dropdown;
@@ -69,12 +73,14 @@ class PriceLevelDropdownSelector extends StatelessWidget {
     required this.result,
     required this.isUserAdmin,
     required this.onChanged,
+    this.enabled = true,
     this.focusNode,
   });
 
   final CommercialProductResult result;
   final bool isUserAdmin;
   final VoidCallback onChanged;
+  final bool enabled;
   final FocusNode? focusNode;
 
   @override
@@ -92,6 +98,7 @@ class PriceLevelDropdownSelector extends StatelessWidget {
       focusNode: focusNode,
       value: result.selectedPriceLevel,
       includeManualOption: isUserAdmin,
+      enabled: enabled,
       labelBuilder: (level) {
         final stored = priceMap[level] ?? 0;
         final display = UnitConversionTool.toDisplayPriceOrCost(

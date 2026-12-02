@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
 import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
+import 'package:kardex_app_front/src/core/access_manager.dart';
 import 'package:kardex_app_front/widgets/buttons/ctrl_key_tip.dart';
 import 'package:kardex_app_front/widgets/buttons/elevated_ctrl_button.dart';
 import 'package:kardex_business/kardex_business.dart';
@@ -307,6 +308,9 @@ class _FormContentState extends State<_FormContent> {
     final authState = getIt<AuthCubit>().state;
     if (authState is! Authenticated) return const SizedBox.shrink();
     final isUserAdmin = authState.session.user.role == "Admin";
+    final canChangePriceLevel = AccessManager().hasCurrentCapability(
+      RoleCapability.allowPriceLevelChange,
+    );
     final product = commercialProductResult.product;
     double price = NumberFormatter.convertFromCentsToDouble(
       UnitConversionTool.toDisplayPriceOrCost(
@@ -389,15 +393,20 @@ class _FormContentState extends State<_FormContent> {
                                   child: CtrlKeyTip(
                                     hotKey: "2",
                                     onShortcut: () {
+                                      if (!canChangePriceLevel) return;
                                       priceFocusNode.requestFocus();
                                       if (priceFocusNode.context != null) {
-                                        Actions.invoke(priceFocusNode.context!, const ActivateIntent());
+                                        Actions.invoke(
+                                          priceFocusNode.context!,
+                                          const ActivateIntent(),
+                                        );
                                       }
                                     },
                                     child: PriceLevelDropdownSelector(
                                       focusNode: priceFocusNode,
                                       result: commercialProductResult,
                                       isUserAdmin: isUserAdmin,
+                                      enabled: canChangePriceLevel,
                                       onChanged: () {
                                         _manualPriceOverride = true;
                                         commercialProductResult.isManualPriceOverride = true;
@@ -580,7 +589,8 @@ class _FormContentState extends State<_FormContent> {
                                     key: ValueKey(
                                       "${commercialProductResult.selectedPriceLevel}_${commercialProductResult.selectedUnitIndex}",
                                     ),
-                                    readOnly: commercialProductResult.selectedPriceLevel != 0,
+                                    readOnly: !canChangePriceLevel ||
+                                        commercialProductResult.selectedPriceLevel != 0,
                                     titleTextAlign: TextAlign.center,
                                     initialValue: price.toString(),
                                     inputFormatters: [const DecimalTextInputFormatter()],
