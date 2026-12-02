@@ -54,6 +54,7 @@ class _WebBody extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            PurchaseEntriesInventoryEntryWarning(),
             SizedBox(
               height: 160,
               child: _HeaderSection(),

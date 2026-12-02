@@ -1,3 +1,12 @@
+## Corrección de costos efectivos en Ingreso por Compras (2026-12-01)
+
+- **M-01 (MEDIO):** el resumen del diálogo/modal de producto ahora presenta el costo efectivo por la unidad seleccionada (`displayEffectiveCost`) además de los costos por unidad base y por unidad de precio. La regla de presentación se centralizó en `PurchaseEntryPricingPolicy.effectiveCostPresentations`: empaque discreto → `effectiveBaseUnitCost` como principal; escala decimal continua → `effectivePriceUnitCost` como principal; la unidad seleccionada se muestra cuando difiere y no se duplica. La tabla del formulario, el detalle web y las tarjetas mobile consumen la misma presentación.
+- **Mobile:** las tarjetas del formulario y del detalle muestran el costo secundario y el de la unidad seleccionada cuando `conversionFactor != priceUnitFactor`; antes solo mostraban el primario.
+- **M-02 (MEDIO):** el formulario mobile muestra “Precio venta / {unidad seleccionada}” con `displaySalePrice` (precio convertido a la unidad seleccionada), igual que la tabla web. Antes mostraba el precio por unidad de precio sin etiqueta. El valor enviado al backend no cambia.
+- **Tests:** `test/purchase_entry_effective_cost_ui_test.dart` cubre farmacia (10+2 cajas, 214/tableta y 6,413/caja), unidad intermedia (media caja, factor 15) y mobile; `test/purchase_product_result_test.dart` valida la regla de principal en escala decimal y empaque discreto; `test/purchase_entry_mobile_sale_price_test.dart` valida el precio de venta en unidad seleccionada.
+- **Documentación:** `wiki/modules/inventory.md` §2.7 actualizado.
+- **Regla `main`/`lite`:** cambio de UI y policy compartida; la sincronización con `lite` queda pendiente.
+
 ## Cierre de venta en Terminal sin bloqueos por impresión o borrador (2026-11-30)
 
 - **Objetivo:** evitar que una venta ya facturada en la Terminal quede sin visor, sin aviso y con el carrito lleno cuando falla o se cuelga la impresión, la eliminación de una venta en espera o la apertura del visor.
@@ -934,3 +943,13 @@ Esta estructura se ha seguido para módulos como 'Historial de Facturas', 'Histo
 - **Tests:** nuevo caso en `user_cash_arqueo_policy_test.dart` con un summary composite distinto al `TotalsResult` para verificar que el snapshot se recalcula. **36 passed** en los seis archivos indicados; `flutter analyze --no-pub` sin issues.
 - **Sin commit.**
 
+
+### Módulo Entradas por Compra (2026-12-01)
+- **Dominio:** `PurchaseEntrySettings`/`UpdatePurchaseEntrySettings`, `AppSettingsPolicy.purchaseEntries`, policies puras `PurchaseEntryPricingPolicy` y `PurchaseEntryFeaturePolicy`, modelos/DTOs, query params, DataSource, repositorio reactivo y DI/barrels.
+- **UI:** gate `PurchaseEntriesGateFilter`, switch maestro y sub-switches con presets Farmacia/Estándar, diálogo/modal de producto, formulario web/mobile y listado/detalle con acciones solo en `pending`.
+- **Rutas/menús:** una sola entrada "Entradas por Compra" en Inventario, Home y atajos; `TransactionSubType.purchase` con label "Compra" y visor de detalle.
+- **Historial por producto:** `EntryHistoryInDb.source` con default `"entry"` y badge "Compra" cuando `source == "purchase"`.
+- **7.2 conservador:** "Entrada de Inventario" se mantiene con advertencia visible en el menú y en la pantalla; no se elimina ni renombra.
+- **Onion CLI:** se generaron los esqueletos con `onion dart purchase_entry` y `onion flutter-module purchase_entry`; se consolidaron en `lib/src/modules/inventory/purchase_entries/` (`cubit/`, `form/`, `list/`, `detail/`, `dialogs/`, `models/`, `web/`, `mobile/`, `widgets/`) y se eliminaron los stubs duplicados.
+- **Verificación:** `dart analyze packages/kardex_business`, `flutter analyze --no-pub` y tests de dominio/UI sin issues.
+- **Sin commit en `main` original; trabajo en worktree `purchase-entries-front`, rama `feat/purchase-entries`.** La sincronización a `lite` queda pendiente.

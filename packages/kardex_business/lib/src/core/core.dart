@@ -11,4 +11,6 @@ export 'policies/clients/client_price_preference_policy.dart';
 export 'policies/commercial/price_condition_policy.dart';
 export 'policies/commercial/sale_price_resolver.dart';
 export 'policies/commercial/sale_tracking_policy.dart';
+export 'policies/inventory/purchase_entry_feature_policy.dart';
+export 'policies/inventory/purchase_entry_pricing_policy.dart';
 export 'policies/receipts/abono_payment_policy.dart';

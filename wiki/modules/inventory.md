@@ -108,6 +108,24 @@ lib/src/modules/inventory/
 - **Cubits:** `ExpirationLogsCubit`.
 - **Relación con facturación:** el Vencimiento/Lote capturado en facturas u órdenes es **informativo**. No consume lotes de esta bitácora, no valida caducidad contra la fecha actual y no altera el stock por lote. Para el control real de caducidad sigue aplicando `useExpirationDates` + `ExpirationDateGateFilter`.
 
+### 2.7. Entradas por Compra (`purchase_entries`)
+
+> Módulo implementado en la rama `feat/purchase-entries`. Sustituye el registro manual de facturas de proveedor por un flujo con revisión previa.
+
+- **Propósito:** registrar una compra a proveedor en estado `pending`, revisarla y aprobarla después. La aprobación aplica inventario (Kárdex o Directo), precios de venta, vencimientos y el gasto/CxP en una sola transacción del backend.
+- **Vistas:**
+  - **Listado (`PurchaseEntryListScreen`):** filtros por estado, fechas, proveedor, N° de compra, N° de factura y tipo de pago; botón `+ Nueva Compra`; scroll infinito sobre `ListResponse.count` (que es tamaño de página, no total).
+  - **Formulario (`PurchaseEntryFormScreen`):** creación y edición solo `pending`; cabecera de proveedor, números interno y de factura, fecha, pago, Kárdex/Directo sugerido, Gastos/CxP, descuentos condicionados y observaciones.
+  - **Producto (`showPurchaseProductDialog` / `showPurchaseProductModal`):** unidad, cantidades base, bonificación, costo, descuento de línea, costo final por unidad base, por unidad de precio y por la unidad seleccionada, precio de venta en la unidad seleccionada y vencimiento condicionados por settings.
+  - **Detalle (`PurchaseEntryDetailScreen`):** badge de estado, panel de aprobación/cancelación, ítems, costos y acciones Editar/Aprobar/Cancelar/Eliminar solo en `pending`.
+- **Settings:** `AppSettings.purchaseEntries` (`enabled`, `useBonus`, `useInvoiceDiscount`, `useAdditionalDiscount`, `useSalePriceUpdate`, `applyGlobalDiscountsToCost`). Configurables en `app_settings_screen.dart` con presets Farmacia y Estándar.
+- **Gate:** `PurchaseEntriesGateFilter` lee `policy.purchaseEntries.enabled` y exige sesión autenticada.
+- **Repositorio reactivo:** `PurchaseEntriesRepository` notifica altas/cambios/bajas; el listado y el detalle se actualizan sin refetch manual.
+- **Unidades y costos:** cantidades en unidades base, `cost` en centavos por unidad de precio y los dos costos efectivos calculados por separado desde `finalLineTotal`. El costo mostrado en la unidad seleccionada no se deriva del costo por unidad base. `PurchaseEntryPricingPolicy.effectiveCostPresentations` decide el principal (base en empaque discreto, precio en escala decimal continua) y muestra la unidad seleccionada cuando difiere; el diálogo, la tabla del formulario, el detalle web y las tarjetas mobile usan esa misma presentación.
+- **Precio de venta:** el diálogo y el formulario mobile muestran `displaySalePrice` en la unidad seleccionada con su nombre; el valor persistido sigue en la unidad de precio del perfil.
+- **Historial por producto (7.1):** `EntryHistoryInDb.source` con default `"entry"`; las compras aprobadas se muestran con badge "Compra" en `product_entry_history`.
+- **Doble registro (7.2):** se mantiene "Entrada de Inventario" con advertencia visible en el menú de Inventario y en la propia pantalla. La decisión es conservadora: no se elimina ni se renombra porque sigue sirviendo para otras recepciones; solo se advierte que no debe usarse para la misma factura de proveedor.
+
 ---
 
 ## 3. Repositorios y Fuentes de Datos Involucrados
@@ -120,6 +138,7 @@ lib/src/modules/inventory/
 | Transferencias | `TransfersDataSource` | `TransfersRepository` |
 | Ajustes | `AdjustDocsDataSource` | `AdjustDocsRepository` |
 | Solicitudes de Ajuste | `AdjustmentRequestsDataSource` | `AdjustmentRequestsRepository` |
+| Entradas por Compra | `PurchaseEntriesDataSource` | `PurchaseEntriesRepository` |
 | Lotes / Vencimientos | `ExpirationLogsDataSource` | `ExpirationLogsRepository` |
 
 ---
@@ -138,4 +157,8 @@ lib/src/modules/inventory/
 - `/inventory/adjustment-requests/create`: Nueva solicitud de ajuste.
 - `/inventory/adjustment-requests/:requestId`: Detalle de la solicitud.
 - `/inventory/adjustment-requests/:requestId/edit`: Edición de una solicitud pendiente.
+- `/inventory/purchase-entries`: Listado de entradas por compra.
+- `/inventory/purchase-entries/create`: Nueva compra.
+- `/inventory/purchase-entries/:purchaseEntryId`: Detalle de la compra.
+- `/inventory/purchase-entries/:purchaseEntryId/edit`: Edición de una compra pendiente.
 - `/inventory/history-entry` & `/inventory/history-exit`: Historiales de movimientos.
