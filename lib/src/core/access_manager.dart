@@ -7,6 +7,7 @@ enum RoleCapability {
   allowInvoicing,
   allowCreditInvoicing,
   showClientCreditDetails,
+  allowPriceLevelChange,
 }
 
 class AccessManager {
@@ -39,6 +40,8 @@ class AccessManager {
         user.userRole.capabilities.allowCreditInvoicing,
       RoleCapability.showClientCreditDetails =>
         user.userRole.capabilities.showClientCreditDetails,
+      RoleCapability.allowPriceLevelChange =>
+        user.userRole.capabilities.allowPriceLevelChange,
     };
   }
 

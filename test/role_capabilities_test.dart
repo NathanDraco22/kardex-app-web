@@ -3,6 +3,7 @@ import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/src/core/access_manager.dart';
 import 'package:kardex_app_front/src/modules/commercial/sale_terminal/widgets/terminal_payment_confirmation_dialog.dart';
 import 'package:kardex_app_front/src/tools/client_balance_display_helper.dart';
+import 'package:kardex_app_front/widgets/dialogs/search_products/widgets/price_level_dropdown_selector.dart';
 import 'package:kardex_app_front/widgets/gates/gates.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:material_ui/material_ui.dart';
@@ -86,6 +87,7 @@ void main() {
       expect(role.capabilities.allowInvoicing, isTrue);
       expect(role.capabilities.allowCreditInvoicing, isTrue);
       expect(role.capabilities.showClientCreditDetails, isTrue);
+      expect(role.capabilities.allowPriceLevelChange, isTrue);
 
       final userRole = UserRole.fromJson({
         'name': 'Vendedor',
@@ -99,6 +101,7 @@ void main() {
         allowInvoicing: false,
         allowCreditInvoicing: false,
         showClientCreditDetails: false,
+        allowPriceLevelChange: false,
       );
       final role = CreateUserRole(
         name: 'Preventa Limitado',
@@ -110,6 +113,7 @@ void main() {
         'allowInvoicing': false,
         'allowCreditInvoicing': false,
         'showClientCreditDetails': false,
+        'allowPriceLevelChange': false,
       });
 
       final parsed = UserRole.fromJson(json);
@@ -126,6 +130,7 @@ void main() {
           allowInvoicing: false,
           allowCreditInvoicing: false,
           showClientCreditDetails: false,
+          allowPriceLevelChange: false,
         ),
       );
       final allAuth = _buildAuthenticated(
@@ -135,6 +140,7 @@ void main() {
           allowInvoicing: false,
           allowCreditInvoicing: false,
           showClientCreditDetails: false,
+          allowPriceLevelChange: false,
         ),
       );
 
@@ -151,6 +157,7 @@ void main() {
           allowInvoicing: true,
           allowCreditInvoicing: false,
           showClientCreditDetails: false,
+          allowPriceLevelChange: false,
         ),
       );
 
@@ -169,6 +176,13 @@ void main() {
         manager.hasCapability(
           restricted.session.user,
           RoleCapability.showClientCreditDetails,
+        ),
+        isFalse,
+      );
+      expect(
+        manager.hasCapability(
+          restricted.session.user,
+          RoleCapability.allowPriceLevelChange,
         ),
         isFalse,
       );
@@ -273,6 +287,35 @@ void main() {
       expect(find.text('Confirmar Pago'), findsOneWidget);
       expect(find.text('Credit'), findsNothing);
       expect(find.text('Dinero Recibido'), findsOneWidget);
+    });
+  });
+
+  group('PriceLevelDropdown', () {
+    testWidgets('deshabilita la selección cuando enabled es false', (tester) async {
+      var changedCount = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PriceLevelDropdown(
+              value: 2,
+              enabled: false,
+              onChanged: (_) => changedCount++,
+            ),
+          ),
+        ),
+      );
+
+      final dropdown = tester.widget<DropdownButton<int>>(
+        find.byType(DropdownButton<int>),
+      );
+      expect(dropdown.onChanged, isNull);
+
+      await tester.tap(find.byType(DropdownButton<int>));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Precio 3'), findsNothing);
+      expect(changedCount, 0);
     });
   });
 }

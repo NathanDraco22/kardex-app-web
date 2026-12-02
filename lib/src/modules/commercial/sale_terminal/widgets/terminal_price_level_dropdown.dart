@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:kardex_app_front/src/core/access_manager.dart';
 import 'package:kardex_app_front/src/modules/commercial/sale_terminal/view_controller.dart';
 
 /// Dropdown interactivo para seleccionar el nivel de precio activo en la Terminal de Venta.
@@ -18,6 +19,9 @@ class TerminalPriceLevelDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final canChangePriceLevel = AccessManager().hasCurrentCapability(
+      RoleCapability.allowPriceLevelChange,
+    );
     return ListenableBuilder(
       listenable: viewController,
       builder: (context, _) {
@@ -58,12 +62,14 @@ class TerminalPriceLevelDropdown extends StatelessWidget {
                         child: Text("Precio: Nivel 4", style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w600)),
                       ),
                     ],
-                    onChanged: (val) {
-                      if (val != null) {
-                        viewController.selectedPriceLevel = val;
-                        viewController.requestSearchFocus();
-                      }
-                    },
+                    onChanged: canChangePriceLevel
+                        ? (val) {
+                            if (val != null) {
+                              viewController.selectedPriceLevel = val;
+                              viewController.requestSearchFocus();
+                            }
+                          }
+                        : null,
                   ),
                 ),
               ),

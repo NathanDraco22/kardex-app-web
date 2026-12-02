@@ -524,6 +524,24 @@ class _CapabilitiesSectionCard extends StatelessWidget {
               style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
             ),
           ),
+          const Divider(height: 1),
+          SwitchListTile(
+            dense: true,
+            value: capabilities.allowPriceLevelChange,
+            onChanged: isLockedByAll
+                ? null
+                : (val) => onChanged(
+                      capabilities.copyWith(allowPriceLevelChange: val),
+                    ),
+            title: const Text(
+              'Permitir cambiar nivel de precio',
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              'Permite cambiar manualmente el nivel de precio en ventas y terminal. No afecta precios automáticos por cliente o cantidad.',
+              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+            ),
+          ),
         ],
       ),
     );

@@ -2,11 +2,13 @@ class RoleCapabilities {
   final bool allowInvoicing;
   final bool allowCreditInvoicing;
   final bool showClientCreditDetails;
+  final bool allowPriceLevelChange;
 
   const RoleCapabilities({
     this.allowInvoicing = true,
     this.allowCreditInvoicing = true,
     this.showClientCreditDetails = true,
+    this.allowPriceLevelChange = true,
   });
 
   factory RoleCapabilities.fromJson(Map<String, dynamic>? json) {
@@ -15,6 +17,7 @@ class RoleCapabilities {
       allowInvoicing: json['allowInvoicing'] as bool? ?? true,
       allowCreditInvoicing: json['allowCreditInvoicing'] as bool? ?? true,
       showClientCreditDetails: json['showClientCreditDetails'] as bool? ?? true,
+      allowPriceLevelChange: json['allowPriceLevelChange'] as bool? ?? true,
     );
   }
 
@@ -23,6 +26,7 @@ class RoleCapabilities {
       'allowInvoicing': allowInvoicing,
       'allowCreditInvoicing': allowCreditInvoicing,
       'showClientCreditDetails': showClientCreditDetails,
+      'allowPriceLevelChange': allowPriceLevelChange,
     };
   }
 
@@ -30,12 +34,15 @@ class RoleCapabilities {
     bool? allowInvoicing,
     bool? allowCreditInvoicing,
     bool? showClientCreditDetails,
+    bool? allowPriceLevelChange,
   }) {
     return RoleCapabilities(
       allowInvoicing: allowInvoicing ?? this.allowInvoicing,
       allowCreditInvoicing: allowCreditInvoicing ?? this.allowCreditInvoicing,
       showClientCreditDetails:
           showClientCreditDetails ?? this.showClientCreditDetails,
+      allowPriceLevelChange:
+          allowPriceLevelChange ?? this.allowPriceLevelChange,
     );
   }
 
@@ -45,12 +52,17 @@ class RoleCapabilities {
     return other is RoleCapabilities &&
         other.allowInvoicing == allowInvoicing &&
         other.allowCreditInvoicing == allowCreditInvoicing &&
-        other.showClientCreditDetails == showClientCreditDetails;
+        other.showClientCreditDetails == showClientCreditDetails &&
+        other.allowPriceLevelChange == allowPriceLevelChange;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(allowInvoicing, allowCreditInvoicing, showClientCreditDetails);
+  int get hashCode => Object.hash(
+        allowInvoicing,
+        allowCreditInvoicing,
+        showClientCreditDetails,
+        allowPriceLevelChange,
+      );
 }
 
 class BaseUserRole {
