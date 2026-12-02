@@ -46,6 +46,8 @@ class BaseProductSaleProfile {
   int salePrice2;
   int salePrice3;
   int salePrice4;
+  int salePrice5;
+  int salePrice6;
   final List<Discount> discounts;
 
   BaseProductSaleProfile({
@@ -55,6 +57,8 @@ class BaseProductSaleProfile {
     required this.salePrice2,
     required this.salePrice3,
     required this.salePrice4,
+    this.salePrice5 = 0,
+    this.salePrice6 = 0,
     this.discounts = const [],
   });
 
@@ -66,6 +70,8 @@ class BaseProductSaleProfile {
       salePrice2: json['salePrice2'] as int? ?? 0,
       salePrice3: json['salePrice3'] as int? ?? 0,
       salePrice4: json['salePrice4'] as int? ?? 0,
+      salePrice5: json['salePrice5'] as int? ?? 0,
+      salePrice6: json['salePrice6'] as int? ?? 0,
       discounts:
           (json['discounts'] as List<dynamic>?)?.map((e) => Discount.fromJson(e as Map<String, dynamic>)).toList() ??
           [],
@@ -80,6 +86,8 @@ class BaseProductSaleProfile {
       'salePrice2': salePrice2,
       'salePrice3': salePrice3,
       'salePrice4': salePrice4,
+      'salePrice5': salePrice5,
+      'salePrice6': salePrice6,
       'discounts': discounts.map((e) => e.toJson()).toList(),
     };
   }
@@ -94,6 +102,8 @@ class CreateProductSaleProfile extends BaseProductSaleProfile {
     required super.salePrice2,
     required super.salePrice3,
     required super.salePrice4,
+    super.salePrice5 = 0,
+    super.salePrice6 = 0,
     super.discounts,
   });
 
@@ -105,6 +115,8 @@ class CreateProductSaleProfile extends BaseProductSaleProfile {
       salePrice2: json['salePrice2'] as int? ?? 0,
       salePrice3: json['salePrice3'] as int? ?? 0,
       salePrice4: json['salePrice4'] as int? ?? 0,
+      salePrice5: json['salePrice5'] as int? ?? 0,
+      salePrice6: json['salePrice6'] as int? ?? 0,
       discounts:
           (json['discounts'] as List<dynamic>?)?.map((e) => Discount.fromJson(e as Map<String, dynamic>)).toList() ??
           [],
@@ -118,9 +130,19 @@ class UpdateProductSaleProfile {
   final int? salePrice2;
   final int? salePrice3;
   final int? salePrice4;
+  final int? salePrice5;
+  final int? salePrice6;
   final List<Discount>? discounts;
 
-  UpdateProductSaleProfile({this.salePrice, this.salePrice2, this.salePrice3, this.salePrice4, this.discounts});
+  UpdateProductSaleProfile({
+    this.salePrice,
+    this.salePrice2,
+    this.salePrice3,
+    this.salePrice4,
+    this.salePrice5,
+    this.salePrice6,
+    this.discounts,
+  });
 
   factory UpdateProductSaleProfile.fromJson(Map<String, dynamic> json) {
     return UpdateProductSaleProfile(
@@ -128,6 +150,8 @@ class UpdateProductSaleProfile {
       salePrice2: json['salePrice2'] as int?,
       salePrice3: json['salePrice3'] as int?,
       salePrice4: json['salePrice4'] as int?,
+      salePrice5: json['salePrice5'] as int?,
+      salePrice6: json['salePrice6'] as int?,
       discounts: (json['discounts'] as List<dynamic>?)
           ?.map((e) => Discount.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -140,6 +164,8 @@ class UpdateProductSaleProfile {
       'salePrice2': salePrice2,
       'salePrice3': salePrice3,
       'salePrice4': salePrice4,
+      'salePrice5': salePrice5,
+      'salePrice6': salePrice6,
       'discounts': discounts?.map((e) => e.toJson()).toList(),
     };
     data.removeWhere((key, value) => value == null);
@@ -158,6 +184,8 @@ class ProductSaleProfileInDb extends BaseProductSaleProfile {
     required super.salePrice2,
     required super.salePrice3,
     required super.salePrice4,
+    super.salePrice5 = 0,
+    super.salePrice6 = 0,
     super.discounts,
     this.updatedAt,
   });
@@ -170,6 +198,8 @@ class ProductSaleProfileInDb extends BaseProductSaleProfile {
       salePrice2: json['salePrice2'] as int? ?? 0,
       salePrice3: json['salePrice3'] as int? ?? 0,
       salePrice4: json['salePrice4'] as int? ?? 0,
+      salePrice5: json['salePrice5'] as int? ?? 0,
+      salePrice6: json['salePrice6'] as int? ?? 0,
       discounts:
           (json['discounts'] as List<dynamic>?)?.map((e) => Discount.fromJson(e as Map<String, dynamic>)).toList() ??
           [],
@@ -199,6 +229,8 @@ class ProductSaleProfileInDbWithProduct extends BaseProductSaleProfile {
     required super.salePrice2,
     required super.salePrice3,
     required super.salePrice4,
+    super.salePrice5 = 0,
+    super.salePrice6 = 0,
     super.discounts,
     this.updatedAt,
     required this.product,
@@ -213,6 +245,8 @@ class ProductSaleProfileInDbWithProduct extends BaseProductSaleProfile {
       salePrice2: json['salePrice2'] as int? ?? 0,
       salePrice3: json['salePrice3'] as int? ?? 0,
       salePrice4: json['salePrice4'] as int? ?? 0,
+      salePrice5: json['salePrice5'] as int? ?? 0,
+      salePrice6: json['salePrice6'] as int? ?? 0,
       discounts:
           (json['discounts'] as List<dynamic>?)?.map((e) => Discount.fromJson(e as Map<String, dynamic>)).toList() ??
           [],
@@ -239,6 +273,8 @@ class ProductSaleProfileInDbWithProduct extends BaseProductSaleProfile {
     int? salePrice2,
     int? salePrice3,
     int? salePrice4,
+    int? salePrice5,
+    int? salePrice6,
     List<Discount>? discounts,
     DateTime? updatedAt,
     InventoryProduct? product,
@@ -251,6 +287,8 @@ class ProductSaleProfileInDbWithProduct extends BaseProductSaleProfile {
       salePrice2: salePrice2 ?? this.salePrice2,
       salePrice3: salePrice3 ?? this.salePrice3,
       salePrice4: salePrice4 ?? this.salePrice4,
+      salePrice5: salePrice5 ?? this.salePrice5,
+      salePrice6: salePrice6 ?? this.salePrice6,
       discounts: discounts ?? this.discounts,
       updatedAt: updatedAt ?? this.updatedAt,
       product: product ?? this.product,

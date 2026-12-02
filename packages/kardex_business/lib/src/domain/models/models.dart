@@ -87,6 +87,7 @@ export 'app_setting/app_currency.dart';
 export 'app_setting/app_tax_id_label.dart';
 export 'app_setting/app_tax_label.dart';
 export 'app_setting/app_setting_model.dart';
+export 'app_setting/price_labels_settings.dart';
 export 'app_setting/product_feature_scope.dart';
 export 'app_setting/purchase_entry_settings.dart';
 export 'unit_scale/unit_scale_model.dart';

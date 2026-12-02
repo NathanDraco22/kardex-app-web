@@ -95,8 +95,8 @@ void main() {
       displayUnitCost: 9000,
     );
 
-    final policy = AppSettingsPolicy(
-      const AppSettingModel(
+    const policy = AppSettingsPolicy(
+      AppSettingModel(
         id: 'Default',
         createdAt: 0,
         useDefaultProfitMargin: true,

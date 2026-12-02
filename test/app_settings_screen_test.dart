@@ -31,6 +31,8 @@ class _FakeAppSettingsRepository implements AppSettingsRepository {
       useAbonoReceivedAmount: body.useAbonoReceivedAmount ?? _settings.useAbonoReceivedAmount,
       useClientPreferredPrices: body.useClientPreferredPrices ?? _settings.useClientPreferredPrices,
       autoAddProductByCodeInTerminal: body.autoAddProductByCodeInTerminal ?? _settings.autoAddProductByCodeInTerminal,
+      useExtraPrices: body.useExtraPrices ?? _settings.useExtraPrices,
+      priceLabels: body.priceLabels ?? _settings.priceLabels,
     );
     return _settings;
   }
@@ -251,6 +253,138 @@ void main() {
       // PATCH parcial: no reenvía campos que no cambiaron.
       expect(repository.lastUpdate!.useOrders, isNull);
       expect(repository.lastUpdate!.useQuickProductSearch, isNull);
+    },
+  );
+
+  testWidgets(
+    'AppSettingsScreen activa y guarda Precios Extra',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 8000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repository = _FakeAppSettingsRepository(
+        const AppSettingModel(id: 'Default', createdAt: 0),
+      );
+      final appSettingsCubit = AppSettingsCubit(repository);
+      getIt.registerSingleton<AppSettingsCubit>(appSettingsCubit);
+      appSettingsCubit.emit(
+        AppSettingsLoaded(repository.currentAppSettings!),
+      );
+      getIt.registerSingleton<AuthCubit>(
+        AuthCubit(
+          authRepository: _FakeAuthRepository(),
+          branchesRepository: _FakeBranchesRepository(),
+          servinRepository: _FakeServinRepository(),
+        ),
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(home: AppSettingsScreen()),
+      );
+      await tester.pumpAndSettle();
+
+      final switchTitle = find.text(
+        'Habilitar Precios Extra (Precio 5 y 6)',
+      );
+      await tester.scrollUntilVisible(
+        switchTitle,
+        500,
+        scrollable: find.byType(Scrollable).first,
+      );
+
+      final tileFinder = find.ancestor(
+        of: switchTitle,
+        matching: find.byType(SwitchListTile),
+      );
+      expect(tileFinder, findsOneWidget);
+      expect(tester.widget<SwitchListTile>(tileFinder).value, isFalse);
+
+      await tester.tap(switchTitle);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(tileFinder).value, isTrue);
+
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+
+      expect(repository.lastUpdate!.useExtraPrices, isTrue);
+      expect(repository.lastUpdate!.priceLabels, isNull);
+    },
+  );
+
+  testWidgets(
+    'AppSettingsScreen advierte antes de desactivar Precios Extra',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 8000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repository = _FakeAppSettingsRepository(
+        const AppSettingModel(
+          id: 'Default',
+          createdAt: 0,
+          useExtraPrices: true,
+        ),
+      );
+      final appSettingsCubit = AppSettingsCubit(repository);
+      getIt.registerSingleton<AppSettingsCubit>(appSettingsCubit);
+      appSettingsCubit.emit(
+        AppSettingsLoaded(repository.currentAppSettings!),
+      );
+      getIt.registerSingleton<AuthCubit>(
+        AuthCubit(
+          authRepository: _FakeAuthRepository(),
+          branchesRepository: _FakeBranchesRepository(),
+          servinRepository: _FakeServinRepository(),
+        ),
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(home: AppSettingsScreen()),
+      );
+      await tester.pumpAndSettle();
+
+      final switchTitle = find.text(
+        'Habilitar Precios Extra (Precio 5 y 6)',
+      );
+      await tester.scrollUntilVisible(
+        switchTitle,
+        500,
+        scrollable: find.byType(Scrollable).first,
+      );
+
+      final tileFinder = find.ancestor(
+        of: switchTitle,
+        matching: find.byType(SwitchListTile),
+      );
+      expect(tester.widget<SwitchListTile>(tileFinder).value, isTrue);
+
+      await tester.tap(switchTitle);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Desactivar Precios Extra'), findsOneWidget);
+
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<SwitchListTile>(tileFinder).value, isTrue);
+
+      await tester.tap(switchTitle);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Desactivar de todos modos'));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<SwitchListTile>(tileFinder).value, isFalse);
+
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+
+      expect(repository.lastUpdate!.useExtraPrices, isFalse);
     },
   );
 }

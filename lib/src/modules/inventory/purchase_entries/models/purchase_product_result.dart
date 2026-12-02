@@ -73,7 +73,7 @@ class PurchaseProductResult {
   PurchaseDiscountType discountType;
   int discountValue;
 
-  /// Nivel 1..4 usado por el precio de venta "de paso".
+  /// Nivel de precio `1..6` usado por el precio de venta "de paso".
   int selectedPriceLevel;
 
   /// Precio de venta mostrado por la unidad seleccionada, en centavos.
@@ -226,6 +226,8 @@ class PurchaseProductResult {
       2 => product.saleProfile.salePrice2,
       3 => product.saleProfile.salePrice3,
       4 => product.saleProfile.salePrice4,
+      5 => product.saleProfile.salePrice5,
+      6 => product.saleProfile.salePrice6,
       _ => product.saleProfile.salePrice,
     };
   }

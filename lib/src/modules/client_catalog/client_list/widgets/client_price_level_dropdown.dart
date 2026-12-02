@@ -1,3 +1,7 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
+import 'package:kardex_business/kardex_business.dart';
 import 'package:material_ui/material_ui.dart';
 
 typedef ClientPriceLevelChanged =
@@ -6,34 +10,17 @@ typedef ClientPriceLevelChanged =
       required int defaultPriceLevel,
     });
 
-enum _ClientPriceLevelOption {
-  none(
-    label: 'Sin Preferencia',
-    usePreferredPrice: false,
-    defaultPriceLevel: 1,
-  ),
-  price1(label: 'Precio 1', usePreferredPrice: true, defaultPriceLevel: 1),
-  price2(label: 'Precio 2', usePreferredPrice: true, defaultPriceLevel: 2),
-  price3(label: 'Precio 3', usePreferredPrice: true, defaultPriceLevel: 3),
-  price4(label: 'Precio 4', usePreferredPrice: true, defaultPriceLevel: 4);
-
-  const _ClientPriceLevelOption({
-    required this.label,
-    required this.usePreferredPrice,
-    required this.defaultPriceLevel,
-  });
-
-  final String label;
-  final bool usePreferredPrice;
-  final int defaultPriceLevel;
-}
-
 /// Selector compartido de precio preferencial de un cliente.
 ///
 /// "Sin Preferencia" se representa como `usePreferredPrice = false` y
-/// `defaultPriceLevel = 1`; "Precio N" como `usePreferredPrice = true` y
-/// `defaultPriceLevel = N`. El widget no decide si debe mostrarse; esa decisión
-/// la toma el formulario con `AppSettingsPolicy.useClientPreferredPrices`.
+/// `defaultPriceLevel = 1`; un nivel se representa como
+/// `usePreferredPrice = true` y `defaultPriceLevel = N`. El widget no decide
+/// si debe mostrarse; esa decisión la toma el formulario con
+/// `AppSettingsPolicy.useClientPreferredPrices`.
+///
+/// Si el cliente tiene un nivel 5/6 y `useExtraPrices` está apagado, el
+/// selector muestra "Sin Preferencia" sin modificar el estado hasta que el
+/// usuario cambie explícitamente la opción.
 class ClientPriceLevelDropdown extends StatelessWidget {
   const ClientPriceLevelDropdown({
     super.key,
@@ -46,38 +33,51 @@ class ClientPriceLevelDropdown extends StatelessWidget {
   final int defaultPriceLevel;
   final ClientPriceLevelChanged onChanged;
 
-  _ClientPriceLevelOption get _selectedOption {
-    if (!usePreferredPrice) return _ClientPriceLevelOption.none;
-    for (final option in _ClientPriceLevelOption.values) {
-      if (option.usePreferredPrice && option.defaultPriceLevel == defaultPriceLevel) {
-        return option;
+  AppSettingsPolicy _resolvePolicy(BuildContext context) {
+    try {
+      return context.watch<AppSettingsCubit>().policy;
+    } catch (_) {
+      if (getIt.isRegistered<AppSettingsCubit>()) {
+        return getIt<AppSettingsCubit>().policy;
       }
+      return const AppSettingsPolicy();
     }
-    return _ClientPriceLevelOption.none;
   }
 
   @override
   Widget build(BuildContext context) {
-    return DropdownButtonFormField<_ClientPriceLevelOption>(
+    final policy = _resolvePolicy(context);
+    final levels = policy.activePriceLevels;
+    final selectedValue =
+        usePreferredPrice &&
+            levels.contains(defaultPriceLevel)
+        ? defaultPriceLevel
+        : 0;
+
+    return DropdownButtonFormField<int>(
       decoration: const InputDecoration(
         labelText: 'Nivel de precio predeterminado',
         border: OutlineInputBorder(),
       ),
-      initialValue: _selectedOption,
-      items: _ClientPriceLevelOption.values
-          .map(
-            (option) => DropdownMenuItem(
-              value: option,
-              child: Text(option.label),
-            ),
-          )
-          .toList(),
+      initialValue: selectedValue,
+      items: [
+        const DropdownMenuItem<int>(
+          value: 0,
+          child: Text('Sin Preferencia'),
+        ),
+        for (final level in levels)
+          DropdownMenuItem<int>(
+            value: level,
+            child: Text(policy.priceLabelFor(level)),
+          ),
+      ],
       onChanged: (selected) {
         if (selected == null) return;
-        onChanged(
-          usePreferredPrice: selected.usePreferredPrice,
-          defaultPriceLevel: selected.defaultPriceLevel,
-        );
+        if (selected == 0) {
+          onChanged(usePreferredPrice: false, defaultPriceLevel: 1);
+          return;
+        }
+        onChanged(usePreferredPrice: true, defaultPriceLevel: selected);
       },
     );
   }

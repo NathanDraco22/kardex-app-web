@@ -95,22 +95,27 @@ class _PriceConditionsSectionState extends State<PriceConditionsSection> {
     return (name: baseName, factor: 1);
   }
 
-  bool _isFeatureEnabled(BuildContext context) {
+  AppSettingsPolicy _resolvePolicy(BuildContext context) {
     try {
-      return context.watch<AppSettingsCubit>().policy.usePriceConditions;
+      return context.watch<AppSettingsCubit>().policy;
     } catch (_) {
       if (getIt.isRegistered<AppSettingsCubit>()) {
-        return getIt<AppSettingsCubit>().policy.usePriceConditions;
+        return getIt<AppSettingsCubit>().policy;
       }
-      return false;
+      return const AppSettingsPolicy();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_isFeatureEnabled(context)) {
+    final policy = _resolvePolicy(context);
+    if (!policy.usePriceConditions) {
       return const SizedBox.shrink();
     }
+
+    final visibleCount = _conditions
+        .where((condition) => condition.priceLevel <= policy.maxPriceLevel)
+        .length;
 
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -133,7 +138,7 @@ class _PriceConditionsSectionState extends State<PriceConditionsSection> {
           });
         },
         icon: const Icon(Icons.price_change_outlined),
-        label: Text('Condiciones de Precios (${_conditions.length})'),
+        label: Text('Condiciones de Precios ($visibleCount)'),
       ),
     );
   }

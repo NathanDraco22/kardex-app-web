@@ -1,3 +1,17 @@
+## Precios extra (5 y 6) y nombres visuales de precios (2026-12-02)
+
+- **Objetivo:** Habilitar dos niveles de precio adicionales (`salePrice5`/`salePrice6`) apagados por defecto y permitir etiquetas visuales de hasta 8 caracteres para los seis niveles (`priceLabels`).
+- **Paquete `kardex_business`:**
+  - Nuevo `PriceLabelsSettings` (`price1..price6`, `maxLength = 8`, defaults `"Precio N"`, normalización/truncado defensivo, `labelFor`, `fromJson`/`toJson`, `copyWith`, equality).
+  - `AppSettingModel`/`UpdateAppSetting` con `useExtraPrices` y `priceLabels`; `ProductSaleProfile` y `TransferItem` con `salePrice5/6`.
+  - `AppSettingsPolicy` expone `useExtraPrices`, `maxPriceLevel`, `activePriceLevels`, `priceLabels`, `priceLabelFor`; `ClientPricePreferencePolicy`, `PriceConditionPolicy` y `SalePriceResolver` reciben `maxPriceLevel` y los niveles 5/6 se ignoran con la opción apagada.
+- **UI de configuración:** nuevo `price_labels_settings_dialog.dart` con guardado parcial inmediato, contador de 8 caracteres y botón Restaurar; switch “Habilitar Precios Extra (Precio 5 y 6)” y tile “Nombre de los Precios” en `AppSettingsScreen`.
+- **Desactivación con advertencia:** nuevo `extra_prices_disable_confirmation_dialog.dart` con checkbox de reconocimiento y confirmación explícita antes de apagar el switch. Advierte que las cotizaciones, pedidos y ventas existentes con 5/6 pueden quedar inconsistentes. La feature está pensada para activarse y mantenerse encendida.
+- **Riesgos aceptados:** no se corrigieron **ALTO-1** (líneas persistidas en nivel 5/6 si se desactiva) ni **ALTO-2** (transferencias legacy/lite sin `salePrice5/6`). `priceLabels` se valida solo en frontend; `lite` no debe habilitarse en producción hasta sincronizarse.
+- **UI comercial:** editor y visor de precios, `PriceLevelDropdown`, terminal (dropdown y badge P5/P6), clientes, condiciones de precio, compras y transferencias adaptados a 4/6 niveles. Con `useExtraPrices` apagado los niveles 5/6 se conservan en BD pero no se muestran; el diálogo de condiciones los mantiene ocultos y el terminal ignora borradores con nivel 5/6.
+- **Verificación:** `dart analyze packages/kardex_business` y `flutter analyze --no-pub` sin issues; suite `flutter test --no-pub` **766 passed**, con el fallo preexistente de `test/quotation_order_search_test.dart:154`. Tests nuevos: `extra_prices_and_labels_test.dart`, `price_labels_settings_dialog_test.dart`, `extra_prices_disable_confirmation_dialog_test.dart`, `price_conditions_editor_dialog_test.dart`, `product_in_branch_info_dialog_test.dart`.
+- **Regla `main`/`lite`:** implementado en `main`; sincronización con `lite` pendiente por decisión de la tarea.
+
 ## Impuesto global en AppSettings e integración en Entradas por Compra (2026-12-01)
 
 - **Objetivo:** Permitir configurar el nombre y porcentaje del impuesto en `AppSettings` (por defecto `IVA` y `15%`, enfocado en México, Centroamérica y Colombia) y usarlo en **Entradas por Compra** para calcular el costo efectivo de inventario y el total de la compra.

@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/src/core/access_manager.dart';
 import 'package:kardex_app_front/src/modules/commercial/sale_terminal/view_controller.dart';
+import 'package:kardex_business/kardex_business.dart';
 
 /// Dropdown interactivo para seleccionar el nivel de precio activo en la Terminal de Venta.
 class TerminalPriceLevelDropdown extends StatelessWidget {
@@ -22,9 +25,16 @@ class TerminalPriceLevelDropdown extends StatelessWidget {
     final canChangePriceLevel = AccessManager().hasCurrentCapability(
       RoleCapability.allowPriceLevelChange,
     );
+    final policy = getIt.isRegistered<AppSettingsCubit>()
+        ? getIt<AppSettingsCubit>().policy
+        : const AppSettingsPolicy();
+    final levels = policy.activePriceLevels;
     return ListenableBuilder(
       listenable: viewController,
       builder: (context, _) {
+        final selected = levels.contains(viewController.selectedPriceLevel)
+            ? viewController.selectedPriceLevel
+            : 1;
         return Container(
           height: height,
           decoration: BoxDecoration(
@@ -40,27 +50,23 @@ class TerminalPriceLevelDropdown extends StatelessWidget {
               Expanded(
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<int>(
-                    value: viewController.selectedPriceLevel,
+                    value: selected,
                     isDense: true,
                     isExpanded: true,
                     icon: const Icon(Icons.arrow_drop_down, size: 20),
                     items: [
-                      DropdownMenuItem(
-                        value: 1,
-                        child: Text("Precio: Nivel 1", style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w600)),
-                      ),
-                      DropdownMenuItem(
-                        value: 2,
-                        child: Text("Precio: Nivel 2", style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w600)),
-                      ),
-                      DropdownMenuItem(
-                        value: 3,
-                        child: Text("Precio: Nivel 3", style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w600)),
-                      ),
-                      DropdownMenuItem(
-                        value: 4,
-                        child: Text("Precio: Nivel 4", style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w600)),
-                      ),
+                      for (final level in levels)
+                        DropdownMenuItem(
+                          value: level,
+                          child: Text(
+                            policy.priceLabelFor(level),
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: fontSize,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                     ],
                     onChanged: canChangePriceLevel
                         ? (val) {

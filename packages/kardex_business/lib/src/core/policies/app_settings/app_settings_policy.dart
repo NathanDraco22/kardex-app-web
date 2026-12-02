@@ -6,6 +6,7 @@ import 'package:kardex_business/src/domain/models/app_setting/app_currency.dart'
 import 'package:kardex_business/src/domain/models/app_setting/app_setting_model.dart';
 import 'package:kardex_business/src/domain/models/app_setting/app_tax_id_label.dart';
 import 'package:kardex_business/src/domain/models/app_setting/app_tax_label.dart';
+import 'package:kardex_business/src/domain/models/app_setting/price_labels_settings.dart';
 import 'package:kardex_business/src/domain/models/app_setting/product_feature_scope.dart';
 import 'package:kardex_business/src/domain/models/app_setting/purchase_entry_settings.dart';
 import 'package:kardex_business/src/domain/models/client/client_model.dart';
@@ -89,6 +90,20 @@ final class AppSettingsPolicy {
   bool get roundUpInvoiceTotals => settings.roundUpInvoiceTotals;
   bool get useClientPreferredPrices => settings.useClientPreferredPrices;
   bool get usePriceConditions => settings.usePriceConditions;
+  bool get useExtraPrices => settings.useExtraPrices;
+
+  /// Nivel máximo de precio activo: 6 con precios extra, 4 sin ellos.
+  int get maxPriceLevel => useExtraPrices ? 6 : 4;
+
+  /// Niveles de precio que la UI debe ofrecer.
+  List<int> get activePriceLevels =>
+      List<int>.unmodifiable([for (var i = 1; i <= maxPriceLevel; i++) i]);
+
+  /// Etiquetas visuales configuradas para los niveles de precio.
+  PriceLabelsSettings get priceLabels => settings.priceLabels;
+
+  /// Etiqueta visual del nivel `1..6`.
+  String priceLabelFor(int level) => settings.priceLabels.labelFor(level);
   bool get useDefaultProfitMargin => settings.useDefaultProfitMargin;
   double get defaultProfitMargin => settings.defaultProfitMargin;
   bool get showInvoiceItemsSummary => settings.showInvoiceItemsSummary;
@@ -121,16 +136,21 @@ final class AppSettingsPolicy {
       ClientPricePreferencePolicy(
         client: client,
         enabled: useClientPreferredPrices,
+        maxPriceLevel: maxPriceLevel,
       );
 
   /// Política de condiciones de precios por cantidad mínima.
   PriceConditionPolicy get priceConditionPolicy =>
-      PriceConditionPolicy(enabled: usePriceConditions);
+      PriceConditionPolicy(
+        enabled: usePriceConditions,
+        maxPriceLevel: maxPriceLevel,
+      );
 
   /// Coordinador unificado de precio comercial (manual > cliente > condición > base).
   SalePriceResolver get salePriceResolver => SalePriceResolver(
         useClientPreferredPrices: useClientPreferredPrices,
         usePriceConditions: usePriceConditions,
+        maxPriceLevel: maxPriceLevel,
       );
 
   // ── Decisiones binarias derivadas ───────────────────────────────────────

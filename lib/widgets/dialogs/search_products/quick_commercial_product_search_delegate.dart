@@ -363,18 +363,10 @@ class _ProductInBranchQuickResultRowState extends State<_ProductInBranchQuickRes
     super.dispose();
   }
 
-  int get _displayPrice {
-    switch (widget.defaultPriceLevel) {
-      case 2:
-        return widget.product.saleProfile.salePrice2;
-      case 3:
-        return widget.product.saleProfile.salePrice3;
-      case 4:
-        return widget.product.saleProfile.salePrice4;
-      default:
-        return widget.product.saleProfile.salePrice;
-    }
-  }
+  int get _displayPrice => PriceConditionPolicy.priceForLevel(
+        widget.product.saleProfile,
+        widget.defaultPriceLevel,
+      );
 
   @override
   Widget build(BuildContext context) {

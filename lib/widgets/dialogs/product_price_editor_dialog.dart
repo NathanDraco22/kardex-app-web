@@ -74,6 +74,7 @@ class _RootScaffold extends StatefulWidget {
 class _RootScaffoldState extends State<_RootScaffold> {
   late final PriceLevelSyncController priceController;
   late final TextEditingController _referenceCostController;
+  late final AppSettingsPolicy _policy;
   late List<Discount> currentDiscounts;
 
   bool hasLowerPrices = false;
@@ -82,13 +83,19 @@ class _RootScaffoldState extends State<_RootScaffold> {
   void initState() {
     super.initState();
     final saleProfile = widget.product.saleProfile;
+    _policy = getIt.isRegistered<AppSettingsCubit>()
+        ? getIt<AppSettingsCubit>().policy
+        : const AppSettingsPolicy();
 
     priceController = PriceLevelSyncController(
+      levelCount: _policy.maxPriceLevel,
       initialPrices: [
         saleProfile.salePrice,
         saleProfile.salePrice2,
         saleProfile.salePrice3,
         saleProfile.salePrice4,
+        if (_policy.useExtraPrices) saleProfile.salePrice5,
+        if (_policy.useExtraPrices) saleProfile.salePrice6,
       ],
       extraUnits: widget.product.extraUnits,
       defaultUnitIndex: widget.product.defaultUnitIndex,
@@ -152,6 +159,10 @@ class _RootScaffoldState extends State<_RootScaffold> {
       salePrice2: prices[1],
       salePrice3: prices[2],
       salePrice4: prices[3],
+      salePrice5:
+          _policy.useExtraPrices && prices.length > 4 ? prices[4] : null,
+      salePrice6:
+          _policy.useExtraPrices && prices.length > 5 ? prices[5] : null,
       discounts: currentDiscounts,
     );
     context.read<WriteProductSaleProfileCubit>().updateProfile(
@@ -165,15 +176,12 @@ class _RootScaffoldState extends State<_RootScaffold> {
   Widget build(BuildContext context) {
     final currentPrices = priceController.prices;
     final effectiveCost = _effectiveReferenceCostCents;
-    hasLowerPrices =
-        [
-          currentPrices[0],
-          if (currentPrices[1] > 0) currentPrices[1],
-          if (currentPrices[2] > 0) currentPrices[2],
-          if (currentPrices[3] > 0) currentPrices[3],
-        ].any(
-          (price) => effectiveCost > 0 && price < effectiveCost,
-        );
+    hasLowerPrices = [
+      for (var i = 0; i < currentPrices.length; i++)
+        if (i == 0 || currentPrices[i] > 0) currentPrices[i],
+    ].any(
+      (price) => effectiveCost > 0 && price < effectiveCost,
+    );
 
     return PopScope(
       canPop: false,
@@ -390,6 +398,11 @@ class _RootScaffoldState extends State<_RootScaffold> {
 
                       PriceLevelsSection(
                         controller: priceController,
+                        titles: [
+                          for (final level in _policy.activePriceLevels)
+                            '${_policy.priceLabelFor(level)} '
+                            '(${NumberFormatter.currencySymbol})',
+                        ],
                         onChanged: () => setState(() {}),
                       ),
 

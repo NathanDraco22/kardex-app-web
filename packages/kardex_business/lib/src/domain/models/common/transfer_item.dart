@@ -27,6 +27,8 @@ class TransferItem {
   final int salePrice2;
   final int salePrice3;
   final int salePrice4;
+  final int salePrice5;
+  final int salePrice6;
 
   TransferItem({
     required this.id,
@@ -47,6 +49,8 @@ class TransferItem {
     required this.salePrice2,
     required this.salePrice3,
     required this.salePrice4,
+    this.salePrice5 = 0,
+    this.salePrice6 = 0,
   });
 
   UnitDisplayValue get displayQuantity =>
@@ -100,6 +104,8 @@ class TransferItem {
       salePrice2: (json['salePrice2'] as num).toInt(),
       salePrice3: (json['salePrice3'] as num).toInt(),
       salePrice4: (json['salePrice4'] as num? ?? 0).toInt(),
+      salePrice5: (json['salePrice5'] as num? ?? 0).toInt(),
+      salePrice6: (json['salePrice6'] as num? ?? 0).toInt(),
     );
   }
 
@@ -120,6 +126,8 @@ class TransferItem {
       'salePrice2': salePrice2,
       'salePrice3': salePrice3,
       'salePrice4': salePrice4,
+      'salePrice5': salePrice5,
+      'salePrice6': salePrice6,
     };
     if (selectedUnitName != null && selectedUnitName!.isNotEmpty) {
       data['selectedUnitName'] = selectedUnitName;

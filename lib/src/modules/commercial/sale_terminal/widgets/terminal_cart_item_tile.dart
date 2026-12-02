@@ -333,6 +333,8 @@ class _PriceLevelBadge extends StatelessWidget {
       2 => ('P2', Colors.blue.shade50, Colors.blue.shade200, Colors.blue.shade800),
       3 => ('P3', Colors.purple.shade50, Colors.purple.shade200, Colors.purple.shade800),
       4 => ('P4', Colors.teal.shade50, Colors.teal.shade200, Colors.teal.shade800),
+      5 => ('P5', Colors.indigo.shade50, Colors.indigo.shade200, Colors.indigo.shade800),
+      6 => ('P6', Colors.deepOrange.shade50, Colors.deepOrange.shade200, Colors.deepOrange.shade800),
       _ => ('Manual', Colors.amber.shade50, Colors.amber.shade300, Colors.amber.shade900),
     };
 

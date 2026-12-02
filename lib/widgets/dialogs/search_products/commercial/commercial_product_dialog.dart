@@ -312,6 +312,9 @@ class _FormContentState extends State<_FormContent> {
       RoleCapability.allowPriceLevelChange,
     );
     final product = commercialProductResult.product;
+    final policy = getIt.isRegistered<AppSettingsCubit>()
+        ? getIt<AppSettingsCubit>().policy
+        : const AppSettingsPolicy();
     double price = NumberFormatter.convertFromCentsToDouble(
       UnitConversionTool.toDisplayPriceOrCost(
         commercialProductResult.newPrice,
@@ -437,7 +440,7 @@ class _FormContentState extends State<_FormContent> {
                                   const SizedBox(width: 6),
                                   Flexible(
                                     child: Text(
-                                      "Condición aplicada: ≥ ${UnitConversionTool.formatQuantity(_appliedCondition!.minQuantity)} ${product.defaultUnitName} → Precio ${_appliedCondition!.priceLevel}",
+                                      "Condición aplicada: ≥ ${UnitConversionTool.formatQuantity(_appliedCondition!.minQuantity)} ${product.defaultUnitName} → ${policy.priceLabelFor(_appliedCondition!.priceLevel)}",
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
@@ -464,7 +467,7 @@ class _FormContentState extends State<_FormContent> {
                                   const SizedBox(width: 6),
                                   Flexible(
                                     child: Text(
-                                      "Condición omitida (≥ ${UnitConversionTool.formatQuantity(_skippedZeroCondition!.minQuantity)} ${product.defaultUnitName} → Precio ${_skippedZeroCondition!.priceLevel}): el Precio ${_skippedZeroCondition!.priceLevel} es 0 en esta sucursal.",
+                                      "Condición omitida (≥ ${UnitConversionTool.formatQuantity(_skippedZeroCondition!.minQuantity)} ${product.defaultUnitName} → ${policy.priceLabelFor(_skippedZeroCondition!.priceLevel)}): el ${policy.priceLabelFor(_skippedZeroCondition!.priceLevel)} es 0 en esta sucursal.",
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,

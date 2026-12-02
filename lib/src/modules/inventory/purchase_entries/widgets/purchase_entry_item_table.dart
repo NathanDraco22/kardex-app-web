@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/src/tools/row_color_tool.dart';
 import 'package:kardex_app_front/widgets/super_widgets/image_viewer_widget.dart';
 import 'package:kardex_business/kardex_business.dart';
@@ -174,6 +176,9 @@ class _ItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final settingsPolicy = getIt.isRegistered<AppSettingsCubit>()
+        ? getIt<AppSettingsCubit>().policy
+        : const AppSettingsPolicy();
     final factor = UnitConversionTool.ensureSafeFactor(item.conversionFactor);
     final priceFactor = UnitConversionTool.ensureSafeFactor(item.priceUnitFactor);
     final unitName = item.unitName ?? item.baseUnitName ?? 'Unidad';
@@ -330,7 +335,7 @@ class _ItemRow extends StatelessWidget {
               fit: FlexFit.tight,
               child: _MoneyCell(
                 value: item.updatedSalePrice ?? item.previousSalePrice,
-                subtitle: '${item.updatedSalePrice != null ? 'Modificado' : 'Nivel ${item.selectedPriceLevel}'} · $priceUnitName',
+                subtitle: '${item.updatedSalePrice != null ? 'Modificado' : settingsPolicy.priceLabelFor(item.selectedPriceLevel)} · $priceUnitName',
                 subtitleFirst: false,
                 subtitleColor: item.updatedSalePrice != null
                     ? Colors.amber.shade800

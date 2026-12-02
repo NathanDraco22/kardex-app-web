@@ -17,15 +17,8 @@ class TerminalProductTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
-  int _priceForLevel(int level) {
-    final priceMap = {
-      1: product.saleProfile.salePrice,
-      2: product.saleProfile.salePrice2,
-      3: product.saleProfile.salePrice3,
-      4: product.saleProfile.salePrice4,
-    };
-    return priceMap[level] ?? product.saleProfile.salePrice;
-  }
+  int _priceForLevel(int level) =>
+      PriceConditionPolicy.priceForLevel(product.saleProfile, level);
 
   String _unitName(bool isWholesale) {
     if (isWholesale && product.wholesaleUnitIndex > 0) {
