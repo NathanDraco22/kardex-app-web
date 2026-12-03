@@ -15,8 +15,9 @@ class UserInvoicesTotalsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int totalGeneral = result.invoices.fold<int>(0, (prev, element) => prev + element.total);
-    final int totalCost = result.invoices.fold<int>(0, (prev, element) => prev + element.totalCost);
+    final activeInvoices = result.invoices.where((e) => e.paymentType != 'mixed').toList();
+    final int totalGeneral = activeInvoices.fold<int>(0, (prev, element) => prev + element.total);
+    final int totalCost = activeInvoices.fold<int>(0, (prev, element) => prev + element.totalCost);
     final int utilidadGeneral = totalGeneral - totalCost;
 
     return SectionCard(
@@ -27,7 +28,7 @@ class UserInvoicesTotalsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (result.invoices.isEmpty)
+          if (activeInvoices.isEmpty)
             const Padding(
               padding: EdgeInsets.all(20.0),
               child: Text(
@@ -36,7 +37,7 @@ class UserInvoicesTotalsCard extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ),
-          for (final invoice in result.invoices)
+          for (final invoice in activeInvoices)
             SummaryRowItem(
               icon: Icons.description_rounded,
               title: invoice.displayPaymentType,

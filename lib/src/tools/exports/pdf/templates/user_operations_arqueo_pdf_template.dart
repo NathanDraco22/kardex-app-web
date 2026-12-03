@@ -26,11 +26,12 @@ class UserOperationsArqueoPdfTemplate implements PdfTemplate {
     await branch.resolveLogoBytes();
     final doc = await PdfTheme.newDocument();
 
-    final validInvoices = result.detailInvoices
+    final activeInvoices = result.detailInvoices.where((e) => !e.isCancelled).toList();
+    final validInvoices = activeInvoices
         .where((e) => e.paymentType != PaymentType.credit && e.paymentType != PaymentType.mixed)
         .toList();
-    final creditInvoices = result.detailInvoices.where((e) => e.paymentType == PaymentType.credit).toList();
-    final validReceipts = result.detailReceipts;
+    final creditInvoices = activeInvoices.where((e) => e.paymentType == PaymentType.credit).toList();
+    final validReceipts = result.detailReceipts.where((r) => !r.isCancelled).toList();
     final activeMovements = result.shiftCashMovements.where((m) => !m.isDeleted).toList();
 
     final invoicesTotal = validInvoices.fold<int>(0, (prev, e) => prev + e.total);
@@ -42,25 +43,26 @@ class UserOperationsArqueoPdfTemplate implements PdfTemplate {
     final cashOutTotal = activeMovements
         .where((m) => m.type == CashMovementType.outMovement)
         .fold<int>(0, (prev, m) => prev + m.amount);
-    final grandTotal = invoicesTotal + receiptsTotal + cashInTotal - cashOutTotal;
+    final devolutionTotal = result.devolutionTotal;
+    final grandTotal = invoicesTotal + receiptsTotal + cashInTotal - cashOutTotal - devolutionTotal;
 
     // Resumen de flujo por tipo
-    final cardInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.card);
-    final cardReceipts = result.detailReceipts.where((rec) => rec.paymentMethod == PaymentMethod.card);
+    final cardInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.card);
+    final cardReceipts = validReceipts.where((rec) => rec.paymentMethod == PaymentMethod.card);
     final totalTarjetas =
         cardInvoices.fold<int>(0, (prev, inv) => prev + inv.total) +
         cardReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
 
-    final transferInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.transfer);
-    final transferReceipts = result.detailReceipts.where((rec) => rec.paymentMethod == PaymentMethod.transfer);
+    final transferInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.transfer);
+    final transferReceipts = validReceipts.where((rec) => rec.paymentMethod == PaymentMethod.transfer);
     final totalTransferencias =
         transferInvoices.fold<int>(0, (prev, inv) => prev + inv.total) +
         transferReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
 
-    final cashInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.cash);
+    final cashInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.cash);
     final totalFacturasEfectivo = cashInvoices.fold<int>(0, (prev, inv) => prev + inv.total);
 
-    final cashReceipts = result.detailReceipts.where((rec) => rec.paymentMethod == PaymentMethod.cash);
+    final cashReceipts = validReceipts.where((rec) => rec.paymentMethod == PaymentMethod.cash);
     final totalAbonosEfectivo = cashReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
 
     final cardByBank = groupReferencesByBank([
@@ -90,12 +92,13 @@ class UserOperationsArqueoPdfTemplate implements PdfTemplate {
               invoicesTotal: invoicesTotal,
               receiptsTotal: receiptsTotal,
               grandTotal: grandTotal,
-              totalEfectivo: totalFacturasEfectivo + totalAbonosEfectivo + cashInTotal - cashOutTotal,
+              totalEfectivo: totalFacturasEfectivo + totalAbonosEfectivo + cashInTotal - cashOutTotal - devolutionTotal,
               totalTarjetas: totalTarjetas,
               totalTransferencias: totalTransferencias,
               totalCreditos: creditInvoicesTotal,
               cashInTotal: cashInTotal,
               cashOutTotal: cashOutTotal,
+              devolutionTotal: devolutionTotal,
               cardByBank: cardByBank,
               transferByBank: transferByBank,
             ),
@@ -238,6 +241,7 @@ class UserOperationsArqueoPdfTemplate implements PdfTemplate {
     required int totalCreditos,
     required int cashInTotal,
     required int cashOutTotal,
+    required int devolutionTotal,
     required List<BankBreakdownEntry> cardByBank,
     required List<BankBreakdownEntry> transferByBank,
   }) {
@@ -364,7 +368,7 @@ class UserOperationsArqueoPdfTemplate implements PdfTemplate {
                   pw.SizedBox(width: 80),
                 ],
               ),
-              if (cashInTotal > 0 || cashOutTotal > 0) ...[
+              if (cashInTotal > 0 || cashOutTotal > 0 || devolutionTotal > 0) ...[
                 pw.SizedBox(height: 5),
                 pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -377,7 +381,13 @@ class UserOperationsArqueoPdfTemplate implements PdfTemplate {
                       "Salidas de Caja: -${NumberFormatter.convertToMoneyLike(cashOutTotal)}",
                       style: const pw.TextStyle(fontSize: 9, color: PdfColors.black),
                     ),
-                    pw.SizedBox(width: 80),
+                    if (devolutionTotal > 0)
+                      pw.Text(
+                        "Devoluciones: -${NumberFormatter.convertToMoneyLike(devolutionTotal)}",
+                        style: const pw.TextStyle(fontSize: 9, color: PdfColors.black),
+                      )
+                    else
+                      pw.SizedBox(width: 80),
                   ],
                 ),
               ],

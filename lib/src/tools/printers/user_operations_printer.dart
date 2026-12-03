@@ -64,8 +64,10 @@ Future<Uint8List> generateUserOperationsTicketPdf({
   final targetDate = date ?? DateTime.now();
   final userName = user != null ? user.username : 'Todos los Usuarios';
 
-  final cashInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.cash).toList();
-  final cashReceipts = result.detailReceipts.where((rec) => rec.paymentMethod == PaymentMethod.cash).toList();
+  final activeInvoices = result.detailInvoices.where((inv) => !inv.isCancelled).toList();
+  final activeReceipts = result.detailReceipts.where((rec) => !rec.isCancelled).toList();
+  final cashInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.cash).toList();
+  final cashReceipts = activeReceipts.where((rec) => rec.paymentMethod == PaymentMethod.cash).toList();
   final activeMovements = result.shiftCashMovements.where((m) => !m.isDeleted).toList();
 
   final cashInvoicesTotal = cashInvoices.fold<int>(0, (prev, inv) => prev + inv.total);
@@ -74,23 +76,24 @@ Future<Uint8List> generateUserOperationsTicketPdf({
   final cashOutMovements = activeMovements.where((m) => m.type == CashMovementType.outMovement).toList();
   final cashInTotal = cashInMovements.fold<int>(0, (prev, m) => prev + m.amount);
   final cashOutTotal = cashOutMovements.fold<int>(0, (prev, m) => prev + m.amount);
-  final netCash = cashInvoicesTotal + cashReceiptsTotal + cashInTotal - cashOutTotal;
+  final devolutionTotal = result.devolutionTotal;
+  final netCash = cashInvoicesTotal + cashReceiptsTotal + cashInTotal - cashOutTotal - devolutionTotal;
 
-  final cardInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.card).toList();
-  final cardReceipts = result.detailReceipts.where((rec) => rec.paymentMethod == PaymentMethod.card).toList();
+  final cardInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.card).toList();
+  final cardReceipts = activeReceipts.where((rec) => rec.paymentMethod == PaymentMethod.card).toList();
   final cardCount = cardInvoices.length + cardReceipts.length;
   final cardTotal =
       cardInvoices.fold<int>(0, (prev, inv) => prev + inv.total) +
       cardReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
 
-  final transferInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.transfer).toList();
-  final transferReceipts = result.detailReceipts.where((rec) => rec.paymentMethod == PaymentMethod.transfer).toList();
+  final transferInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.transfer).toList();
+  final transferReceipts = activeReceipts.where((rec) => rec.paymentMethod == PaymentMethod.transfer).toList();
   final transferCount = transferInvoices.length + transferReceipts.length;
   final transferTotal =
       transferInvoices.fold<int>(0, (prev, inv) => prev + inv.total) +
       transferReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
 
-  final creditInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.credit).toList();
+  final creditInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.credit).toList();
   final creditTotal = creditInvoices.fold<int>(0, (prev, inv) => prev + inv.total);
   final totalGeneral = netCash + cardTotal + transferTotal;
 
@@ -225,6 +228,13 @@ Future<Uint8List> generateUserOperationsTicketPdf({
             'Salidas caja (${cashOutMovements.length}):',
             '-${NumberFormatter.convertToMoneyLike(cashOutTotal)}',
           ),
+          if (result.devolutionTotal > 0 || result.devolutionCount > 0) ...[
+            pw.SizedBox(height: 2),
+            row(
+              'Devoluciones (${result.devolutionCount}):',
+              '-${NumberFormatter.convertToMoneyLike(result.devolutionTotal)}',
+            ),
+          ],
           pw.Divider(),
           row(
             'TOTAL DE EFECTIVO:',

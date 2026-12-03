@@ -43,6 +43,7 @@ class UserCashReconciliationCard extends StatelessWidget {
             cashInvoicesTotal: breakdown.cashInvoicesTotal,
             cashReceiptsTotal: breakdown.cashReceiptsTotal,
             netMovements: netMovements,
+            devolutionTotal: breakdown.devolutionTotal,
             accent: accent,
           );
           final inputBlock = CashReconciliationInput(
@@ -94,6 +95,7 @@ class _ExpectedCashSummary extends StatelessWidget {
     required this.cashInvoicesTotal,
     required this.cashReceiptsTotal,
     required this.netMovements,
+    required this.devolutionTotal,
     required this.accent,
   });
 
@@ -101,6 +103,7 @@ class _ExpectedCashSummary extends StatelessWidget {
   final int cashInvoicesTotal;
   final int cashReceiptsTotal;
   final int netMovements;
+  final int devolutionTotal;
   final Color accent;
 
   @override
@@ -160,6 +163,11 @@ class _ExpectedCashSummary extends StatelessWidget {
                     label:
                         'Mov. netos: $movSign${NumberFormatter.convertToMoneyLike(netMovements)}',
                   ),
+                  if (devolutionTotal > 0)
+                    _MiniChip(
+                      label:
+                          'Devoluciones: -${NumberFormatter.convertToMoneyLike(devolutionTotal)}',
+                    ),
                 ],
               ),
             ],

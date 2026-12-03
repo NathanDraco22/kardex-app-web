@@ -294,5 +294,91 @@ void main() {
       ).buildDocument();
       expect(await consolidatedPdf.save(), isNotEmpty);
     });
+
+    test('expectedCashBreakdown excluye anulados/eliminados y resta devoluciones', () {
+      final result = TotalsResult(
+        branchId: 'branch-1',
+        receipts: const [],
+        invoices: const [],
+        detailInvoices: [
+          InvoiceInDb(
+            id: 'inv-1',
+            docNumber: 'FAC-1',
+            branchId: 'branch-1',
+            clientId: 'c-1',
+            clientInfo: ClientInfo(name: 'Cliente', group: 'General'),
+            paymentType: PaymentType.cash,
+            bankReference: '',
+            status: InvoiceStatus.paid,
+            saleItems: const [],
+            totalCost: 5000,
+            invoiceDiscount: 0,
+            total: 10000,
+            amountPaid: 10000,
+            createdBy: const UserInfo(id: 'user-1', name: 'Carlos Cajero'),
+            createdAt: DateTime(2026, 12, 1, 9),
+          ),
+          InvoiceInDb(
+            id: 'inv-cancelled',
+            docNumber: 'FAC-2',
+            branchId: 'branch-1',
+            clientId: 'c-1',
+            clientInfo: ClientInfo(name: 'Cliente', group: 'General'),
+            paymentType: PaymentType.cash,
+            bankReference: '',
+            status: InvoiceStatus.cancelled,
+            saleItems: const [],
+            totalCost: 5000,
+            invoiceDiscount: 0,
+            total: 99900,
+            amountPaid: 0,
+            createdBy: const UserInfo(id: 'user-1', name: 'Carlos Cajero'),
+            createdAt: DateTime(2026, 12, 1, 10),
+          ),
+        ],
+        detailReceipts: [
+          ReceiptInDb.fromJson({
+            'id': 'rec-1',
+            'docNumber': 'REC-1',
+            'branchId': 'branch-1',
+            'clientId': 'c-1',
+            'clientInfo': {'name': 'Cliente', 'group': 'General'},
+            'paymentMethod': 'cash',
+            'total': 5000,
+            'appliedInvoices': const [],
+            'appliedDevolutions': const [],
+            'createdBy': {'id': 'user-1', 'name': 'Carlos Cajero'},
+            'createdAt': DateTime(2026, 12, 1, 11).millisecondsSinceEpoch,
+            'isDeleted': false,
+          }),
+          ReceiptInDb.fromJson({
+            'id': 'rec-del',
+            'docNumber': 'REC-2',
+            'branchId': 'branch-1',
+            'clientId': 'c-1',
+            'clientInfo': {'name': 'Cliente', 'group': 'General'},
+            'paymentMethod': 'cash',
+            'total': 77700,
+            'appliedInvoices': const [],
+            'appliedDevolutions': const [],
+            'createdBy': {'id': 'user-1', 'name': 'Carlos Cajero'},
+            'createdAt': DateTime(2026, 12, 1, 12).millisecondsSinceEpoch,
+            'isDeleted': true,
+          }),
+        ],
+        shiftCashMovements: _totalsResult().shiftCashMovements,
+        devolutionTotal: 2500,
+        devolutionCount: 1,
+      );
+
+      final breakdown = UserCashArqueoPolicy.expectedCashBreakdown(result);
+      expect(breakdown.cashInvoicesTotal, 10000);
+      expect(breakdown.cashReceiptsTotal, 5000);
+      expect(breakdown.cashInTotal, 50000);
+      expect(breakdown.cashOutTotal, 10000);
+      expect(breakdown.devolutionTotal, 2500);
+      // 10000 + 5000 + 50000 - 10000 - 2500 = 52500
+      expect(breakdown.expectedCash, 52500);
+    });
   });
 }
