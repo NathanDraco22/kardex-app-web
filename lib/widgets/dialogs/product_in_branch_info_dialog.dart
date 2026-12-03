@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:kardex_business/kardex_business.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/src/tools/role_tools.dart';
 import 'package:kardex_app_front/widgets/buttons/secondary_menu_button.dart';
 import 'package:kardex_app_front/widgets/elements/unit_cost_comparison.dart';
@@ -27,6 +29,10 @@ class ProductInBranchInfoDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isSeller = RoleTools.isSeller().$1;
+    final policy = getIt.isRegistered<AppSettingsCubit>()
+        ? getIt<AppSettingsCubit>().policy
+        : const AppSettingsPolicy();
+    final priceLevels = policy.activePriceLevels;
 
     Widget buildPriceCopyable(String title, int priceInCents) {
       final priceString = NumberFormatter.convertToMoneyLike(priceInCents);
@@ -73,6 +79,38 @@ class ProductInBranchInfoDialog extends StatelessWidget {
           ),
         ),
       );
+    }
+
+    final priceCards = <Widget>[
+      for (final level in priceLevels)
+        buildPriceCopyable(
+          policy.priceLabelFor(level),
+          UnitConversionTool.toDisplayPriceOrCost(
+            PriceConditionPolicy.priceForLevel(product.saleProfile, level),
+            product.defaultUnitFactor,
+            priceUnitFactor: product.priceUnitFactor,
+          ),
+        ),
+    ];
+    final priceRows = <Widget>[];
+    if (priceCards.length <= 4) {
+      priceRows.add(Row(spacing: 8, children: priceCards));
+    } else {
+      for (var i = 0; i < priceCards.length; i += 3) {
+        final end = (i + 3 < priceCards.length) ? i + 3 : priceCards.length;
+        final chunk = priceCards.sublist(i, end);
+        if (i > 0) priceRows.add(const SizedBox(height: 8));
+        priceRows.add(
+          Row(
+            spacing: 8,
+            children: [
+              ...chunk,
+              for (var j = chunk.length; j < 3; j++)
+                const Expanded(child: SizedBox()),
+            ],
+          ),
+        );
+      }
     }
 
     return Dialog(
@@ -122,43 +160,7 @@ class ProductInBranchInfoDialog extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
               const SizedBox(height: 8),
-              Row(
-                spacing: 8,
-                children: [
-                  buildPriceCopyable(
-                    "Precio 1",
-                    UnitConversionTool.toDisplayPriceOrCost(
-                      product.saleProfile.salePrice,
-                      product.defaultUnitFactor,
-                      priceUnitFactor: product.priceUnitFactor,
-                    ),
-                  ),
-                  buildPriceCopyable(
-                    "Precio 2",
-                    UnitConversionTool.toDisplayPriceOrCost(
-                      product.saleProfile.salePrice2,
-                      product.defaultUnitFactor,
-                      priceUnitFactor: product.priceUnitFactor,
-                    ),
-                  ),
-                  buildPriceCopyable(
-                    "Precio 3",
-                    UnitConversionTool.toDisplayPriceOrCost(
-                      product.saleProfile.salePrice3,
-                      product.defaultUnitFactor,
-                      priceUnitFactor: product.priceUnitFactor,
-                    ),
-                  ),
-                  buildPriceCopyable(
-                    "Precio 4",
-                    UnitConversionTool.toDisplayPriceOrCost(
-                      product.saleProfile.salePrice4,
-                      product.defaultUnitFactor,
-                      priceUnitFactor: product.priceUnitFactor,
-                    ),
-                  ),
-                ],
-              ),
+              ...priceRows,
 
               if (!isSeller) ...[
                 const Divider(height: 24),

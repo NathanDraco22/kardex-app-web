@@ -221,6 +221,8 @@ Future<void> saveTransfer(BuildContext context) async {
       salePrice2: e.product.saleProfile.salePrice2,
       salePrice3: e.product.saleProfile.salePrice3,
       salePrice4: e.product.saleProfile.salePrice4,
+      salePrice5: e.product.saleProfile.salePrice5,
+      salePrice6: e.product.saleProfile.salePrice6,
     );
   }).toList();
 

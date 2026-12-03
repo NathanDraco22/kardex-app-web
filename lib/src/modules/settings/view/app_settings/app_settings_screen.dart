@@ -14,6 +14,8 @@ import 'package:kardex_app_front/cubits/app_settings/app_settings_state.dart';
 import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/src/tools/uploaders/image_uploader.dart';
 import 'currency_settings_dialog.dart';
+import 'extra_prices_disable_confirmation_dialog.dart';
+import 'price_labels_settings_dialog.dart';
 import 'tax_id_label_settings_dialog.dart';
 import 'tax_settings_dialog.dart';
 
@@ -62,6 +64,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   bool _roundUpInvoiceTotals = false;
   bool _useClientPreferredPrices = true;
   bool _usePriceConditions = false;
+  bool _useExtraPrices = false;
   AppCurrency _currency = AppCurrency.nio;
   AppCurrency _secondaryCurrency = AppCurrency.usd;
   double _exchangeRate = 0.0;
@@ -126,6 +129,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       _roundUpInvoiceTotals = settings.roundUpInvoiceTotals;
       _useClientPreferredPrices = settings.useClientPreferredPrices;
       _usePriceConditions = settings.usePriceConditions;
+      _useExtraPrices = settings.useExtraPrices;
       _showInvoiceTotalInSecondaryCurrency = settings.showInvoiceTotalInSecondaryCurrency;
       _allowSecondaryCurrencyPayment = settings.allowSecondaryCurrencyPayment;
       _useAbonoReceivedAmount = settings.useAbonoReceivedAmount;
@@ -197,6 +201,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
         _roundUpInvoiceTotals != settings.roundUpInvoiceTotals ||
         _useClientPreferredPrices != settings.useClientPreferredPrices ||
         _usePriceConditions != settings.usePriceConditions ||
+        _useExtraPrices != settings.useExtraPrices ||
         _showInvoiceTotalInSecondaryCurrency != settings.showInvoiceTotalInSecondaryCurrency ||
         _allowSecondaryCurrencyPayment != settings.allowSecondaryCurrencyPayment ||
         _useAbonoReceivedAmount != settings.useAbonoReceivedAmount ||
@@ -296,6 +301,10 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       usePriceConditions: changed(
         _usePriceConditions,
         settings.usePriceConditions,
+      ),
+      useExtraPrices: changed(
+        _useExtraPrices,
+        settings.useExtraPrices,
       ),
       showInvoiceTotalInSecondaryCurrency: changed(
         _showInvoiceTotalInSecondaryCurrency,
@@ -434,6 +443,47 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
     if (saved == true && mounted) {
       _showSettingsSnackBar("Etiqueta tributaria actualizada");
     }
+  }
+
+  Future<void> _openPriceLabelsSettingsDialog() async {
+    final settings = getIt<AppSettingsCubit>().currentSettings;
+    if (settings == null) {
+      _showSettingsSnackBar(
+        "No hay configuración cargada. Recarga e intenta de nuevo.",
+        isError: true,
+      );
+      return;
+    }
+
+    final saved = await showPriceLabelsSettingsDialog(
+      context,
+      currentLabels: settings.priceLabels,
+      useExtraPrices: _useExtraPrices,
+    );
+
+    if (saved == true && mounted) {
+      _showSettingsSnackBar("Nombres de precios actualizados");
+    }
+  }
+
+  String get _priceLabelsSummary {
+    final policy = getIt<AppSettingsCubit>().policy;
+    final maxLevel = _useExtraPrices ? 6 : 4;
+    return [
+      for (var level = 1; level <= maxLevel; level++)
+        policy.priceLabelFor(level),
+    ].join(' · ');
+  }
+
+  Future<void> _onExtraPricesChanged(bool value) async {
+    if (!value && _useExtraPrices) {
+      final confirmed = await showExtraPricesDisableConfirmationDialog(
+        context,
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
+    setState(() => _useExtraPrices = value);
   }
 
   Future<void> _openTaxSettingsDialog() async {
@@ -1816,6 +1866,43 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                           ),
                           value: _usePriceConditions,
                           onChanged: isSaving ? null : (val) => setState(() => _usePriceConditions = val),
+                        ),
+                        const Divider(height: 1),
+                        SwitchListTile(
+                          secondary: const Icon(
+                            Icons.sell_outlined,
+                            color: Colors.teal,
+                          ),
+                          title: const Text(
+                            "Habilitar Precios Extra (Precio 5 y 6)",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: const Text(
+                            "Activa dos niveles de precio adicionales por producto. Está pensada para mantenerse encendida; al desactivarla se advierte sobre las líneas existentes.",
+                            style: TextStyle(fontSize: 13, color: Colors.black54),
+                          ),
+                          value: _useExtraPrices,
+                          onChanged: isSaving ? null : _onExtraPricesChanged,
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(
+                            Icons.label_outline,
+                            color: Colors.teal,
+                          ),
+                          title: const Text(
+                            "Nombre de los Precios",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: Text(
+                            _priceLabelsSummary,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Colors.black54,
+                            ),
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: isSaving ? null : _openPriceLabelsSettingsDialog,
                         ),
                         const Divider(height: 1),
                         SwitchListTile(

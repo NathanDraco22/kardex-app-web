@@ -7,13 +7,10 @@ class CommercialProductResult {
     String preferredUnitType = 'min',
   }) {
     selectedPriceLevel = defaultPriceLevel;
-    final priceMap = {
-      1: product.saleProfile.salePrice,
-      2: product.saleProfile.salePrice2,
-      3: product.saleProfile.salePrice3,
-      4: product.saleProfile.salePrice4,
-    };
-    _newPrice = priceMap[defaultPriceLevel] ?? product.saleProfile.salePrice;
+    _newPrice = PriceConditionPolicy.priceForLevel(
+      product.saleProfile,
+      defaultPriceLevel,
+    );
 
     int resolvedUnitIndex;
     if (preferredUnitType == "max" && product.wholesaleUnitIndex > 0) {

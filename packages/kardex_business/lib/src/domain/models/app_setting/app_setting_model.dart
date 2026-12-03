@@ -1,6 +1,7 @@
 import 'app_currency.dart';
 import 'app_tax_id_label.dart';
 import 'app_tax_label.dart';
+import 'price_labels_settings.dart';
 import 'product_feature_scope.dart';
 import 'purchase_entry_settings.dart';
 
@@ -36,6 +37,8 @@ class AppSettingModel {
   final bool roundUpInvoiceTotals;
   final bool useClientPreferredPrices;
   final bool usePriceConditions;
+  final bool useExtraPrices;
+  final PriceLabelsSettings priceLabels;
   final AppCurrency currency;
   final AppCurrency secondaryCurrency;
   final double exchangeRate;
@@ -81,6 +84,8 @@ class AppSettingModel {
     this.roundUpInvoiceTotals = false,
     this.useClientPreferredPrices = true,
     this.usePriceConditions = false,
+    this.useExtraPrices = false,
+    this.priceLabels = PriceLabelsSettings.defaults,
     this.currency = AppCurrency.nio,
     this.secondaryCurrency = AppCurrency.usd,
     this.exchangeRate = 0.0,
@@ -137,6 +142,12 @@ class AppSettingModel {
       useClientPreferredPrices:
           json['useClientPreferredPrices'] as bool? ?? true,
       usePriceConditions: json['usePriceConditions'] as bool? ?? false,
+      useExtraPrices: json['useExtraPrices'] as bool? ?? false,
+      priceLabels: json['priceLabels'] is Map<String, dynamic>
+          ? PriceLabelsSettings.fromJson(
+              json['priceLabels'] as Map<String, dynamic>,
+            )
+          : PriceLabelsSettings.defaults,
       currency: AppCurrency.fromCode(json['currency'] as String?),
       secondaryCurrency: AppCurrency.fromCode(
         json['secondaryCurrency'] as String?,
@@ -203,6 +214,8 @@ class AppSettingModel {
       'roundUpInvoiceTotals': roundUpInvoiceTotals,
       'useClientPreferredPrices': useClientPreferredPrices,
       'usePriceConditions': usePriceConditions,
+      'useExtraPrices': useExtraPrices,
+      'priceLabels': priceLabels.toJson(),
       'currency': currency.code,
       'secondaryCurrency': secondaryCurrency.code,
       'exchangeRate': exchangeRate,
@@ -251,6 +264,8 @@ class AppSettingModel {
     bool? roundUpInvoiceTotals,
     bool? useClientPreferredPrices,
     bool? usePriceConditions,
+    bool? useExtraPrices,
+    PriceLabelsSettings? priceLabels,
     AppCurrency? currency,
     AppCurrency? secondaryCurrency,
     double? exchangeRate,
@@ -307,6 +322,8 @@ class AppSettingModel {
       useClientPreferredPrices:
           useClientPreferredPrices ?? this.useClientPreferredPrices,
       usePriceConditions: usePriceConditions ?? this.usePriceConditions,
+      useExtraPrices: useExtraPrices ?? this.useExtraPrices,
+      priceLabels: priceLabels ?? this.priceLabels,
       currency: currency ?? this.currency,
       secondaryCurrency: secondaryCurrency ?? this.secondaryCurrency,
       exchangeRate: exchangeRate ?? this.exchangeRate,
@@ -368,6 +385,8 @@ class UpdateAppSetting {
   final bool? roundUpInvoiceTotals;
   final bool? useClientPreferredPrices;
   final bool? usePriceConditions;
+  final bool? useExtraPrices;
+  final PriceLabelsSettings? priceLabels;
   final AppCurrency? currency;
   final AppCurrency? secondaryCurrency;
   final double? exchangeRate;
@@ -410,6 +429,8 @@ class UpdateAppSetting {
     this.roundUpInvoiceTotals,
     this.useClientPreferredPrices,
     this.usePriceConditions,
+    this.useExtraPrices,
+    this.priceLabels,
     this.currency,
     this.secondaryCurrency,
     this.exchangeRate,
@@ -497,6 +518,12 @@ class UpdateAppSetting {
     }
     if (usePriceConditions != null) {
       data['usePriceConditions'] = usePriceConditions;
+    }
+    if (useExtraPrices != null) {
+      data['useExtraPrices'] = useExtraPrices;
+    }
+    if (priceLabels != null) {
+      data['priceLabels'] = priceLabels!.toJson();
     }
     if (currency != null) {
       data['currency'] = currency!.code;

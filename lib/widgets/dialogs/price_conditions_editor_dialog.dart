@@ -1,4 +1,6 @@
 import 'package:flutter/services.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/widgets/dialogs/search_products/widgets/price_level_dropdown_selector.dart';
 import 'package:kardex_business/kardex_business.dart';
@@ -44,6 +46,7 @@ class _PriceConditionsEditorDialogState
   int _selectedPriceLevel = 2;
   String? _duplicateError;
   late List<PriceCondition> _conditions;
+  late final AppSettingsPolicy _policy;
 
   String get _unitLabel {
     final trimmed = widget.defaultUnitName.trim();
@@ -53,6 +56,11 @@ class _PriceConditionsEditorDialogState
   @override
   void initState() {
     super.initState();
+    _policy = getIt.isRegistered<AppSettingsCubit>()
+        ? getIt<AppSettingsCubit>().policy
+        : const AppSettingsPolicy();
+    // Se conservan las condiciones ocultas (niveles 5/6) al guardar; solo se
+    // limitan las opciones visibles del dropdown.
     _conditions = PriceConditionPolicy.normalize(widget.initialConditions);
   }
 
@@ -70,13 +78,22 @@ class _PriceConditionsEditorDialogState
         double.tryParse(_qtyController.text.trim().replaceAll(',', '.')) ?? 0.0;
     if (parsedQty <= 0) return;
 
-    final exists = _conditions.any(
-      (c) => (c.minQuantity - parsedQty).abs() <= 1e-9,
-    );
-    if (exists) {
+    PriceCondition? duplicate;
+    for (final condition in _conditions) {
+      if ((condition.minQuantity - parsedQty).abs() <= 1e-9) {
+        duplicate = condition;
+        break;
+      }
+    }
+    if (duplicate != null) {
+      final isHidden = duplicate.priceLevel > _policy.maxPriceLevel;
       setState(() {
-        _duplicateError =
-            'Ya existe una condición para ${UnitConversionTool.formatQuantity(parsedQty)} $_unitLabel.';
+        _duplicateError = isHidden
+            ? 'Ya existe una condición oculta para '
+                  '${UnitConversionTool.formatQuantity(parsedQty)} $_unitLabel. '
+                  'Reactiva los Precios Extra para editarla.'
+            : 'Ya existe una condición para '
+                  '${UnitConversionTool.formatQuantity(parsedQty)} $_unitLabel.';
       });
       return;
     }
@@ -102,6 +119,11 @@ class _PriceConditionsEditorDialogState
   @override
   Widget build(BuildContext context) {
     final allowDecimals = widget.defaultUnitFactor > 1;
+    final visibleConditions = <({int index, PriceCondition condition})>[
+      for (var index = 0; index < _conditions.length; index++)
+        if (_conditions[index].priceLevel <= _policy.maxPriceLevel)
+          (index: index, condition: _conditions[index]),
+    ];
     return AlertDialog(
       title: const Text('Condiciones de Precios'),
       constraints: const BoxConstraints(maxWidth: 480),
@@ -172,6 +194,7 @@ class _PriceConditionsEditorDialogState
                     PriceLevelDropdown(
                       title: 'Usar el precio',
                       value: _selectedPriceLevel,
+                      maxLevel: _policy.maxPriceLevel,
                       onChanged: (level) {
                         setState(() => _selectedPriceLevel = level);
                       },
@@ -199,23 +222,27 @@ class _PriceConditionsEditorDialogState
                 ),
               ),
               const Divider(height: 24),
-              if (_conditions.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
+              if (visibleConditions.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(
-                    'No hay condiciones configuradas.',
+                    _conditions.isEmpty
+                        ? 'No hay condiciones configuradas.'
+                        : 'No hay condiciones visibles. Las condiciones de '
+                              'niveles ocultos se conservan al guardar.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.black54),
+                    style: const TextStyle(color: Colors.black54),
                   ),
                 )
               else
                 ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _conditions.length,
+                  itemCount: visibleConditions.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 6),
-                  itemBuilder: (context, index) {
-                    final condition = _conditions[index];
+                  itemBuilder: (context, position) {
+                    final entry = visibleConditions[position];
+                    final condition = entry.condition;
                     final qtyText = UnitConversionTool.formatQuantity(
                       condition.minQuantity,
                     );
@@ -226,13 +253,14 @@ class _PriceConditionsEditorDialogState
                         dense: true,
                         leading: const Icon(Icons.price_change_outlined),
                         title: Text(
-                          'Desde $qtyText $_unitLabel → Precio ${condition.priceLevel}',
+                          'Desde $qtyText $_unitLabel → '
+                          '${_policy.priceLabelFor(condition.priceLevel)}',
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         trailing: IconButton(
                           tooltip: 'Eliminar',
                           icon: const Icon(Icons.delete_outline, color: Colors.red),
-                          onPressed: () => _removeCondition(index),
+                          onPressed: () => _removeCondition(entry.index),
                         ),
                       ),
                     );

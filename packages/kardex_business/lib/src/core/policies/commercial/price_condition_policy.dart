@@ -25,22 +25,32 @@ final class PriceConditionResolution {
 /// defecto del producto (`defaultUnitFactor`) y se comparan contra la cantidad
 /// vendida convertida a unidades base (`baseQuantity`).
 final class PriceConditionPolicy {
-  const PriceConditionPolicy({required this.enabled});
+  const PriceConditionPolicy({
+    required this.enabled,
+    this.maxPriceLevel = 4,
+  });
 
   final bool enabled;
+  final int maxPriceLevel;
 
   static const double _epsilon = 1e-9;
 
   /// Filtra condiciones inválidas, elimina duplicados por `minQuantity` y
   /// ordena ascendentemente por cantidad mínima.
-  static List<PriceCondition> normalize(List<PriceCondition> conditions) {
+  ///
+  /// El default `6` conserva condiciones ocultas al editar con
+  /// `useExtraPrices` apagado. Para resolver precios se pasa el límite activo.
+  static List<PriceCondition> normalize(
+    List<PriceCondition> conditions, {
+    int maxPriceLevel = 6,
+  }) {
     final sorted = conditions
         .where(
           (c) =>
               c.minQuantity.isFinite &&
               c.minQuantity > 0 &&
               c.priceLevel >= 1 &&
-              c.priceLevel <= 4,
+              c.priceLevel <= maxPriceLevel,
         )
         .toList()
       ..sort((a, b) => a.minQuantity.compareTo(b.minQuantity));
@@ -58,13 +68,15 @@ final class PriceConditionPolicy {
     return unique;
   }
 
-  /// Devuelve el precio en centavos del nivel `1..4` en [profile].
+  /// Devuelve el precio en centavos del nivel `1..6` en [profile].
   static int priceForLevel(ProductSaleProfileInDb profile, int level) {
     return switch (level) {
       1 => profile.salePrice,
       2 => profile.salePrice2,
       3 => profile.salePrice3,
       4 => profile.salePrice4,
+      5 => profile.salePrice5,
+      6 => profile.salePrice6,
       _ => profile.salePrice,
     };
   }
@@ -79,7 +91,10 @@ final class PriceConditionPolicy {
     int fallbackPriceLevel = 1,
   }) {
     if (!enabled) return null;
-    final conditions = normalize(product.priceConditions);
+    final conditions = normalize(
+      product.priceConditions,
+      maxPriceLevel: maxPriceLevel,
+    );
     if (conditions.isEmpty) return null;
 
     final defaultFactor = UnitConversionTool.ensureSafeFactor(
@@ -117,7 +132,7 @@ final class PriceConditionPolicy {
     }
 
     final validFallbackLevel =
-        fallbackPriceLevel >= 1 && fallbackPriceLevel <= 4
+        fallbackPriceLevel >= 1 && fallbackPriceLevel <= maxPriceLevel
             ? fallbackPriceLevel
             : 1;
     final candidateFallbackPrice = priceForLevel(

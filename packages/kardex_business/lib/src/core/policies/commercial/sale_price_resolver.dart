@@ -46,18 +46,23 @@ final class SalePriceResolver {
   const SalePriceResolver({
     required this.useClientPreferredPrices,
     required this.usePriceConditions,
+    this.maxPriceLevel = 4,
   });
 
   final bool useClientPreferredPrices;
   final bool usePriceConditions;
+  final int maxPriceLevel;
 
-  PriceConditionPolicy get priceConditionPolicy =>
-      PriceConditionPolicy(enabled: usePriceConditions);
+  PriceConditionPolicy get priceConditionPolicy => PriceConditionPolicy(
+        enabled: usePriceConditions,
+        maxPriceLevel: maxPriceLevel,
+      );
 
   ClientPricePreferencePolicy clientPreferenceFor(ClientInDb? client) =>
       ClientPricePreferencePolicy(
         client: client,
         enabled: useClientPreferredPrices,
+        maxPriceLevel: maxPriceLevel,
       );
 
   SalePriceResolution resolve({
@@ -71,7 +76,7 @@ final class SalePriceResolver {
     int? currentPriceInCents,
   }) {
     final safeFallbackLevel =
-        fallbackPriceLevel >= 1 && fallbackPriceLevel <= 4
+        fallbackPriceLevel >= 1 && fallbackPriceLevel <= maxPriceLevel
             ? fallbackPriceLevel
             : 1;
     final candidateFallbackPrice = PriceConditionPolicy.priceForLevel(

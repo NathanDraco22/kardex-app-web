@@ -50,6 +50,16 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
   void initState() {
     super.initState();
     result = widget.result;
+    final policy = _resolveAppSettingsPolicy() ?? const AppSettingsPolicy();
+    if (result.selectedPriceLevel < 1 ||
+        result.selectedPriceLevel > policy.maxPriceLevel) {
+      result.selectedPriceLevel = 1;
+      result.displaySalePrice = UnitConversionTool.toDisplayPriceOrCost(
+        result.storedSalePriceForLevel(1),
+        result.conversionFactor,
+        priceUnitFactor: result.product.priceUnitFactor,
+      );
+    }
     _quantityController = TextEditingController(
       text: _formatQuantity(result.quantity),
     );
@@ -462,6 +472,7 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
   }
 
   Widget _buildSalePrice() {
+    final policy = _resolveAppSettingsPolicy() ?? const AppSettingsPolicy();
     final level = result.selectedPriceLevel;
     final storedPrice = result.storedSalePriceForSelectedLevel;
     final effectivePriceCost = result.effectivePriceUnitCost;
@@ -469,7 +480,7 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
     final marginPercent = effectivePriceCost > 0
         ? (marginCents / effectivePriceCost) * 100
         : 0.0;
-    final suggestion = _resolveAppSettingsPolicy()?.suggestedPriceFor(
+    final suggestion = policy.suggestedPriceFor(
       costInCents: result.effectiveBaseUnitCost,
       unitFactor: result.conversionFactor,
     );
@@ -494,10 +505,10 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
                         EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                   ),
                   items: [
-                    for (var itemLevel = 1; itemLevel <= 4; itemLevel++)
+                    for (final itemLevel in policy.activePriceLevels)
                       DropdownMenuItem<int>(
                         value: itemLevel,
-                        child: Text('Precio $itemLevel'),
+                        child: Text(policy.priceLabelFor(itemLevel)),
                       ),
                   ],
                   onChanged: (selected) {

@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/models/purchase_product_result.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/form/view_controller.dart';
 import 'package:kardex_app_front/src/tools/row_color_tool.dart';
@@ -240,6 +242,9 @@ class _EditorRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final product = row.product;
+    final settingsPolicy = getIt.isRegistered<AppSettingsCubit>()
+        ? getIt<AppSettingsCubit>().policy
+        : const AppSettingsPolicy();
     final showBonus = policy.allowsBonus;
     final showSalePrice = policy.allowsSalePriceUpdate;
     final costs = row.effectiveCostPresentations;
@@ -393,7 +398,9 @@ class _EditorRow extends StatelessWidget {
               fit: FlexFit.tight,
               child: _MoneyCell(
                 value: row.displaySalePrice,
-                subtitle: row.salePriceEdited ? 'Modificado' : 'Nivel ${row.selectedPriceLevel}',
+                subtitle: row.salePriceEdited
+                    ? 'Modificado'
+                    : settingsPolicy.priceLabelFor(row.selectedPriceLevel),
                 subtitleFirst: false,
                 subtitleColor: row.salePriceEdited
                     ? Colors.amber.shade800

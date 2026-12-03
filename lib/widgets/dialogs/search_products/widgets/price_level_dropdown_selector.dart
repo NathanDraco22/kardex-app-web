@@ -1,9 +1,23 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:kardex_app_front/src/tools/tools.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/widgets/dialogs/models/commercial_product_result.dart';
+import 'package:kardex_business/kardex_business.dart';
 
-/// Dropdown reutilizable para seleccionar un nivel de precio (`1..4`, y
-/// opcionalmente `0` para precio manual).
+AppSettingsPolicy _resolvePolicy(BuildContext context) {
+  try {
+    return context.watch<AppSettingsCubit>().policy;
+  } catch (_) {
+    if (getIt.isRegistered<AppSettingsCubit>()) {
+      return getIt<AppSettingsCubit>().policy;
+    }
+    return const AppSettingsPolicy();
+  }
+}
+
+/// Dropdown reutilizable para seleccionar un nivel de precio (`1..maxLevel`,
+/// y opcionalmente `0` para precio manual).
 class PriceLevelDropdown extends StatelessWidget {
   const PriceLevelDropdown({
     super.key,
@@ -14,6 +28,7 @@ class PriceLevelDropdown extends StatelessWidget {
     this.enabled = true,
     this.focusNode,
     this.title,
+    this.maxLevel,
   });
 
   final int value;
@@ -23,14 +38,20 @@ class PriceLevelDropdown extends StatelessWidget {
   final bool enabled;
   final FocusNode? focusNode;
   final String? title;
+  final int? maxLevel;
 
   @override
   Widget build(BuildContext context) {
+    final policy = _resolvePolicy(context);
+    final effectiveMaxLevel = maxLevel ?? policy.maxPriceLevel;
+
     final items = <DropdownMenuItem<int>>[
-      for (int level = 1; level <= 4; level++)
+      for (int level = 1; level <= effectiveMaxLevel; level++)
         DropdownMenuItem<int>(
           value: level,
-          child: Text(labelBuilder?.call(level) ?? "Precio $level"),
+          child: Text(
+            labelBuilder?.call(level) ?? policy.priceLabelFor(level),
+          ),
         ),
       if (includeManualOption)
         const DropdownMenuItem<int>(
@@ -39,9 +60,15 @@ class PriceLevelDropdown extends StatelessWidget {
         ),
     ];
 
+    final effectiveValue =
+        (value == 0 && includeManualOption) ||
+            (value >= 1 && value <= effectiveMaxLevel)
+        ? value
+        : 1;
+
     final dropdown = DropdownButton<int>(
       focusNode: focusNode,
-      value: value,
+      value: effectiveValue,
       isExpanded: true,
       items: items,
       onChanged: enabled
@@ -86,36 +113,36 @@ class PriceLevelDropdownSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final product = result.product;
-    final priceMap = {
-      1: product.saleProfile.salePrice,
-      2: product.saleProfile.salePrice2,
-      3: product.saleProfile.salePrice3,
-      4: product.saleProfile.salePrice4,
-    };
+    final policy = _resolvePolicy(context);
+
+    int priceForLevel(int level) =>
+        PriceConditionPolicy.priceForLevel(product.saleProfile, level);
 
     return PriceLevelDropdown(
       title: "Nivel de Precio",
       focusNode: focusNode,
       value: result.selectedPriceLevel,
+      maxLevel: policy.maxPriceLevel,
       includeManualOption: isUserAdmin,
       enabled: enabled,
       labelBuilder: (level) {
-        final stored = priceMap[level] ?? 0;
+        final stored = priceForLevel(level);
         final display = UnitConversionTool.toDisplayPriceOrCost(
           stored,
           result.conversionFactor,
           priceUnitFactor: product.priceUnitFactor,
         );
-        return "Precio $level (${NumberFormatter.convertToMoneyLike(display)})";
+        return "${policy.priceLabelFor(level)} "
+            "(${NumberFormatter.convertToMoneyLike(display)})";
       },
       onChanged: (value) {
-        if (value != 0 && priceMap[value] == 0) {
+        if (value != 0 && priceForLevel(value) == 0) {
           return;
         }
 
         result.selectedPriceLevel = value;
         if (value != 0) {
-          result.newPrice = priceMap[value]!;
+          result.newPrice = priceForLevel(value);
         }
         onChanged();
       },

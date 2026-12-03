@@ -113,7 +113,9 @@ void main() {
 
     test('normalize fuerza Sin Preferencia cuando el nivel es inválido', () {
       final cases = <(bool, int, bool, int)>[
-        (true, 5, false, 1),
+        (true, 5, true, 5),
+        (true, 6, true, 6),
+        (true, 7, false, 1),
         (false, 5, false, 1),
         (true, 3, true, 3),
         (false, 1, false, 1),

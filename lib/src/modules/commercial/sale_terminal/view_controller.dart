@@ -156,27 +156,33 @@ class SaleTerminalViewController extends ChangeNotifier {
     return appSettings.policy.clientPricePreferenceFor(client).preferredPriceLevel;
   }
 
+  /// Nivel máximo de precio activo según la configuración global.
+  int get _maxPriceLevel {
+    if (!getIt.isRegistered<AppSettingsCubit>()) return 4;
+    return getIt<AppSettingsCubit>().policy.maxPriceLevel;
+  }
+
   set selectedPriceLevel(int value) {
+    final maxLevel = _maxPriceLevel;
+    final safeValue = value >= 1 && value <= maxLevel ? value : 1;
     _priceLevelFromClientPreference = false;
-    _selectedPriceLevel = value;
-    if (value >= 1 && value <= 4) {
-      items = items.map((item) {
-        if (item.selectedPriceLevel == 0) return item;
-        final candidatePrice = PriceConditionPolicy.priceForLevel(
-          item.product.saleProfile,
-          value,
-        );
-        final resolvedLevel = candidatePrice > 0 ? value : 1;
-        final resolvedPrice = candidatePrice > 0
-            ? candidatePrice
-            : item.product.saleProfile.salePrice;
-        return item.copyWith(
-          newPrice: resolvedPrice,
-          selectedPriceLevel: resolvedLevel,
-          isManualPriceOverride: false,
-        );
-      }).toList();
-    }
+    _selectedPriceLevel = safeValue;
+    items = items.map((item) {
+      if (item.selectedPriceLevel == 0) return item;
+      final candidatePrice = PriceConditionPolicy.priceForLevel(
+        item.product.saleProfile,
+        safeValue,
+      );
+      final resolvedLevel = candidatePrice > 0 ? safeValue : 1;
+      final resolvedPrice = candidatePrice > 0
+          ? candidatePrice
+          : item.product.saleProfile.salePrice;
+      return item.copyWith(
+        newPrice: resolvedPrice,
+        selectedPriceLevel: resolvedLevel,
+        isManualPriceOverride: false,
+      );
+    }).toList();
     notifyListeners();
   }
 
@@ -384,9 +390,13 @@ class SaleTerminalViewController extends ChangeNotifier {
   }
 
   void loadFromDraft(HoldSaleInDb draft) {
+    final maxLevel = _maxPriceLevel;
     currentDraftId = draft.id;
     _selectedClient = draft.client;
-    _selectedPriceLevel = draft.selectedPriceLevel;
+    _selectedPriceLevel =
+        draft.selectedPriceLevel >= 1 && draft.selectedPriceLevel <= maxLevel
+        ? draft.selectedPriceLevel
+        : 1;
     _isWholesale = draft.isWholesale;
     description = draft.description;
     final canCredit = AccessManager().hasCurrentCapability(
@@ -398,6 +408,14 @@ class SaleTerminalViewController extends ChangeNotifier {
     items = draft.items.map((i) {
       final item = i.toCommercialProductResult();
       item.roundUpLineTotals = true;
+      // Si el borrador usaba un nivel 5/6 que ya no está activo, se ignora y
+      // el ítem vuelve al precio base para no seguir vendiendo con un nivel
+      // oculto. El documento original del borrador no se modifica.
+      if (item.selectedPriceLevel < 1 ||
+          item.selectedPriceLevel > maxLevel) {
+        item.selectedPriceLevel = 1;
+        item.newPrice = item.product.saleProfile.salePrice;
+      }
       return item;
     }).toList();
     invoiceDiscountType = draft.discountType;
