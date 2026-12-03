@@ -12,16 +12,19 @@ class DailyCashFlowTotalsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeInvoices = result.detailInvoices.where((inv) => !inv.isCancelled);
+    final activeReceipts = result.detailReceipts.where((rec) => !rec.isCancelled);
+
     // 1. Tarjetas
-    final cardInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.card);
-    final cardReceipts = result.detailReceipts.where((rec) => rec.paymentMethod == PaymentMethod.card);
+    final cardInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.card);
+    final cardReceipts = activeReceipts.where((rec) => rec.paymentMethod == PaymentMethod.card);
     final totalTarjetas = cardInvoices.fold<int>(0, (prev, inv) => prev + inv.total) +
         cardReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
     final countTarjetas = cardInvoices.length + cardReceipts.length;
 
     // 2. Transferencias
-    final transferInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.transfer);
-    final transferReceipts = result.detailReceipts.where((rec) => rec.paymentMethod == PaymentMethod.transfer);
+    final transferInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.transfer);
+    final transferReceipts = activeReceipts.where((rec) => rec.paymentMethod == PaymentMethod.transfer);
     final totalTransferencias = transferInvoices.fold<int>(0, (prev, inv) => prev + inv.total) +
         transferReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
     final countTransferencias = transferInvoices.length + transferReceipts.length;
@@ -36,12 +39,12 @@ class DailyCashFlowTotalsCard extends StatelessWidget {
     ]);
 
     // 3. Facturas Contado (Efectivo)
-    final cashInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.cash);
+    final cashInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.cash);
     final totalFacturasContado = cashInvoices.fold<int>(0, (prev, inv) => prev + inv.total);
     final countFacturasContado = cashInvoices.length;
 
     // 4. Abonos Contado (Efectivo)
-    final cashReceipts = result.detailReceipts.where((rec) => rec.paymentMethod == PaymentMethod.cash);
+    final cashReceipts = activeReceipts.where((rec) => rec.paymentMethod == PaymentMethod.cash);
     final totalAbonosContado = cashReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
     final countAbonosContado = cashReceipts.length;
 

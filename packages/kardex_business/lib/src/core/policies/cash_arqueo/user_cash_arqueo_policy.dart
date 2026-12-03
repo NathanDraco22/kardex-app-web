@@ -102,20 +102,22 @@ class UserCashArqueoPolicy {
       'Nota: Las ventas a crédito, con tarjeta o transferencia son informativas y no se suman al dinero en efectivo.';
 
   /// Desglosa el efectivo esperado de un [TotalsResult] en centavos:
-  /// facturas en efectivo + abonos en efectivo + entradas activas - salidas activas.
+  /// facturas en efectivo + abonos en efectivo + entradas activas - salidas activas
+  /// - devoluciones confirmadas.
   static ({
     int cashInvoicesTotal,
     int cashReceiptsTotal,
     int cashInTotal,
     int cashOutTotal,
+    int devolutionTotal,
     int expectedCash,
   })
   expectedCashBreakdown(TotalsResult result) {
     final cashInvoicesTotal = result.detailInvoices
-        .where((inv) => inv.paymentType == PaymentType.cash)
+        .where((inv) => !inv.isCancelled && inv.paymentType == PaymentType.cash)
         .fold<int>(0, (prev, inv) => prev + inv.total);
     final cashReceiptsTotal = result.detailReceipts
-        .where((rec) => rec.paymentMethod == PaymentMethod.cash)
+        .where((rec) => !rec.isCancelled && rec.paymentMethod == PaymentMethod.cash)
         .fold<int>(0, (prev, rec) => prev + rec.total);
 
     var cashInTotal = 0;
@@ -130,13 +132,15 @@ class UserCashArqueoPolicy {
       }
     }
 
+    final devolutionTotal = result.devolutionTotal;
     final expectedCash =
-        cashInvoicesTotal + cashReceiptsTotal + cashInTotal - cashOutTotal;
+        cashInvoicesTotal + cashReceiptsTotal + cashInTotal - cashOutTotal - devolutionTotal;
     return (
       cashInvoicesTotal: cashInvoicesTotal,
       cashReceiptsTotal: cashReceiptsTotal,
       cashInTotal: cashInTotal,
       cashOutTotal: cashOutTotal,
+      devolutionTotal: devolutionTotal,
       expectedCash: expectedCash,
     );
   }
