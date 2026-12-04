@@ -561,10 +561,13 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
         ],
         const SizedBox(height: 4),
         Text(
-          'Margen sobre costo (${result.priceUnitLabel}): '
+          'Margen (${result.priceUnitLabel}): '
           '${NumberFormatter.convertToMoneyLike(marginCents)} '
           '(${marginPercent.toStringAsFixed(1)}%)',
-          style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700),
+          style: TextStyle(
+            fontSize: 13,
+            color: marginPercent <= 0 ? Colors.red.shade700 : Colors.green.shade700,
+          ),
         ),
         if (suggestion != null) ...[
           const SizedBox(height: 8),

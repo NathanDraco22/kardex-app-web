@@ -33,7 +33,7 @@ class _ContentSection extends StatelessWidget {
                   columns: [
                     BasicTableColumn(
                       label: const Text(
-                        "Hora/Fecha",
+                        "Fecha",
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                         ),
@@ -51,7 +51,7 @@ class _ContentSection extends StatelessWidget {
                     ),
                     BasicTableColumn(
                       label: const Text(
-                        "Monto pagado",
+                        "Total",
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                         ),
@@ -75,13 +75,7 @@ class _ContentSection extends StatelessWidget {
                       color: rowColor,
                       cells: [
                         BasicTableCell(
-                          content: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(DateTimeTool.formatddMMyy(createdAt)),
-                              Text(DateTimeTool.formatHHmm(createdAt)),
-                            ],
-                          ),
+                          content: Text(DateTimeTool.formatddMMyy(createdAt)),
                         ),
                         BasicTableCell(
                           content: Column(
