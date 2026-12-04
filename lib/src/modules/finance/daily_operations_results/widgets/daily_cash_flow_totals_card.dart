@@ -55,16 +55,21 @@ class DailyCashFlowTotalsCard extends StatelessWidget {
     final totalCashIn = cashInMovements.fold<int>(0, (prev, m) => prev + m.amount);
     final totalCashOut = cashOutMovements.fold<int>(0, (prev, m) => prev + m.amount);
 
-    // Total General de Ingresos (neto con movimientos de caja)
+    // 6. Devoluciones confirmadas (no crédito)
+    final devolutionTotal = result.devolutionTotal;
+    final devolutionCount = result.devolutionCount;
+
+    // Total General de Flujo de Caja (neto con movimientos de caja y devoluciones)
     final totalIngresos = totalTarjetas +
         totalTransferencias +
         totalFacturasContado +
         totalAbonosContado +
         totalCashIn -
-        totalCashOut;
+        totalCashOut -
+        devolutionTotal;
 
     return SectionCard(
-      title: "Ingresos (Flujo de Caja)",
+      title: "Flujo de Caja",
       icon: Icons.account_balance_wallet_rounded,
       color: Colors.purple.shade700,
       child: Column(
@@ -116,9 +121,16 @@ class DailyCashFlowTotalsCard extends StatelessWidget {
             totalColor: totalCashOut > 0 ? Colors.red.shade700 : Colors.black87,
           ),
           SummaryRowItem(
+            icon: Icons.assignment_return_rounded,
+            title: "Devoluciones",
+            subtitle: "$devolutionCount devoluciones",
+            total: -devolutionTotal,
+            totalColor: devolutionTotal > 0 ? Colors.red.shade700 : Colors.black87,
+          ),
+          SummaryRowItem(
             icon: Icons.savings_rounded,
             title: "Total General",
-            subtitle: "Total ingresos netos de caja",
+            subtitle: "Total neto de caja",
             total: totalIngresos,
             totalColor: Colors.purple.shade800,
             isDestacado: true,

@@ -39,7 +39,8 @@ class _DailyCashFlowArqueoViewState extends State<DailyCashFlowArqueoView> {
         .where((m) => m.type == CashMovementType.outMovement)
         .fold<int>(0, (prev, m) => prev + m.amount);
     final movementsNetTotal = cashInTotal - cashOutTotal;
-    final grandTotal = invoicesTotal + receiptsTotal + movementsNetTotal;
+    final devolutionTotal = widget.result.devolutionTotal;
+    final grandTotal = invoicesTotal + receiptsTotal + movementsNetTotal - devolutionTotal;
 
     final isWide = context.isTabletOrDesktop();
 
@@ -49,6 +50,7 @@ class _DailyCashFlowArqueoViewState extends State<DailyCashFlowArqueoView> {
           invoicesTotal: invoicesTotal,
           receiptsTotal: receiptsTotal,
           movementsNetTotal: movementsNetTotal,
+          devolutionTotal: devolutionTotal,
           grandTotal: grandTotal,
         ),
         if (!isWide) ...[
@@ -228,12 +230,14 @@ class _TotalsHeader extends StatelessWidget {
   final int invoicesTotal;
   final int receiptsTotal;
   final int movementsNetTotal;
+  final int devolutionTotal;
   final int grandTotal;
 
   const _TotalsHeader({
     required this.invoicesTotal,
     required this.receiptsTotal,
     required this.movementsNetTotal,
+    required this.devolutionTotal,
     required this.grandTotal,
   });
 
@@ -273,6 +277,14 @@ class _TotalsHeader extends StatelessWidget {
               bigTitle: "$movSign${NumberFormatter.convertToMoneyLike(movementsNetTotal)}",
               crossAxisAlignment: CrossAxisAlignment.center,
             ),
+            if (devolutionTotal > 0) ...[
+              const SizedBox(height: 36, child: VerticalDivider()),
+              TitleLabel(
+                title: "Devoluciones",
+                bigTitle: "-${NumberFormatter.convertToMoneyLike(devolutionTotal)}",
+                crossAxisAlignment: CrossAxisAlignment.center,
+              ),
+            ],
             const SizedBox(height: 36, child: VerticalDivider()),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
