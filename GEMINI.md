@@ -1,3 +1,20 @@
+## Indicador de margen en el formulario de producto de compra (2026-12-04)
+
+- **Cambio:** en `purchase_product_form.dart` (`_buildSalePrice`) el texto pasó de "Margen sobre costo" a "Margen (unidad): monto (porcentaje)" y el tamaño subió de 11.5 a 13.
+- **Color semántico:** margen `<= 0%` en rojo (`Colors.red.shade700`) y margen `> 0%` en verde (`Colors.green.shade700`).
+- **Alcance:** afecta al diálogo de producto (desktop/web) y al modal (móvil/tablet), que comparten `PurchaseProductForm`.
+- **Verificación:** `flutter analyze --no-pub` del archivo: sin issues.
+- **Regla `main`/`lite`:** el archivo es idéntico en ambas ramas; queda pendiente sincronizar con `git merge main`.
+
+## Ajustes visuales en Ventas por Factura, Historial de Facturas y Recibos (2026-12-04)
+
+- **Ventas por Factura (`daily_client_invoices`):** la columna "Hora/Fecha" ahora es "Fecha" y muestra solo la fecha (sin hora); "Monto pagado" se renombró a "Total". La columna Factura conserva `#docNumber` + nombre del cliente.
+- **Historial de Facturas (`invoice_history`):** "Numero Factura" ahora es "Factura" con una sola celda de dos líneas (`#docNumber` y nombre del cliente, máx. 2 líneas con ellipsis). La columna Fecha conserva fecha + hora.
+- **Historial de Recibos (`receipt_history`):** "Numero Recibo" ahora es "Recibo" con el mismo formato de dos líneas (`#docNumber` y nombre del cliente).
+- **Export PDF Ventas por Factura (`invoice_by_user_template`):** encabezados "Fecha" y "Total"; la celda de fecha muestra solo el día. El PDF mantiene sus columnas separadas Factura y Cliente.
+- **Verificación:** `flutter analyze --no-pub` sobre los tres módulos y el template del PDF: sin issues.
+- **Regla `main`/`lite`:** las carpetas afectadas son idénticas en ambas ramas (`git diff main lite` sin diferencias); el cambio aplica a `lite` y queda pendiente de sincronizar con `git merge main`.
+
 ## Precios extra (5 y 6) y nombres visuales de precios (2026-12-02)
 
 - **Objetivo:** Habilitar dos niveles de precio adicionales (`salePrice5`/`salePrice6`) apagados por defecto y permitir etiquetas visuales de hasta 8 caracteres para los seis niveles (`priceLabels`).

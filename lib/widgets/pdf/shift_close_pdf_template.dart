@@ -132,7 +132,28 @@ class ShiftClosePdfTemplate implements PdfTemplate {
               NumberFormatter.convertToMoneyLike(shift.creditNoteTotal),
             ),
             _SummaryRow(
-              'TOTAL GENERAL DE OPERACIONES',
+              'Total de ventas (contado)',
+              NumberFormatter.convertToMoneyLike(shift.invoiceCashSalesTotal),
+            ),
+            _SummaryRow(
+              'Total de recibos (abonos)',
+              NumberFormatter.convertToMoneyLike(shift.receiptTotal),
+            ),
+            _SummaryRow(
+              'Ingresos a caja',
+              '+${NumberFormatter.convertToMoneyLike(shift.cashInTotal)}',
+            ),
+            _SummaryRow(
+              'Egresos / Salidas de caja',
+              '-${NumberFormatter.convertToMoneyLike(shift.cashOutTotal)}',
+            ),
+            if (shift.devolutionTotal > 0)
+              _SummaryRow(
+                'Devoluciones',
+                '-${NumberFormatter.convertToMoneyLike(shift.devolutionTotal)}',
+              ),
+            _SummaryRow(
+              'TOTAL GENERAL DEL TURNO',
               NumberFormatter.convertToMoneyLike(shift.grandTotal),
               isTotal: true,
             ),

@@ -134,7 +134,7 @@ class InvoiceByUserTemplate implements PdfTemplate {
       itemCount: items.length,
       columns: [
         BasicPdfTableColumn(
-          label: pw.Text("Hora/Fecha", style: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10)),
+          label: pw.Text("Fecha", style: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10)),
           flex: 2,
         ),
         BasicPdfTableColumn(
@@ -146,7 +146,7 @@ class InvoiceByUserTemplate implements PdfTemplate {
           flex: 3,
         ),
         BasicPdfTableColumn(
-          label: pw.Text("Monto pagado", style: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10)),
+          label: pw.Text("Total", style: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10)),
           flex: 2,
         ),
       ],
@@ -155,7 +155,7 @@ class InvoiceByUserTemplate implements PdfTemplate {
         final currentInvoice = items[index];
 
         final paidDate = currentInvoice.paidAt ?? DateTime.now();
-        final paidAtFormatted = "${DateTimeTool.formatddMMyy(paidDate)} ${DateTimeTool.formatHHmm(paidDate)}";
+        final paidAtFormatted = DateTimeTool.formatddMMyy(paidDate);
         final clientName = currentInvoice.clientInfo.name;
         final totalPaid = NumberFormatter.convertToMoneyLike(currentInvoice.total);
 

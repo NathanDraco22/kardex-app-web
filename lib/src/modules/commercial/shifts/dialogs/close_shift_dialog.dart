@@ -361,6 +361,18 @@ class _CloseShiftDialogState extends State<CloseShiftDialog> {
               preview.cancelledReceiptTotal,
             ),
           const Divider(height: 16),
+          const Text(
+            'Consolidado del Turno',
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+          ),
+          const SizedBox(height: 6),
+          _metricRow('Total de Ventas (contado)', preview.invoiceCashSalesTotal, prefix: '+'),
+          _metricRow('Total de Recibos (abonos)', preview.receiptTotal, prefix: '+'),
+          _metricRow('Ingresos a caja', preview.cashInTotal, prefix: '+'),
+          _metricRow('Egresos / Salidas de caja', preview.cashOutTotal, prefix: '-', color: AppThemeTokens.danger),
+          if (preview.devolutionTotal > 0)
+            _metricRow('Devoluciones', preview.devolutionTotal, prefix: '-', color: AppThemeTokens.danger),
+          const Divider(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

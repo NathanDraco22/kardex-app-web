@@ -164,7 +164,14 @@ Future<Uint8List> generateShiftTicketPdf(
           if (shift.cancelledReceiptCount > 0)
             rowLine('Recibos anulados (${shift.cancelledReceiptCount})', shift.cancelledReceiptTotal),
           pw.Divider(),
-          rowLine('TOTAL GENERAL', shift.grandTotal, bold: true),
+          rowLine('Total ventas (contado)', shift.invoiceCashSalesTotal, prefix: '+'),
+          rowLine('Total recibos (abonos)', shift.receiptTotal, prefix: '+'),
+          rowLine('Ingresos a caja', shift.cashInTotal, prefix: '+'),
+          rowLine('Egresos / Salidas', shift.cashOutTotal, prefix: '-'),
+          if (shift.devolutionTotal > 0)
+            rowLine('Devoluciones', shift.devolutionTotal, prefix: '-'),
+          pw.Divider(),
+          rowLine('TOTAL GENERAL TURNO', shift.grandTotal, bold: true),
           if (shift.closingNotes.isNotEmpty) ...[
             pw.SizedBox(height: 6),
             pw.Text(

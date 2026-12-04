@@ -98,7 +98,11 @@ void main() {
       expect(find.text('Efectivo esperado'), findsOneWidget);
       expect(find.text('Efectivo contado'), findsOneWidget);
       expect(find.text('Diferencia'), findsOneWidget);
-      expect(find.text('TOTAL GENERAL'), findsOneWidget);
+      expect(find.text('Total de Ventas (contado)'), findsOneWidget);
+      expect(find.text('Total de Recibos (abonos)'), findsOneWidget);
+      expect(find.text('Ingresos a caja'), findsOneWidget);
+      expect(find.text('Egresos / Salidas de caja'), findsOneWidget);
+      expect(find.text('TOTAL GENERAL DEL TURNO'), findsOneWidget);
       expect(
         find.text('Observaciones de cierre: Todo cuadrado sin novedad'),
         findsOneWidget,

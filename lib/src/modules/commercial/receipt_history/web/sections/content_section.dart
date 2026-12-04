@@ -51,12 +51,12 @@ class _ContentSection extends StatelessWidget {
                       ),
                       BasicTableColumn(
                         label: const Text(
-                          "Numero Recibo",
+                          "Recibo",
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        flex: 1,
+                        flex: 2,
                       ),
                       BasicTableColumn(
                         label: const Text(
@@ -106,11 +106,25 @@ class _ContentSection extends StatelessWidget {
                             ),
                           ),
                           BasicTableCell(
-                            content: Text(
-                              receipt.docNumber,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w500,
-                              ),
+                            content: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "#${receipt.docNumber}",
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                Text(
+                                  receipt.clientInfo.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           BasicTableCell(
