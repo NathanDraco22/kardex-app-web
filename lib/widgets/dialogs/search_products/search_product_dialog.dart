@@ -98,6 +98,7 @@ class _SearchProductDialogState extends State<SearchProductDialog> {
                   },
                   child: SearchFieldDebounced(
                     autoFocus: true,
+                    enableBarcodeScanner: true,
                     onSearch: (value) async {
                       if (value.isEmpty) {
                         products = [];

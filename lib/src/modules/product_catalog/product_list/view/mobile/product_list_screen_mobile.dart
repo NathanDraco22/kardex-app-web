@@ -88,6 +88,7 @@ class MobileProductsTable extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
             child: SearchFieldDebounced(
+              enableBarcodeScanner: true,
               onSearch: (value) => readCubit.searchProductByKeyword(value),
             ),
           ),

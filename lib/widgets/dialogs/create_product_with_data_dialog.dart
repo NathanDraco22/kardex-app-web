@@ -174,6 +174,8 @@ class _FormContentState extends State<_FormContent> {
   late TextEditingController _costController;
   late TextEditingController _priceController;
   late TextEditingController _unitController;
+  late TextEditingController _codeController;
+  late TextEditingController _altCodeController;
 
   ImageProvider? _currentImageProvider;
   Uint8List? _selectedImageBytes;
@@ -188,6 +190,8 @@ class _FormContentState extends State<_FormContent> {
     _costController = TextEditingController(text: "0.00");
     _priceController = TextEditingController(text: "0.00");
     _unitController = TextEditingController();
+    _codeController = TextEditingController();
+    _altCodeController = TextEditingController();
     widget.creationMap['productType'] = _selectedType.apiValue;
   }
 
@@ -222,6 +226,8 @@ class _FormContentState extends State<_FormContent> {
     _costController.dispose();
     _priceController.dispose();
     _unitController.dispose();
+    _codeController.dispose();
+    _altCodeController.dispose();
     super.dispose();
   }
 
@@ -345,6 +351,8 @@ class _FormContentState extends State<_FormContent> {
               unitsMenuEntries: unitsMenuEntries,
               tagController: _tagController,
               unitController: _unitController,
+              codeController: _codeController,
+              altCodeController: _altCodeController,
               quantityController: _quantityController,
               costController: _costController,
               priceController: _priceController,
@@ -405,6 +413,8 @@ class _FormContentState extends State<_FormContent> {
               unitsMenuEntries: unitsMenuEntries,
               tagController: _tagController,
               unitController: _unitController,
+              codeController: _codeController,
+              altCodeController: _altCodeController,
               quantityController: _quantityController,
               costController: _costController,
               priceController: _priceController,
@@ -428,6 +438,8 @@ class _InnerContent extends StatelessWidget {
     required this.unitsMenuEntries,
     required this.tagController,
     required this.unitController,
+    required this.codeController,
+    required this.altCodeController,
     required this.quantityController,
     required this.costController,
     required this.priceController,
@@ -443,6 +455,8 @@ class _InnerContent extends StatelessWidget {
   final Iterable<DropdownMenuEntry<String>> unitsMenuEntries;
   final _WordChipTextController tagController;
   final TextEditingController unitController;
+  final TextEditingController codeController;
+  final TextEditingController altCodeController;
   final TextEditingController quantityController;
   final TextEditingController costController;
   final TextEditingController priceController;
@@ -548,6 +562,14 @@ class _InnerContent extends StatelessWidget {
                 child: TitleTextField(
                   key: const ValueKey("product_code"),
                   tooltip: "El código es autogenerado si se deja vacío",
+                  controller: codeController,
+                  suffixIcon: BarcodeScannerIconButton(
+                    iconSize: 18,
+                    onScanned: (code) {
+                      codeController.text = code;
+                      creationMap['code'] = code;
+                    },
+                  ),
                   onEditingComplete: () => FocusScope.of(context).nextFocus(),
                   title: "Código",
                   validator: (value) {
@@ -562,6 +584,14 @@ class _InnerContent extends StatelessWidget {
                 child: TitleTextField(
                   key: const ValueKey("product_alt_code"),
                   tooltip: "Código alternativo o de barras secundario",
+                  controller: altCodeController,
+                  suffixIcon: BarcodeScannerIconButton(
+                    iconSize: 18,
+                    onScanned: (code) {
+                      altCodeController.text = code;
+                      creationMap['altCode'] = code;
+                    },
+                  ),
                   onEditingComplete: () => FocusScope.of(context).nextFocus(),
                   title: "Código Alternativo",
                   validator: (value) {
@@ -592,51 +622,17 @@ class _InnerContent extends StatelessWidget {
           Row(
             children: [
               Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      "Unidad de Medida*",
-                      textAlign: TextAlign.start,
-                    ),
-                    const SizedBox(height: 6),
-                    CustomAutocompleteTextfield<UnitInDb>(
-                      controller: unitController,
-                      allowFreeText: true,
-                      onChanged: (value) => creationMap['unitName'] = value.trim(),
-                      onClose: (value) => creationMap['unitName'] = value.name,
-                      onFieldSubmitted: (value) {
-                        FocusScope.of(context).nextFocus();
-                      },
-                      validator: (value) {
-                        final text = unitController.text.trim();
-                        if (text.isEmpty) {
-                          return "Campo requerido";
-                        }
-                        creationMap['unitName'] = text;
-                        return null;
-                      },
-                      onSearch: (value) {
-                        final repo = context.read<UnitsRepository>();
-                        return repo.searchUnitByKeywordLocal(value);
-                      },
-                      suggestionBuilder: (value, close) {
-                        return ListView.builder(
-                          itemCount: value.length,
-                          shrinkWrap: true,
-                          itemBuilder: (context, index) => ListTile(
-                            title: Text(value[index].name),
-                            onTap: () {
-                              creationMap['unitName'] = value[index].name;
-                              close(value[index]);
-                              FocusScope.of(context).nextFocus();
-                            },
-                          ),
-                        );
-                      },
-                      titleBuilder: (value) => value.name,
-                    ),
-                  ],
+                child: UnitSelectorField(
+                  controller: unitController,
+                  onChanged: (name) => creationMap['unitName'] = name.trim(),
+                  validator: (value) {
+                    final text = unitController.text.trim();
+                    if (text.isEmpty) {
+                      return "Campo requerido";
+                    }
+                    creationMap['unitName'] = text;
+                    return null;
+                  },
                 ),
               ),
               const SizedBox(width: 12),
