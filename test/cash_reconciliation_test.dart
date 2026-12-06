@@ -33,6 +33,40 @@ BranchInDb _branch() => BranchInDb(
   createdAt: DateTime(2026, 1, 1),
 );
 
+TotalsResult _totalsResultWithOpeningBalance() {
+  return TotalsResult(
+    branchId: 'branch-1',
+    receipts: const [],
+    detailReceipts: const [],
+    invoices: const [],
+    detailInvoices: const [],
+    shiftCashMovements: [
+      ShiftCashMovementInDb(
+        id: 'opening-1',
+        branchId: 'branch-1',
+        docNumber: 'MC-OP',
+        type: CashMovementType.inMovement,
+        amount: 50000,
+        reason: 'Saldo Inicial',
+        createdBy: const UserInfo(id: 'user-1', name: 'Carlos Cajero'),
+        isDeleted: false,
+        createdAt: DateTime(2026, 12, 1, 7),
+      ),
+      ShiftCashMovementInDb(
+        id: 'in-regular-1',
+        branchId: 'branch-1',
+        docNumber: 'MC-1',
+        type: CashMovementType.inMovement,
+        amount: 10000,
+        reason: 'Fondo adicional',
+        createdBy: const UserInfo(id: 'user-1', name: 'Carlos Cajero'),
+        isDeleted: false,
+        createdAt: DateTime(2026, 12, 1, 8),
+      ),
+    ],
+  );
+}
+
 TotalsResult _totalsResult() {
   return TotalsResult(
     branchId: 'branch-1',
@@ -167,6 +201,43 @@ void main() {
           findsOneWidget,
         );
         expect(find.textContaining('Faltante'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'UserCashReconciliationCard no duplica el saldo inicial en Mov. netos',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: UserCashReconciliationCard(
+                result: _totalsResultWithOpeningBalance(),
+                countedCash: null,
+                onCountedCashChanged: (_) {},
+              ),
+            ),
+          ),
+        );
+
+        expect(find.text('Total de Efectivo Esperado'), findsOneWidget);
+        expect(
+          find.text(
+            'Saldo inicial: ${NumberFormatter.convertToMoneyLike(50000)}',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            'Mov. netos: +${NumberFormatter.convertToMoneyLike(10000)}',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            'Mov. netos: +${NumberFormatter.convertToMoneyLike(50000)}',
+          ),
+          findsNothing,
+        );
       },
     );
 

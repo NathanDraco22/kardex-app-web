@@ -238,7 +238,7 @@ class UserCashArqueoPdfTemplate implements PdfTemplate {
         pw.Expanded(
           child: _kpiCard(
             'ENTRADAS',
-            summary.cashInMovementsTotal,
+            summary.regularCashInMovementsTotal,
             PdfColors.green800,
           ),
         ),
@@ -327,10 +327,16 @@ class UserCashArqueoPdfTemplate implements PdfTemplate {
             count: summary.cashReceiptsCount,
             amount: summary.cashReceiptsTotal,
           ),
+          if (summary.initialBalanceTotal > 0)
+            _summaryRow(
+              'Saldo inicial',
+              count: summary.initialBalanceCount,
+              amount: summary.initialBalanceTotal,
+            ),
           _summaryRow(
             'Entradas de caja',
-            count: summary.cashInMovementsCount,
-            amount: summary.cashInMovementsTotal,
+            count: summary.cashInMovementsCount - summary.initialBalanceCount,
+            amount: summary.regularCashInMovementsTotal,
           ),
           _summaryRow(
             'Devoluciones confirmadas',

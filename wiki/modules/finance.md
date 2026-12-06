@@ -73,3 +73,11 @@ lib/src/modules/finance/
 - `/finances/range-report`: Reporte financiero por rango de fechas.
 - `/finances/client-accounts`: Estados de cuenta de clientes.
 - `/finances/paid-invoices`: Facturas pagadas.
+
+---
+
+## 5. Saldo Inicial en arqueos diarios
+
+- `DailyCashFlowTotalsCard` y `DailyCashFlowArqueoView` separan las entradas de caja regulares del saldo inicial usando `CashMovementPolicy`. El header muestra la métrica "Saldo inicial", "Mov. Caja (Neto)" solo con movimientos regulares y "Total Neto de Caja" incluye el saldo inicial.
+- `UserCashArqueoPolicy.expectedCashBreakdown` expone `initialBalanceTotal` y `regularCashInTotal`; `expectedCash` y `cashInTotal` se mantienen inclusivos por compatibilidad con el backend.
+- En la lista de movimientos de caja (pantalla, diálogo del turno y Terminal de Venta) el saldo inicial aparece en un bloque propio antes de "Movimientos de caja".

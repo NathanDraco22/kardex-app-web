@@ -84,15 +84,37 @@ class _HeaderSectionState extends State<_HeaderSection> {
                     decoration: InputDecoration(
                       isDense: true,
                       prefixIcon: const Icon(Icons.search, size: 20),
-                      suffixIcon: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              focusNode: FocusNode(canRequestFocus: false),
-                              icon: const Icon(Icons.clear, size: 18),
-                              onPressed: () {
-                                _searchController.clear();
-                                context.read<ReadTerminalProductCubit>().searchProducts('');
-                                setState(() {});
-                              },
+                      suffixIcon: (_searchController.text.isNotEmpty || isBarcodeScannerSupported())
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_searchController.text.isNotEmpty)
+                                  IconButton(
+                                    focusNode: FocusNode(canRequestFocus: false),
+                                    icon: const Icon(Icons.clear, size: 18),
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      context.read<ReadTerminalProductCubit>().searchProducts('');
+                                      setState(() {});
+                                    },
+                                  ),
+                                BarcodeScannerIconButton(
+                                  iconSize: 18,
+                                  onScanned: (code) {
+                                    _debounce?.cancel();
+                                    _searchController.text = code;
+                                    setState(() {});
+                                    processTerminalSearch(
+                                      context: context,
+                                      value: code,
+                                      viewController: viewController,
+                                      searchController: _searchController,
+                                      isSubmitted: true,
+                                      onCleared: () => setState(() {}),
+                                    );
+                                  },
+                                ),
+                              ],
                             )
                           : null,
                       hintText: "Buscar producto por nombre o código...",

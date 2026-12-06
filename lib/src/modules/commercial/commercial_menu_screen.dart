@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/constants/route_names.dart';
 import 'package:kardex_app_front/src/core/access_manager.dart';
-import 'package:kardex_app_front/src/modules/commercial/shifts/dialogs/cash_movements_list_dialog.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
 import 'package:kardex_app_front/widgets/menu_app_bar.dart';
 import 'package:kardex_app_front/widgets/dialogs/search_products/commercial/search_product_commercial_delegate.dart';
@@ -126,12 +125,15 @@ class _Body extends StatelessWidget {
           ),
           Gate(
             filters: const [CashMovementsGateFilter()],
-            child: MenuOptionCard(
-              icon: Icons.swap_vert_rounded,
-              accentColor: Colors.cyan.shade700,
-              title: "Movimientos de Caja",
-              subtitle: "Entradas y salidas de efectivo por usuario",
-              onTap: () => showUserCashMovements(context),
+            child: ShortcutAddableListTile(
+              routeName: RouteNames.cashMovements,
+              child: MenuOptionCard(
+                icon: Icons.swap_vert_rounded,
+                accentColor: Colors.cyan.shade700,
+                title: "Movimientos de Caja",
+                subtitle: "Consulta histórica, entradas y salidas de efectivo",
+                onTap: () => context.pushNamed(RouteNames.cashMovements),
+              ),
             ),
           ),
           Gate(

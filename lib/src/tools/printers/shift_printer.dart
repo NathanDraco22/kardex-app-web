@@ -136,9 +136,11 @@ Future<Uint8List> generateShiftTicketPdf(
             ),
           ),
           rowLine('Fondo inicial', shift.initialCash, prefix: '+'),
+          if (shift.initialBalanceTotal > 0)
+            rowLine('Saldo inicial', shift.initialBalanceTotal, prefix: '+'),
           rowLine('Facturas efectivo (${shift.invoiceCount})', shift.invoiceCashTotal, prefix: '+'),
           rowLine('Recibos efectivo (${shift.receiptCount})', shift.receiptCashTotal, prefix: '+'),
-          rowLine('Entradas de caja', shift.cashInTotal, prefix: '+'),
+          rowLine('Entradas de caja', shift.cashInTotal - shift.initialBalanceTotal, prefix: '+'),
           rowLine('Devoluciones (${shift.devolutionCount})', shift.devolutionTotal, prefix: '-'),
           rowLine('Salidas / Gastos', shift.cashOutTotal, prefix: '-'),
           pw.Divider(),
@@ -166,7 +168,9 @@ Future<Uint8List> generateShiftTicketPdf(
           pw.Divider(),
           rowLine('Total ventas (contado)', shift.invoiceCashSalesTotal, prefix: '+'),
           rowLine('Total recibos (abonos)', shift.receiptTotal, prefix: '+'),
-          rowLine('Ingresos a caja', shift.cashInTotal, prefix: '+'),
+          if (shift.initialBalanceTotal > 0)
+            rowLine('Saldo inicial', shift.initialBalanceTotal, prefix: '+'),
+          rowLine('Ingresos a caja', shift.cashInTotal - shift.initialBalanceTotal, prefix: '+'),
           rowLine('Egresos / Salidas', shift.cashOutTotal, prefix: '-'),
           if (shift.devolutionTotal > 0)
             rowLine('Devoluciones', shift.devolutionTotal, prefix: '-'),

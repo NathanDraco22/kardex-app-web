@@ -8,6 +8,7 @@ ShiftCashMovementInDb _movement({
   required String id,
   required CashMovementType type,
   required int amount,
+  String reason = 'Prueba',
   bool isDeleted = false,
 }) {
   return ShiftCashMovementInDb(
@@ -16,7 +17,7 @@ ShiftCashMovementInDb _movement({
     docNumber: id,
     type: type,
     amount: amount,
-    reason: 'Prueba',
+    reason: reason,
     createdBy: _user(),
     isDeleted: isDeleted,
     createdAt: DateTime(2026, 11, 28),
@@ -253,6 +254,119 @@ void main() {
       expect(total.cashOutMovementsCount, 0);
       expect(total.devolutionCount, 0);
       expect(total.creditNoteCount, 0);
+    });
+
+    test('summarize separa el saldo inicial de las entradas regulares', () {
+      final result = _result(
+        invoices: [
+          InvoiceTotals(
+            paymentType: 'cash',
+            total: 10_000,
+            totalCost: 0,
+            count: 2,
+          ),
+        ],
+        movements: [
+          _movement(
+            id: 'open-1',
+            type: CashMovementType.inMovement,
+            amount: 5_000,
+            reason: 'Saldo Inicial',
+          ),
+          _movement(
+            id: 'in-1',
+            type: CashMovementType.inMovement,
+            amount: 1_000,
+            reason: 'Fondo adicional',
+          ),
+          _movement(
+            id: 'out-1',
+            type: CashMovementType.outMovement,
+            amount: 400,
+          ),
+        ],
+        devolutionTotal: 800,
+        devolutionCount: 1,
+      );
+
+      final summary = UserCashArqueoPolicy.summarize(result);
+
+      // cashInMovementsTotal es inclusivo (compatibilidad con backend).
+      expect(summary.cashInMovementsTotal, 6_000);
+      expect(summary.cashInMovementsCount, 2);
+      expect(summary.initialBalanceTotal, 5_000);
+      expect(summary.initialBalanceCount, 1);
+      expect(summary.regularCashInMovementsTotal, 1_000);
+      // netCash incluye el saldo inicial.
+      expect(summary.netCash, 10_000 + 5_000 + 1_000 - 400 - 800);
+    });
+
+    test('regularCashInMovementsTotal excluye solo el saldo inicial', () {
+      const summary = UserCashArqueoSummary(
+        cashInMovementsTotal: 8_000,
+        cashInMovementsCount: 3,
+        initialBalanceTotal: 5_000,
+        initialBalanceCount: 1,
+      );
+
+      expect(summary.regularCashInMovementsTotal, 3_000);
+      expect(summary.netCash, 8_000);
+    });
+
+    test('agrega saldo inicial y entradas regulares de varios usuarios', () {
+      const first = UserCashArqueoSummary(
+        cashInMovementsTotal: 6_000,
+        cashInMovementsCount: 2,
+        initialBalanceTotal: 5_000,
+        initialBalanceCount: 1,
+      );
+      const second = UserCashArqueoSummary(
+        cashInMovementsTotal: 3_000,
+        cashInMovementsCount: 1,
+        initialBalanceTotal: 0,
+        initialBalanceCount: 0,
+      );
+
+      final total = UserCashArqueoPolicy.aggregate([first, second]);
+
+      expect(total.cashInMovementsTotal, 9_000);
+      expect(total.cashInMovementsCount, 3);
+      expect(total.initialBalanceTotal, 5_000);
+      expect(total.initialBalanceCount, 1);
+      expect(total.regularCashInMovementsTotal, 4_000);
+      expect(total.netCash, 9_000);
+    });
+
+    test('expectedCashBreakdown separa saldo inicial sin alterar totales', () {
+      final result = _result(
+        movements: [
+          _movement(
+            id: 'open-1',
+            type: CashMovementType.inMovement,
+            amount: 5_000,
+            reason: 'Saldo Inicial',
+          ),
+          _movement(
+            id: 'in-1',
+            type: CashMovementType.inMovement,
+            amount: 1_000,
+            reason: 'Fondo adicional',
+          ),
+          _movement(
+            id: 'out-1',
+            type: CashMovementType.outMovement,
+            amount: 400,
+          ),
+        ],
+      );
+
+      final breakdown = UserCashArqueoPolicy.expectedCashBreakdown(result);
+
+      expect(breakdown.cashInTotal, 6_000);
+      expect(breakdown.regularCashInTotal, 1_000);
+      expect(breakdown.initialBalanceTotal, 5_000);
+      expect(breakdown.cashOutTotal, 400);
+      expect(breakdown.expectedCash, 6_000 - 400);
     });
 
     test('el resumen de impresión se recalcula desde el TotalsResult', () {

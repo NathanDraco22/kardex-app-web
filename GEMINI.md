@@ -1044,3 +1044,26 @@ Esta estructura se ha seguido para módulos como 'Historial de Facturas', 'Histo
 - **Onion CLI:** se generaron los esqueletos con `onion dart purchase_entry` y `onion flutter-module purchase_entry`; se consolidaron en `lib/src/modules/inventory/purchase_entries/` (`cubit/`, `form/`, `list/`, `detail/`, `dialogs/`, `models/`, `web/`, `mobile/`, `widgets/`) y se eliminaron los stubs duplicados.
 - **Verificación:** `dart analyze packages/kardex_business`, `flutter analyze --no-pub` y tests de dominio/UI sin issues.
 - **Sin commit en `main` original; trabajo en worktree `purchase-entries-front`, rama `feat/purchase-entries`.** La sincronización a `lite` queda pendiente.
+
+### Segundo nombre de producto `name2` y etiqueta configurable (2026-12-06)
+- **Modelos:** `BaseProduct.name2` (default `""`), `CreateProduct`/`ProductInDb`/`ProductInDbInBranch` con `super.name2` y `copyWith`, y `UpdateProduct.name2` opcional. `ProductInDbInBranch.copyWith` acepta `name2`.
+- **Ajustes globales:** `AppSettingModel.useProductName2` (default `false`) y `productName2Label` (default "Nombre 2", max. 16). Helper estatico `normalizeProductName2Label` (trim, fallback y recorte). `UpdateAppSetting` envia solo lo modificado y normaliza el label.
+- **Policy:** `AppSettingsPolicy.showProductName2Field` y `productName2Label` normalizado.
+- **Settings UI:** switch "Mostrar campo de segundo nombre en productos" con `_useProductName2` sincronizado, incluido en cambios sin guardar y en el PATCH parcial; `ListTile` "Nombre del campo" visible solo al activarlo.
+- **Dialogo:** nuevo `product_name2_label_settings_dialog.dart` (maxLength 16, Restaurar/Cancelar/Guardar, guardado inmediato via `UpdateAppSetting`), modelado en `tax_id_label_settings_dialog.dart`.
+- **Formularios:** campo condicionado por policy despues de Marca en `create_product_dialog` y `create_product_with_data_dialog`, con key `product_name2` y escritura de `creationMap['name2']`.
+- **Alcance:** la etiqueta es solo visual; no se indexa ni se guarda en el producto (vive en AppSettings). `name2` sí se indexa y persiste en `Products` y en el snapshot operativo de ventas en espera y borradores locales; no llega a documentos finales (facturas, entradas, salidas, traslados emitidos, PDFs, listados ni impresiones).
+- **Verificacion:** `flutter analyze` sin issues. Tests nuevos en `test/product_name2_test.dart`, no ejecutados por indicacion.
+- **Sin commit.** Cambios locales en la rama `main`.
+
+### Movimiento de caja "Saldo Inicial" (2026-12-06)
+- **Objetivo:** reconocer un movimiento de caja de entrada con motivo "Saldo Inicial" y mostrarlo separado de las entradas regulares en todos los arqueos, sin alterar los totales de efectivo.
+- **Policy:** `CashMovementPolicy` agrega `openingBalanceReason`, `normalizeReason`, `isOpeningBalance` (solo entradas, motivo normalizado) y helpers puros `openingBalanceMovements`, `regularMovements`, `openingBalanceTotal` y `openingBalanceCount` que ignoran `isDeleted`.
+- **Modelos:** `BaseShift`, `ShiftInDb` y `ShiftPreview` agregan `initialBalanceTotal`/`initialBalanceCount` (default 0, JSON). `ShiftArqueoTotals` y `UserCashArqueoSummaryComposite` los parsean; `UserCashArqueoSummary` los incorpora en `summarize` y `aggregate` con `regularCashInMovementsTotal = cashInMovementsTotal - initialBalanceTotal`.
+- **Compatibilidad:** `cashInTotal`, `cashInMovementsTotal` y `netCash` siguen siendo inclusivos. `expectedCashBreakdown` agrega `initialBalanceTotal` y `regularCashInTotal` sin cambiar `cashInTotal` ni `expectedCash`.
+- **Captura:** el diálogo de creación muestra el chip "Saldo Inicial" solo con `useShifts == false`; con turnos activos nunca aparece. El movimiento se guarda como entrada normal con ese motivo.
+- **Arqueos:** resumen, consolidado, ticket, PDF y visor de turno muestran "Saldo inicial" y "Entradas de caja" regulares; las pestañas/listas de movimientos separan el bloque "Saldo Inicial" del resto. Los turnos antiguos recalculan el saldo inicial desde la lista de movimientos cuando está disponible.
+- **Diario y usuarios:** `daily_cash_flow_*`, tarjetas de movimientos, diálogo de movimientos, tarjetas de arqueo por usuario, reconciliación y sus impresiones/PDF usan la policy; la tabla consolidada de usuarios agrega la columna "Saldo inicial".
+- **Pruebas:** normalización (exacto, mayúsculas, espacios extra, salida y otro motivo), exclusión de eliminados, `summarize` con saldo inicial, `regularCashInMovementsTotal`, `netCash` inclusivo, agregación multi-usuario y `expectedCashBreakdown`. `flutter analyze` sin issues; suite con una falla preexistente ajena en `quotation_order_search_test.dart`.
+- **Revisión:** se corrigió el hallazgo crítico F-01 en `UserCashReconciliationCard` (el chip "Mov. netos" duplicaba el saldo inicial porque usaba el total inclusivo). Ahora usa `regularCashInTotal` y se agregó un test de regresión en `test/cash_reconciliation_test.dart`.
+- **Sin commit.**

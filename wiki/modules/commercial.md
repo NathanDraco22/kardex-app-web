@@ -219,3 +219,12 @@ El módulo Comercial interactúa de forma directa y reactiva con la configuraci�
 | `useOrders` o `useQuotations` | `AnyGateFilter([QuotationsGateFilter(), OrdersGateFilter()])` | Cotizaciones (`quotation-order-search`): historial, filtros y conversión de cotizaciones y órdenes. | Solo se muestra si al menos una de las dos modalidades está activa en la configuración. |
 | `useExpirationDates` | `ExpirationDateGateFilter` | Bitácora de Vencimientos (`expiration-logs`), columnas de lotes y fechas de caducidad. | Oculta la herramienta si la sucursal o las configuraciones globales tienen apagado el control de caducidad. |
 
+---
+
+## 6. Movimientos de Caja: Saldo Inicial
+
+- **Denominación:** un movimiento de caja es "Saldo Inicial" cuando es una entrada (`in`) y su motivo, normalizado, coincide con `CashMovementPolicy.openingBalanceReason` (`"Saldo Inicial"`). La comparación (trim, colapsar espacios internos, minúsculas) vive en `CashMovementPolicy.isOpeningBalance`.
+- **Captura:** el diálogo de creación agrega el chip "Saldo Inicial" como primera sugerencia de entrada **solo** cuando `AppSettingsCubit.policy.useShifts == false`. Con turnos activos no se muestra.
+- **Visualización:** en todos los arqueos (turno, diario y por usuario) el saldo inicial se muestra en una sección/fila propia, separado de "Entradas de caja". Los totales conservan el saldo inicial en el efectivo esperado y en el total general.
+- **Compatibilidad:** `cashInTotal` y `cashInMovementsTotal` siguen siendo inclusivos. Las vistas restan `initialBalanceTotal` (o usan `regularCashInMovementsTotal`) para mostrar solo entradas regulares. Si la lista de movimientos está disponible, el arqueo recalcula el saldo inicial con la policy aunque el turno antiguo no traiga los campos del backend.
+

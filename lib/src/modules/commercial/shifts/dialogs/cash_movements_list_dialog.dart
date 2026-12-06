@@ -504,6 +504,41 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
     );
   }
 
+  Widget _sectionLabel(String label, int count) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+            decoration: BoxDecoration(
+              color: AppThemeTokens.surfaceLight,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppThemeTokens.borderLight),
+            ),
+            child: Text(
+              '$count',
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: AppThemeTokens.neutral,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -700,13 +735,20 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
                             movements = state.movements.where((m) => !m.isDeleted).toList();
                           }
 
-                          final totalInCents = movements
+                          final regularMovements =
+                              CashMovementPolicy.regularMovements(movements);
+                          final totalInCents = regularMovements
                               .where((m) => m.type == CashMovementType.inMovement)
                               .fold<int>(0, (sum, m) => sum + m.amount);
-                          final totalOutCents = movements
+                          final totalOutCents = regularMovements
                               .where((m) => m.type == CashMovementType.outMovement)
                               .fold<int>(0, (sum, m) => sum + m.amount);
-                          final netCents = totalInCents - totalOutCents;
+                          final initialBalanceCents =
+                              CashMovementPolicy.openingBalanceTotal(movements);
+                          final openingMovements =
+                              CashMovementPolicy.openingBalanceMovements(movements);
+                          final netCents =
+                              initialBalanceCents + totalInCents - totalOutCents;
                           final netPrefix = netCents > 0 ? '+' : (netCents < 0 ? '-' : '');
 
                           return Column(
@@ -714,38 +756,73 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
                               // Metric Bar
                               Padding(
                                 padding: const EdgeInsets.all(16),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: _MetricCard(
+                                child: LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final cards = [
+                                      _MetricCard(
+                                        label: 'Saldo inicial',
+                                        amount: '+${NumberFormatter.convertToMoneyLike(initialBalanceCents)}',
+                                        icon: Icons.savings_rounded,
+                                        color: AppThemeTokens.info,
+                                        bgColor: AppThemeTokens.info.withValues(alpha: 0.08),
+                                      ),
+                                      _MetricCard(
                                         label: 'Total Entradas',
                                         amount: '+${NumberFormatter.convertToMoneyLike(totalInCents)}',
                                         icon: Icons.arrow_downward_rounded,
                                         color: AppThemeTokens.success,
                                         bgColor: AppThemeTokens.success.withValues(alpha: 0.08),
                                       ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: _MetricCard(
+                                      _MetricCard(
                                         label: 'Total Salidas / Retiros',
                                         amount: '-${NumberFormatter.convertToMoneyLike(totalOutCents)}',
                                         icon: Icons.arrow_upward_rounded,
                                         color: AppThemeTokens.danger,
                                         bgColor: AppThemeTokens.danger.withValues(alpha: 0.08),
                                       ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: _MetricCard(
+                                      _MetricCard(
                                         label: 'Impacto Neto en Caja',
                                         amount: '$netPrefix${NumberFormatter.convertToMoneyLike(netCents.abs())}',
                                         icon: Icons.account_balance_wallet_outlined,
                                         color: netCents >= 0 ? AppThemeTokens.indigo : AppThemeTokens.danger,
                                         bgColor: AppThemeTokens.surfaceLight,
                                       ),
-                                    ),
-                                  ],
+                                    ];
+
+                                    if (constraints.maxWidth < 620) {
+                                      return Column(
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Expanded(child: cards[0]),
+                                              const SizedBox(width: 8),
+                                              Expanded(child: cards[1]),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Row(
+                                            children: [
+                                              Expanded(child: cards[2]),
+                                              const SizedBox(width: 8),
+                                              Expanded(child: cards[3]),
+                                            ],
+                                          ),
+                                        ],
+                                      );
+                                    }
+
+                                    return Row(
+                                      children: [
+                                        Expanded(child: cards[0]),
+                                        const SizedBox(width: 8),
+                                        Expanded(child: cards[1]),
+                                        const SizedBox(width: 8),
+                                        Expanded(child: cards[2]),
+                                        const SizedBox(width: 8),
+                                        Expanded(child: cards[3]),
+                                      ],
+                                    );
+                                  },
                                 ),
                               ),
                               const Divider(height: 1),
@@ -816,27 +893,46 @@ class _CashMovementsListDialogState extends State<CashMovementsListDialog> {
                                           ],
                                         ),
                                       )
-                                    : ListView.separated(
+                                    : ListView(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 16,
                                           vertical: 12,
                                         ),
-                                        itemCount: movements.length,
-                                        separatorBuilder: (_, _) => const SizedBox(height: 8),
-                                        itemBuilder: (context, index) {
-                                          final movement = movements[index];
-                                          return _MovementTile(
-                                            movement: movement,
-                                            canDelete: _canDeleteMovement(
-                                              movement,
+                                        children: [
+                                          if (openingMovements.isNotEmpty) ...[
+                                            _sectionLabel(
+                                              'Saldo Inicial',
+                                              openingMovements.length,
                                             ),
-                                            formattedTime: _dateFormat.format(movement.createdAt),
-                                            onPrint: () => _printMovement(movement),
-                                            onDelete: () => _confirmDeleteMovement(
-                                              movement,
+                                            for (final movement in openingMovements) ...[
+                                              _MovementTile(
+                                                movement: movement,
+                                                canDelete: _canDeleteMovement(movement),
+                                                formattedTime: _dateFormat.format(movement.createdAt),
+                                                onPrint: () => _printMovement(movement),
+                                                onDelete: () => _confirmDeleteMovement(movement),
+                                              ),
+                                              const SizedBox(height: 8),
+                                            ],
+                                            const SizedBox(height: 4),
+                                          ],
+                                          if (regularMovements.isNotEmpty) ...[
+                                            _sectionLabel(
+                                              'Movimientos de caja',
+                                              regularMovements.length,
                                             ),
-                                          );
-                                        },
+                                            for (final movement in regularMovements) ...[
+                                              _MovementTile(
+                                                movement: movement,
+                                                canDelete: _canDeleteMovement(movement),
+                                                formattedTime: _dateFormat.format(movement.createdAt),
+                                                onPrint: () => _printMovement(movement),
+                                                onDelete: () => _confirmDeleteMovement(movement),
+                                              ),
+                                              const SizedBox(height: 8),
+                                            ],
+                                          ],
+                                        ],
                                       ),
                               ),
                             ],

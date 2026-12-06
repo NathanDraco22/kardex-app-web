@@ -38,6 +38,8 @@ class AppSettingModel {
   final bool useClientPreferredPrices;
   final bool usePriceConditions;
   final bool useExtraPrices;
+  final bool useProductName2;
+  final String productName2Label;
   final PriceLabelsSettings priceLabels;
   final AppCurrency currency;
   final AppCurrency secondaryCurrency;
@@ -85,6 +87,8 @@ class AppSettingModel {
     this.useClientPreferredPrices = true,
     this.usePriceConditions = false,
     this.useExtraPrices = false,
+    this.useProductName2 = false,
+    this.productName2Label = 'Nombre 2',
     this.priceLabels = PriceLabelsSettings.defaults,
     this.currency = AppCurrency.nio,
     this.secondaryCurrency = AppCurrency.usd,
@@ -143,6 +147,9 @@ class AppSettingModel {
           json['useClientPreferredPrices'] as bool? ?? true,
       usePriceConditions: json['usePriceConditions'] as bool? ?? false,
       useExtraPrices: json['useExtraPrices'] as bool? ?? false,
+      useProductName2: json['useProductName2'] as bool? ?? false,
+      productName2Label:
+          normalizeProductName2Label(json['productName2Label'] as String?),
       priceLabels: json['priceLabels'] is Map<String, dynamic>
           ? PriceLabelsSettings.fromJson(
               json['priceLabels'] as Map<String, dynamic>,
@@ -215,6 +222,8 @@ class AppSettingModel {
       'useClientPreferredPrices': useClientPreferredPrices,
       'usePriceConditions': usePriceConditions,
       'useExtraPrices': useExtraPrices,
+      'useProductName2': useProductName2,
+      'productName2Label': productName2Label,
       'priceLabels': priceLabels.toJson(),
       'currency': currency.code,
       'secondaryCurrency': secondaryCurrency.code,
@@ -265,6 +274,8 @@ class AppSettingModel {
     bool? useClientPreferredPrices,
     bool? usePriceConditions,
     bool? useExtraPrices,
+    bool? useProductName2,
+    String? productName2Label,
     PriceLabelsSettings? priceLabels,
     AppCurrency? currency,
     AppCurrency? secondaryCurrency,
@@ -323,6 +334,10 @@ class AppSettingModel {
           useClientPreferredPrices ?? this.useClientPreferredPrices,
       usePriceConditions: usePriceConditions ?? this.usePriceConditions,
       useExtraPrices: useExtraPrices ?? this.useExtraPrices,
+      useProductName2: useProductName2 ?? this.useProductName2,
+      productName2Label: productName2Label == null
+          ? this.productName2Label
+          : normalizeProductName2Label(productName2Label),
       priceLabels: priceLabels ?? this.priceLabels,
       currency: currency ?? this.currency,
       secondaryCurrency: secondaryCurrency ?? this.secondaryCurrency,
@@ -360,6 +375,16 @@ class AppSettingModel {
     final trimmed = raw?.trim() ?? '';
     return trimmed.isEmpty ? 'UID' : trimmed;
   }
+
+  /// Normaliza la etiqueta visual del segundo nombre de producto.
+  ///
+  /// Recorta espacios, aplica el fallback "Nombre 2" cuando queda vacía y
+  /// limita la longitud a 16 caracteres.
+  static String normalizeProductName2Label(String? raw) {
+    final trimmed = raw?.trim() ?? '';
+    final label = trimmed.isEmpty ? 'Nombre 2' : trimmed;
+    return label.length <= 16 ? label : label.substring(0, 16);
+  }
 }
 
 class UpdateAppSetting {
@@ -386,6 +411,8 @@ class UpdateAppSetting {
   final bool? useClientPreferredPrices;
   final bool? usePriceConditions;
   final bool? useExtraPrices;
+  final bool? useProductName2;
+  final String? productName2Label;
   final PriceLabelsSettings? priceLabels;
   final AppCurrency? currency;
   final AppCurrency? secondaryCurrency;
@@ -430,6 +457,8 @@ class UpdateAppSetting {
     this.useClientPreferredPrices,
     this.usePriceConditions,
     this.useExtraPrices,
+    this.useProductName2,
+    this.productName2Label,
     this.priceLabels,
     this.currency,
     this.secondaryCurrency,
@@ -521,6 +550,13 @@ class UpdateAppSetting {
     }
     if (useExtraPrices != null) {
       data['useExtraPrices'] = useExtraPrices;
+    }
+    if (useProductName2 != null) {
+      data['useProductName2'] = useProductName2;
+    }
+    if (productName2Label != null) {
+      data['productName2Label'] =
+          AppSettingModel.normalizeProductName2Label(productName2Label);
     }
     if (priceLabels != null) {
       data['priceLabels'] = priceLabels!.toJson();

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/cubits/shift/shift_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/shifts/cubit/shift_cash_movement_cubit/write_shift_cash_movements_cubit.dart';
@@ -93,6 +94,20 @@ class _CreateCashMovementDialogState extends State<CreateCashMovementDialog> {
     'Café y despensa',
     'Gasto operativo menor',
   ];
+
+  /// Con turnos desactivados el "Saldo Inicial" es el primer motivo sugerido.
+  /// Con turnos activos nunca se ofrece.
+  bool _useShiftsEnabled() {
+    if (!getIt.isRegistered<AppSettingsCubit>()) return false;
+    return getIt<AppSettingsCubit>().policy.useShifts;
+  }
+
+  List<String> _inSuggestionChips() {
+    return [
+      if (!_useShiftsEnabled()) CashMovementPolicy.openingBalanceReason,
+      ..._inSuggestions,
+    ];
+  }
 
   @override
   void initState() {
@@ -365,7 +380,7 @@ class _CreateCashMovementDialogState extends State<CreateCashMovementDialog> {
                     Wrap(
                       spacing: 8,
                       runSpacing: 4,
-                      children: (isOut ? _outSuggestions : _inSuggestions)
+                      children: (isOut ? _outSuggestions : _inSuggestionChips())
                           .map(
                             (suggestion) => ActionChip(
                               label: Text(

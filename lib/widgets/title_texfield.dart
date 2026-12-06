@@ -24,6 +24,7 @@ class TitleTextField extends StatelessWidget {
     this.onTap,
     this.textInputAction,
     this.centerTitle = false,
+    this.suffixIcon,
   });
 
   final InputDecoration? decoration;
@@ -42,6 +43,7 @@ class TitleTextField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final bool readOnly;
   final bool centerTitle;
+  final Widget? suffixIcon;
   final void Function()? onTap;
   final void Function()? onEditingComplete;
 
@@ -78,7 +80,11 @@ class TitleTextField extends StatelessWidget {
         TextFormField(
           readOnly: readOnly,
           textInputAction: textInputAction,
-          decoration: decoration,
+          decoration: suffixIcon == null
+              ? decoration
+              : (decoration ?? const InputDecoration()).copyWith(
+                  suffixIcon: decoration?.suffixIcon ?? suffixIcon,
+                ),
           onTap: onTap,
           onTapOutside: (event) {},
           onTapUpOutside: (event) {},

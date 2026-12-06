@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:kardex_app_front/widgets/barcode_scanner/barcode_scanner_icon_button.dart';
 
 class SearchFieldDebounced extends StatefulWidget {
   const SearchFieldDebounced({
@@ -10,6 +11,8 @@ class SearchFieldDebounced extends StatefulWidget {
     this.autoFocus = false,
     this.duration = const Duration(milliseconds: 500),
     this.hasPrefixIcon = true,
+    this.enableBarcodeScanner = false,
+    this.suffixIcon,
     this.textInputAction,
     this.onEditingComplete,
     this.onSubmitted,
@@ -22,6 +25,8 @@ class SearchFieldDebounced extends StatefulWidget {
   final void Function(String)? onSearch;
   final bool autoFocus;
   final bool hasPrefixIcon;
+  final bool enableBarcodeScanner;
+  final Widget? suffixIcon;
   final TextInputAction? textInputAction;
   final void Function()? onEditingComplete;
   final void Function(String)? onSubmitted;
@@ -34,18 +39,37 @@ class SearchFieldDebounced extends StatefulWidget {
 
 class _SearchFieldDebouncedState extends State<SearchFieldDebounced> {
   Timer? _debounceTime;
+  TextEditingController? _internalController;
+
+  TextEditingController get _effectiveController =>
+      widget.controller ?? (_internalController ??= TextEditingController());
 
   @override
   void dispose() {
     _debounceTime?.cancel();
+    _internalController?.dispose();
     super.dispose();
+  }
+
+  Widget? _buildSuffixIcon() {
+    if (widget.suffixIcon != null) return widget.suffixIcon;
+    if (!widget.enableBarcodeScanner || !isBarcodeScannerSupported()) {
+      return null;
+    }
+    return BarcodeScannerIconButton(
+      onScanned: (code) {
+        _debounceTime?.cancel();
+        _effectiveController.text = code;
+        widget.onSearch?.call(code);
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return TextField(
       focusNode: widget.focusNode,
-      controller: widget.controller,
+      controller: _effectiveController,
       autofocus: widget.autoFocus,
       style: const TextStyle(fontWeight: FontWeight.w500),
       textInputAction: widget.textInputAction,
@@ -61,6 +85,7 @@ class _SearchFieldDebouncedState extends State<SearchFieldDebounced> {
         isCollapsed: false,
         border: const OutlineInputBorder(),
         prefixIcon: widget.hasPrefixIcon ? const Icon(Icons.search, size: 16) : null,
+        suffixIcon: _buildSuffixIcon(),
         label: const Text("Buscar..."),
         hintText: widget.hintText,
       ),

@@ -6,7 +6,6 @@ import 'package:kardex_app_front/constants/feature_flags.dart';
 import 'package:kardex_app_front/constants/route_names.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/src/core/access_manager.dart';
-import 'package:kardex_app_front/src/modules/commercial/shifts/dialogs/cash_movements_list_dialog.dart';
 import 'package:kardex_app_front/src/modules/inventory/adjust_exit/adjust_exit_screen.dart';
 import 'package:kardex_app_front/src/modules/settings/view/local_printer_settings_dialog.dart';
 import 'package:kardex_app_front/src/tools/exports/pdf/templates/clients_catalog_template.dart';
@@ -260,14 +259,14 @@ List<HomeModuleCategory> getHomeModuleCategories(
               ),
             ],
           ),
-          HomeSubmoduleItem(
+          const HomeSubmoduleItem(
             section: "Punto de Venta y Facturación",
             title: "Movimientos de Caja",
-            subtitle: "Entradas y salidas de efectivo por usuario",
+            subtitle: "Consulta histórica, entradas y salidas de efectivo",
             icon: Icons.swap_vert_rounded,
-            accentColor: const Color(0xFF0891B2),
-            gates: const [CashMovementsGateFilter()],
-            customAction: (ctx) => showUserCashMovements(ctx),
+            accentColor: Color(0xFF0891B2),
+            routeName: RouteNames.cashMovements,
+            gates: [CashMovementsGateFilter()],
           ),
           const HomeSubmoduleItem(
             section: "Punto de Venta y Facturación",

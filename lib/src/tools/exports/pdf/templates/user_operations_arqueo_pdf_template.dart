@@ -33,18 +33,26 @@ class UserOperationsArqueoPdfTemplate implements PdfTemplate {
     final creditInvoices = activeInvoices.where((e) => e.paymentType == PaymentType.credit).toList();
     final validReceipts = result.detailReceipts.where((r) => !r.isCancelled).toList();
     final activeMovements = result.shiftCashMovements.where((m) => !m.isDeleted).toList();
+    final openingMovements = CashMovementPolicy.openingBalanceMovements(activeMovements);
+    final regularMovementList = CashMovementPolicy.regularMovements(activeMovements);
 
     final invoicesTotal = validInvoices.fold<int>(0, (prev, e) => prev + e.total);
     final creditInvoicesTotal = creditInvoices.fold<int>(0, (prev, e) => prev + e.total);
     final receiptsTotal = validReceipts.fold<int>(0, (prev, e) => prev + e.total);
-    final cashInTotal = activeMovements
+    final cashInTotal = regularMovementList
         .where((m) => m.type == CashMovementType.inMovement)
         .fold<int>(0, (prev, m) => prev + m.amount);
-    final cashOutTotal = activeMovements
+    final cashOutTotal = regularMovementList
         .where((m) => m.type == CashMovementType.outMovement)
         .fold<int>(0, (prev, m) => prev + m.amount);
+    final initialBalanceTotal = CashMovementPolicy.openingBalanceTotal(activeMovements);
     final devolutionTotal = result.devolutionTotal;
-    final grandTotal = invoicesTotal + receiptsTotal + cashInTotal - cashOutTotal - devolutionTotal;
+    final grandTotal = invoicesTotal +
+        receiptsTotal +
+        initialBalanceTotal +
+        cashInTotal -
+        cashOutTotal -
+        devolutionTotal;
 
     // Resumen de flujo por tipo
     final cardInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.card);
@@ -92,10 +100,17 @@ class UserOperationsArqueoPdfTemplate implements PdfTemplate {
               invoicesTotal: invoicesTotal,
               receiptsTotal: receiptsTotal,
               grandTotal: grandTotal,
-              totalEfectivo: totalFacturasEfectivo + totalAbonosEfectivo + cashInTotal - cashOutTotal - devolutionTotal,
+              totalEfectivo: totalFacturasEfectivo +
+                  totalAbonosEfectivo +
+                  initialBalanceTotal +
+                  cashInTotal -
+                  cashOutTotal -
+                  devolutionTotal,
               totalTarjetas: totalTarjetas,
               totalTransferencias: totalTransferencias,
               totalCreditos: creditInvoicesTotal,
+              initialBalanceTotal: initialBalanceTotal,
+              initialBalanceCount: openingMovements.length,
               cashInTotal: cashInTotal,
               cashOutTotal: cashOutTotal,
               devolutionTotal: devolutionTotal,
@@ -239,6 +254,8 @@ class UserOperationsArqueoPdfTemplate implements PdfTemplate {
     required int totalTarjetas,
     required int totalTransferencias,
     required int totalCreditos,
+    required int initialBalanceTotal,
+    required int initialBalanceCount,
     required int cashInTotal,
     required int cashOutTotal,
     required int devolutionTotal,
@@ -368,6 +385,14 @@ class UserOperationsArqueoPdfTemplate implements PdfTemplate {
                   pw.SizedBox(width: 80),
                 ],
               ),
+              if (initialBalanceTotal > 0) ...[
+                pw.SizedBox(height: 5),
+                pw.Text(
+                  "Saldo inicial ($initialBalanceCount): "
+                  "+${NumberFormatter.convertToMoneyLike(initialBalanceTotal)}",
+                  style: const pw.TextStyle(fontSize: 9, color: PdfColors.black),
+                ),
+              ],
               if (cashInTotal > 0 || cashOutTotal > 0 || devolutionTotal > 0) ...[
                 pw.SizedBox(height: 5),
                 pw.Row(

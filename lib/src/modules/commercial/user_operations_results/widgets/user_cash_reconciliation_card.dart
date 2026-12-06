@@ -23,7 +23,10 @@ class UserCashReconciliationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final breakdown = UserCashArqueoPolicy.expectedCashBreakdown(result);
     final expectedCash = breakdown.expectedCash;
-    final netMovements = breakdown.cashInTotal - breakdown.cashOutTotal;
+    // El saldo inicial se muestra en su propio chip; "Mov. netos" debe
+    // reflejar solo las entradas regulares para no duplicarlo en el desglose.
+    final netMovements =
+        breakdown.regularCashInTotal - breakdown.cashOutTotal;
     final accent =
         expectedCash < 0 ? AppThemeTokens.danger : AppThemeTokens.success;
 
@@ -42,6 +45,7 @@ class UserCashReconciliationCard extends StatelessWidget {
             expectedCash: expectedCash,
             cashInvoicesTotal: breakdown.cashInvoicesTotal,
             cashReceiptsTotal: breakdown.cashReceiptsTotal,
+            initialBalanceTotal: breakdown.initialBalanceTotal,
             netMovements: netMovements,
             devolutionTotal: breakdown.devolutionTotal,
             accent: accent,
@@ -94,6 +98,7 @@ class _ExpectedCashSummary extends StatelessWidget {
     required this.expectedCash,
     required this.cashInvoicesTotal,
     required this.cashReceiptsTotal,
+    required this.initialBalanceTotal,
     required this.netMovements,
     required this.devolutionTotal,
     required this.accent,
@@ -102,6 +107,7 @@ class _ExpectedCashSummary extends StatelessWidget {
   final int expectedCash;
   final int cashInvoicesTotal;
   final int cashReceiptsTotal;
+  final int initialBalanceTotal;
   final int netMovements;
   final int devolutionTotal;
   final Color accent;
@@ -159,6 +165,11 @@ class _ExpectedCashSummary extends StatelessWidget {
                     label:
                         'Abonos: ${NumberFormatter.convertToMoneyLike(cashReceiptsTotal)}',
                   ),
+                  if (initialBalanceTotal > 0)
+                    _MiniChip(
+                      label:
+                          'Saldo inicial: ${NumberFormatter.convertToMoneyLike(initialBalanceTotal)}',
+                    ),
                   _MiniChip(
                     label:
                         'Mov. netos: $movSign${NumberFormatter.convertToMoneyLike(netMovements)}',

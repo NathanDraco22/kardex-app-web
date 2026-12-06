@@ -86,6 +86,14 @@ class _ShiftViewerState extends State<ShiftViewer> {
     if (arqueo == null) return widget.shift;
     final s = widget.shift;
     final t = arqueo.totals;
+    // Compatibilidad: cuando la lista está disponible, recalcula el saldo
+    // inicial aunque el turno antiguo no traiga los campos del backend.
+    final initialBalanceTotal = CashMovementPolicy.openingBalanceTotal(
+      arqueo.cashMovements,
+    );
+    final initialBalanceCount = CashMovementPolicy.openingBalanceCount(
+      arqueo.cashMovements,
+    );
     return ShiftInDb(
       id: s.id,
       branchId: s.branchId,
@@ -115,6 +123,8 @@ class _ShiftViewerState extends State<ShiftViewer> {
       creditNoteCount: t.creditNoteCount,
       cashInTotal: t.cashInTotal,
       cashOutTotal: t.cashOutTotal,
+      initialBalanceTotal: initialBalanceTotal,
+      initialBalanceCount: initialBalanceCount,
       expectedCash: t.expectedCash,
       totalTransfers: t.totalTransfers,
       totalCardsAndOthers: t.totalCardsAndOthers,
@@ -318,6 +328,8 @@ class ShiftViewerContent extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           _AmountRow('Fondo inicial', shift.initialCash, prefix: '+'),
+          if (shift.initialBalanceTotal > 0)
+            _AmountRow('Saldo inicial', shift.initialBalanceTotal, prefix: '+'),
           _AmountRow(
             'Facturas efectivo (${shift.invoiceCount})',
             shift.invoiceCashTotal,
@@ -328,7 +340,11 @@ class ShiftViewerContent extends StatelessWidget {
             shift.receiptCashTotal,
             prefix: '+',
           ),
-          _AmountRow('Entradas de caja', shift.cashInTotal, prefix: '+'),
+          _AmountRow(
+            'Entradas de caja',
+            shift.cashInTotal - shift.initialBalanceTotal,
+            prefix: '+',
+          ),
           _AmountRow(
             'Devoluciones (${shift.devolutionCount})',
             shift.devolutionTotal,
@@ -374,7 +390,12 @@ class ShiftViewerContent extends StatelessWidget {
           const Divider(height: 16),
           _AmountRow('Total de Ventas (contado)', shift.invoiceCashSalesTotal),
           _AmountRow('Total de Recibos (abonos)', shift.receiptTotal),
-          _AmountRow('Ingresos a caja', shift.cashInTotal),
+          if (shift.initialBalanceTotal > 0)
+            _AmountRow('Saldo inicial', shift.initialBalanceTotal),
+          _AmountRow(
+            'Ingresos a caja',
+            shift.cashInTotal - shift.initialBalanceTotal,
+          ),
           _AmountRow('Egresos / Salidas de caja', -shift.cashOutTotal),
           if (shift.devolutionTotal > 0) _AmountRow('Devoluciones', -shift.devolutionTotal),
           const Divider(height: 16),
