@@ -1,6 +1,7 @@
 import 'app_currency.dart';
 import 'app_tax_id_label.dart';
 import 'app_tax_label.dart';
+import 'fiscal_settings.dart';
 import 'price_labels_settings.dart';
 import 'product_feature_scope.dart';
 import 'purchase_entry_settings.dart';
@@ -59,6 +60,7 @@ class AppSettingModel {
   final ProductFeatureScope saleUniqueIdMode;
   final String saleUniqueIdLabel;
   final PurchaseEntrySettings purchaseEntries;
+  final FiscalSettings fiscal;
   final int createdAt;
   final int? updatedAt;
 
@@ -108,6 +110,7 @@ class AppSettingModel {
     this.saleUniqueIdMode = ProductFeatureScope.none,
     this.saleUniqueIdLabel = 'UID',
     this.purchaseEntries = PurchaseEntrySettings.defaults,
+    this.fiscal = FiscalSettings.defaults,
     required this.createdAt,
     this.updatedAt,
   });
@@ -191,6 +194,11 @@ class AppSettingModel {
               json['purchaseEntries'] as Map<String, dynamic>,
             )
           : PurchaseEntrySettings.defaults,
+      fiscal: json['fiscal'] is Map
+          ? FiscalSettings.fromJson(
+              Map<String, dynamic>.from(json['fiscal'] as Map),
+            )
+          : FiscalSettings.defaults,
       createdAt: json['createdAt'] as int? ?? 0,
       updatedAt: json['updatedAt'] as int?,
     );
@@ -244,6 +252,7 @@ class AppSettingModel {
       'saleUniqueIdMode': saleUniqueIdMode.apiValue,
       'saleUniqueIdLabel': saleUniqueIdLabel,
       'purchaseEntries': purchaseEntries.toJson(),
+      'fiscal': fiscal.toJson(),
       'createdAt': createdAt,
       'updatedAt': updatedAt,
     };
@@ -295,6 +304,7 @@ class AppSettingModel {
     ProductFeatureScope? saleUniqueIdMode,
     String? saleUniqueIdLabel,
     PurchaseEntrySettings? purchaseEntries,
+    FiscalSettings? fiscal,
     int? createdAt,
     int? updatedAt,
   }) {
@@ -366,6 +376,7 @@ class AppSettingModel {
       saleUniqueIdMode: saleUniqueIdMode ?? this.saleUniqueIdMode,
       saleUniqueIdLabel: saleUniqueIdLabel ?? this.saleUniqueIdLabel,
       purchaseEntries: purchaseEntries ?? this.purchaseEntries,
+      fiscal: fiscal ?? this.fiscal,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -432,6 +443,7 @@ class UpdateAppSetting {
   final ProductFeatureScope? saleUniqueIdMode;
   final String? saleUniqueIdLabel;
   final UpdatePurchaseEntrySettings? purchaseEntries;
+  final UpdateFiscalSettings? fiscal;
 
   const UpdateAppSetting({
     this.useDefaultProfitMargin,
@@ -478,6 +490,7 @@ class UpdateAppSetting {
     this.saleUniqueIdMode,
     this.saleUniqueIdLabel,
     this.purchaseEntries,
+    this.fiscal,
   });
 
   Map<String, dynamic> toJson() {
@@ -618,6 +631,12 @@ class UpdateAppSetting {
       final purchaseEntriesJson = purchaseEntries!.toJson();
       if (purchaseEntriesJson.isNotEmpty) {
         data['purchaseEntries'] = purchaseEntriesJson;
+      }
+    }
+    if (fiscal != null) {
+      final fiscalJson = fiscal!.toJson();
+      if (fiscalJson.isNotEmpty) {
+        data['fiscal'] = fiscalJson;
       }
     }
     return data;

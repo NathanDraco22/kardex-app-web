@@ -54,6 +54,7 @@ class BaseClient {
   final List<PersonalReference> personalReferences;
   final bool usePreferredPrice;
   final int defaultPriceLevel;
+  final Map<String, dynamic> fiscalProps;
 
   BaseClient({
     required this.name,
@@ -73,6 +74,7 @@ class BaseClient {
     this.personalReferences = const [],
     this.usePreferredPrice = true,
     this.defaultPriceLevel = 1,
+    this.fiscalProps = const {},
   });
 
   factory BaseClient.fromJson(Map json) {
@@ -106,6 +108,9 @@ class BaseClient {
           : [],
       usePreferredPrice: json['usePreferredPrice'] as bool? ?? true,
       defaultPriceLevel: json['defaultPriceLevel'] as int? ?? 1,
+      fiscalProps: json['fiscalProps'] is Map
+          ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
+          : const {},
     );
   }
 
@@ -128,6 +133,7 @@ class BaseClient {
       'personalReferences': personalReferences.map((e) => e.toJson()).toList(),
       'usePreferredPrice': usePreferredPrice,
       'defaultPriceLevel': defaultPriceLevel,
+      if (fiscalProps.isNotEmpty) 'fiscalProps': fiscalProps,
     };
   }
 }
@@ -149,6 +155,7 @@ class CreateClient extends BaseClient {
     super.personalReferences,
     super.usePreferredPrice = false,
     super.defaultPriceLevel = 1,
+    super.fiscalProps = const {},
   });
 
   factory CreateClient.fromJson(Map json) {
@@ -189,6 +196,9 @@ class CreateClient extends BaseClient {
       personalReferences: personalReferences,
       usePreferredPrice: json['usePreferredPrice'] as bool? ?? false,
       defaultPriceLevel: json['defaultPriceLevel'] as int? ?? 1,
+      fiscalProps: json['fiscalProps'] is Map
+          ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
+          : const {},
     );
   }
 }
@@ -208,6 +218,7 @@ class UpdateClient {
   final List<PersonalReference>? personalReferences;
   final bool? usePreferredPrice;
   final int? defaultPriceLevel;
+  final Map<String, dynamic>? fiscalProps;
 
   UpdateClient({
     this.name,
@@ -224,6 +235,7 @@ class UpdateClient {
     this.personalReferences,
     this.usePreferredPrice,
     this.defaultPriceLevel,
+    this.fiscalProps,
   });
 
   factory UpdateClient.fromJson(Map json) {
@@ -263,6 +275,9 @@ class UpdateClient {
       personalReferences: personalReferences,
       usePreferredPrice: json['usePreferredPrice'] as bool?,
       defaultPriceLevel: json['defaultPriceLevel'] as int?,
+      fiscalProps: json['fiscalProps'] is Map
+          ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
+          : null,
     );
   }
 
@@ -282,6 +297,7 @@ class UpdateClient {
       'personalReferences': personalReferences?.map((e) => e.toJson()).toList(),
       'usePreferredPrice': usePreferredPrice,
       'defaultPriceLevel': defaultPriceLevel,
+      'fiscalProps': fiscalProps,
     };
     data.removeWhere((key, value) => value == null);
     return data;
@@ -316,6 +332,7 @@ class ClientInDb extends BaseClient {
     super.personalReferences,
     super.usePreferredPrice = true,
     super.defaultPriceLevel = 1,
+    super.fiscalProps = const {},
   });
 
   factory ClientInDb.fromJson(Map json) {
@@ -355,6 +372,9 @@ class ClientInDb extends BaseClient {
           : [],
       usePreferredPrice: json['usePreferredPrice'] as bool? ?? true,
       defaultPriceLevel: json['defaultPriceLevel'] as int? ?? 1,
+      fiscalProps: json['fiscalProps'] is Map
+          ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
+          : const {},
     );
   }
 

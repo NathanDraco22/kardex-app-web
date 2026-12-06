@@ -131,6 +131,7 @@ La arquitectura es **Onion + BLoC/Cubit**: la UI consume cubits, los cubits cons
 | :--- | :--- |
 | [`conventions.md`](./conventions.md) | Capas, naming, modelos, reactividad, reglas de UI, atajos, lints y tests. |
 | [`policy_object.md`](./policy_object.md) | Patrón `Policy Object`: decisiones de negocio centralizadas con retornos tipados. |
+| [`fiscal.md`](./fiscal.md) | Capa fiscal (Fase 0): modelos, `FiscalPolicy`, `FiscalInvoiceTemplatePolicy` y factorías de plantillas PDF/ticket. |
 | [`security.md`](./security.md) | Autenticación, sesión, permisos (`AccessManager`, `Gate` / `RolePermissionGateFilter`), guards de router y `isCommerce`. |
 | [`sistema_gates.md`](./sistema_gates.md) | Sistema unificado `Gate` + `GateFilter` componibles, reactividad, combinadores y guía para nuevos filtros. |
 | [`operations.md`](./operations.md) | `flutter pub get`, ejecución con `secrets.json`, defines, analyze/test, builds y problemas comunes. |
@@ -187,6 +188,7 @@ La arquitectura es **Onion + BLoC/Cubit**: la UI consume cubits, los cubits cons
 | POS / venta rápida | Ambas | `lib/src/modules/commercial/sale_terminal/`, [`modules/commercial.md`](./modules/commercial.md) |
 | Vencimiento/Lote y UID | Ambas | [`modules/commercial.md`](./modules/commercial.md#28-seguimiento-de-vencimientolote-y-uid-transversal), [`modules/settings.md`](./modules/settings.md), [`observaciones_vencimiento_lote_uid.md`](./observaciones_vencimiento_lote_uid.md) |
 | Facturación / proformas | Ambas | `lib/src/modules/commercial/client_invoices/`, `proforma/`, `current_proforma/` |
+| Facturación fiscal (HN / SV) | Ambas (sincronización por fase) | [`fiscal.md`](./fiscal.md), `packages/kardex_business/lib/src/core/policies/fiscal/`, `lib/src/tools/exports/pdf/templates/invoices/`, `lib/src/tools/printers/invoice_templates/` |
 | Notas de crédito | Ambas | `lib/src/modules/commercial/credit_notes/`, [`modules/credit_notes.md`](./modules/credit_notes.md) |
 | Cobros / recibos | Ambas | `lib/src/modules/commercial/receipt_history/`, `lib/src/modules/pending_accounts/` |
 | Devoluciones | Ambas | `lib/src/modules/commercial/devolutions/`, `current_devolutions/` |
