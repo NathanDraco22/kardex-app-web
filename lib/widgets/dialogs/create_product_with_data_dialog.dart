@@ -122,6 +122,8 @@ class _CreateProductWithDataDialogState extends State<CreateProductWithDataDialo
     _creationMap['name2'] = "";
     _creationMap['productType'] = ProductType.item.apiValue;
     _creationMap['priceConditions'] = <Map<String, dynamic>>[];
+    _creationMap['taxCategory'] = ProductTaxCategory.taxed.apiValue;
+    _creationMap['customTaxRate'] = null;
   }
 
   @override
@@ -178,6 +180,7 @@ class _FormContentState extends State<_FormContent> {
   late TextEditingController _codeController;
   late TextEditingController _altCodeController;
   late TextEditingController _name2Controller;
+  late TextEditingController _customTaxRateController;
 
   ImageProvider? _currentImageProvider;
   Uint8List? _selectedImageBytes;
@@ -197,6 +200,7 @@ class _FormContentState extends State<_FormContent> {
     _name2Controller = TextEditingController(
       text: widget.creationMap['name2'] as String? ?? '',
     );
+    _customTaxRateController = TextEditingController();
     widget.creationMap['productType'] = _selectedType.apiValue;
   }
 
@@ -234,6 +238,7 @@ class _FormContentState extends State<_FormContent> {
     _codeController.dispose();
     _altCodeController.dispose();
     _name2Controller.dispose();
+    _customTaxRateController.dispose();
     super.dispose();
   }
 
@@ -363,6 +368,7 @@ class _FormContentState extends State<_FormContent> {
               quantityController: _quantityController,
               costController: _costController,
               priceController: _priceController,
+              customTaxRateController: _customTaxRateController,
               imageProvider: _currentImageProvider,
               onImageIntent: _onImageIntent,
             ),
@@ -426,6 +432,7 @@ class _FormContentState extends State<_FormContent> {
               quantityController: _quantityController,
               costController: _costController,
               priceController: _priceController,
+              customTaxRateController: _customTaxRateController,
               imageProvider: _currentImageProvider,
               onImageIntent: _onImageIntent,
             ),
@@ -452,6 +459,7 @@ class _InnerContent extends StatelessWidget {
     required this.quantityController,
     required this.costController,
     required this.priceController,
+    required this.customTaxRateController,
     required this.imageProvider,
     required this.onImageIntent,
   });
@@ -470,6 +478,7 @@ class _InnerContent extends StatelessWidget {
   final TextEditingController quantityController;
   final TextEditingController costController;
   final TextEditingController priceController;
+  final TextEditingController customTaxRateController;
   final ImageProvider? imageProvider;
   final void Function(ImageSelectorIntent intent) onImageIntent;
 
@@ -856,6 +865,11 @@ class _InnerContent extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 16),
+          ProductFiscalFields(
+            creationMap: creationMap,
+            customTaxRateController: customTaxRateController,
           ),
           const SizedBox(height: 16),
           StatefulBuilder(

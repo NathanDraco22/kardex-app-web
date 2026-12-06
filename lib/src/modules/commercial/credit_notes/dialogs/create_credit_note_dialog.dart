@@ -320,6 +320,8 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
             expirationDate: item.expirationDate,
             batchCode: item.batchCode,
             uniqueId: item.uniqueId,
+            taxCategory: item.taxCategory,
+            taxRate: item.taxRate,
           ),
         );
       }

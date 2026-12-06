@@ -18,6 +18,7 @@ import 'package:kardex_app_front/src/tools/printers/order_printer.dart';
 import 'package:kardex_app_front/src/tools/printers/print_manager.dart';
 import 'package:kardex_app_front/widgets/buttons/primary_menu_button.dart';
 import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
+import 'package:kardex_app_front/widgets/dialogs/fiscal/honduras_sar_buyer_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/viewers/invoice_viewer.dart';
 import 'package:kardex_app_front/src/tools/exports/pdf/templates/single_order_template.dart';
 import 'package:kardex_app_front/src/tools/exports/pdf_export_tool.dart';
@@ -274,15 +275,23 @@ class _RootScaffold extends StatelessWidget {
                             String? bankReference;
                             PaymentDetail? paymentDetail;
 
+                            final invoiceTotal =
+                                (policy.fiscalPolicy.regime ==
+                                            FiscalRegime.hondurasSar &&
+                                        !policy.fiscalPolicy.pricesIncludeTax)
+                                    ? const HondurasSarTaxPolicy(
+                                        pricesIncludeTax: false,
+                                      ).projectTotalCents(order.saleItems)
+                                    : InvoiceRounding.projectedInvoiceTotal(
+                                        fallbackTotal: order.total,
+                                        items: order.saleItems,
+                                      );
+
                             if (order.paymentType == PaymentType.credit ||
                                 !policy.confirmPaymentOnOrderConversion) {
                               final res = await showConfirmOrderInvoiceModal(context, order);
                               if (res != true || !context.mounted) return;
                             } else {
-                              final invoiceTotal = InvoiceRounding.projectedInvoiceTotal(
-                                fallbackTotal: order.total,
-                                items: order.saleItems,
-                              );
                               final paymentResult = await showTerminalPaymentConfirmationDialog(
                                 context,
                                 invoiceTotal,
@@ -295,6 +304,33 @@ class _RootScaffold extends StatelessWidget {
                               selectedPaymentType = paymentResult.method;
                               bankReference = paymentResult.reference;
                               paymentDetail = paymentResult.paymentDetail;
+                            }
+
+                            InvoiceFiscalData? fiscalData;
+                            ClientInfo? clientInfo;
+                            if (policy.fiscalPolicy.regime ==
+                                FiscalRegime.hondurasSar) {
+                              final exoneratedTotalCents =
+                                  !policy.fiscalPolicy.pricesIncludeTax
+                                      ? const HondurasSarTaxPolicy(
+                                          pricesIncludeTax: false,
+                                        ).projectTotalCents(
+                                          order.saleItems,
+                                          isExonerated: true,
+                                        )
+                                      : null;
+                              final buyerResult =
+                                  await showHondurasSarBuyerDialog(
+                                context,
+                                totalCents: invoiceTotal,
+                                exoneratedTotalCents: exoneratedTotalCents,
+                                initialClientInfo: order.clientInfo,
+                              );
+                              if (buyerResult == null || !context.mounted) {
+                                return;
+                              }
+                              fiscalData = buyerResult.fiscalData;
+                              clientInfo = buyerResult.updatedClientInfo;
                             }
 
                             String? shiftId;
@@ -311,6 +347,8 @@ class _RootScaffold extends StatelessWidget {
                               paymentType: selectedPaymentType,
                               bankReference: bankReference,
                               paymentDetail: paymentDetail,
+                              fiscalData: fiscalData,
+                              clientInfo: clientInfo,
                             );
                           },
                           icon: const Icon(Icons.check),
@@ -710,6 +748,8 @@ class _BodyState extends State<_Body> {
             expirationDate: commercial.expirationDate,
             batchCode: commercial.batchCode,
             uniqueId: commercial.uniqueId,
+            taxCategory: commercial.product.taxCategory.toSaleTaxCategory(),
+            taxRate: commercial.product.customTaxRate ?? 0.0,
           );
 
           List<SaleItem> newItems = List.from(saleItems);
@@ -827,6 +867,8 @@ class _BodyState extends State<_Body> {
                 expirationDate: commercial.expirationDate,
                 batchCode: commercial.batchCode,
                 uniqueId: commercial.uniqueId,
+                taxCategory: commercial.product.taxCategory.toSaleTaxCategory(),
+                taxRate: commercial.product.customTaxRate ?? 0.0,
               ),
             );
 

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/src/modules/commercial/pending_invoice/web/receipt_creator/modals/fast_payment_modal.dart';
@@ -60,6 +61,9 @@ class _InvoiceAcreditViewer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fiscalPolicy = getIt.isRegistered<AppSettingsCubit>()
+        ? getIt<AppSettingsCubit>().policy.fiscalPolicy
+        : null;
     return Scaffold(
       appBar: AppBar(
         title: Text("Factura #${invoice.docNumber}"),
@@ -67,7 +71,11 @@ class _InvoiceAcreditViewer extends StatelessWidget {
           IconButton(
             tooltip: "Exportar PDF (A4)",
             onPressed: () async {
-              final template = SingleInvoiceTemplate(invoice: invoice, branch: branch);
+              final template = SingleInvoiceTemplate(
+                invoice: invoice,
+                branch: branch,
+                fiscalPolicy: fiscalPolicy,
+              );
               await PdfExportTool.export(template, fileName: "factura_${invoice.docNumber}.pdf");
             },
             icon: const Icon(Icons.picture_as_pdf),
@@ -75,14 +83,24 @@ class _InvoiceAcreditViewer extends StatelessWidget {
           IconButton(
             tooltip: "Compartir Factura",
             onPressed: () async {
-              await shareInvoice(invoice, branch, paperSize: paperSize);
+              await shareInvoice(
+                invoice,
+                branch,
+                paperSize: paperSize,
+                fiscalPolicy: fiscalPolicy,
+              );
             },
             icon: const Icon(Icons.share),
           ),
           IconButton(
             tooltip: "Imprimir Factura",
             onPressed: () async {
-              await printInvoice(invoice, branch, paperSize: paperSize);
+              await printInvoice(
+                invoice,
+                branch,
+                paperSize: paperSize,
+                fiscalPolicy: fiscalPolicy,
+              );
             },
             icon: const Icon(Icons.print),
           ),

@@ -79,6 +79,8 @@ class OrdersRepository with ReactiveRepository<OrderInDb> {
     PaymentType? paymentType,
     String? bankReference,
     PaymentDetail? paymentDetail,
+    InvoiceFiscalData? fiscalData,
+    ClientInfo? clientInfo,
   }) async {
     final result = await ordersDataSource.convertOrderToInvoice(
       orderId,
@@ -86,6 +88,8 @@ class OrdersRepository with ReactiveRepository<OrderInDb> {
       paymentType: paymentType?.name,
       bankReference: bankReference,
       paymentDetail: paymentDetail?.toJson(),
+      fiscalData: fiscalData?.toJson(),
+      clientInfo: clientInfo?.toJson(),
     );
     if (result == null) return null;
     final response = OrderToInvoiceResponse.fromJson(result);

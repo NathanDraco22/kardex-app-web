@@ -6,6 +6,7 @@ import 'package:kardex_app_front/src/core/shift_guard.dart';
 import 'package:kardex_app_front/src/modules/commercial/sale_terminal/cubit/write_terminal_invoice_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/sale_terminal/widgets/terminal_payment_confirmation_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
+import 'package:kardex_app_front/widgets/dialogs/fiscal/honduras_sar_buyer_dialog.dart';
 import 'package:kardex_business/kardex_business.dart';
 
 Future<void> startTerminalPayment(BuildContext context) async {
@@ -49,13 +50,20 @@ Future<void> startTerminalPayment(BuildContext context) async {
   final initialMethod = (!hasCredit && viewController.selectedPaymentType == PaymentType.credit)
       ? PaymentType.cash
       : viewController.selectedPaymentType;
-  final allowMixedPayment = context
-      .read<AppSettingsCubit>()
-      .policy
-      .useMixedPayments;
+  final appPolicy = context.read<AppSettingsCubit>().policy;
+  final fiscalPolicy = appPolicy.fiscalPolicy;
+  final allowMixedPayment = appPolicy.useMixedPayments;
+  final totalToPay =
+      (fiscalPolicy.regime == FiscalRegime.hondurasSar &&
+          !fiscalPolicy.pricesIncludeTax)
+      ? const HondurasSarTaxPolicy(pricesIncludeTax: false).projectTotalCents(
+          createInvoice.saleItems,
+          invoiceDiscount: createInvoice.invoiceDiscount,
+        )
+      : createInvoice.total;
   final paymentResult = await showTerminalPaymentConfirmationDialog(
     context,
-    createInvoice.total,
+    totalToPay,
     showCredit: hasCredit,
     allowMixedPayment: allowMixedPayment,
     initialMethod: initialMethod,
@@ -78,5 +86,15 @@ Future<void> startTerminalPayment(BuildContext context) async {
     mixedPayments: paymentResult.mixedPayments,
   );
 
-  context.read<WriteTerminalInvoiceCubit>().createSaleInvoice(finalInvoice);
+  final fiscalInvoice = await applyHondurasSarBuyerCaptureIfNeeded(
+    context,
+    finalInvoice,
+  );
+  if (fiscalInvoice == null) {
+    viewController.requestSearchFocus();
+    return;
+  }
+  if (!context.mounted) return;
+
+  context.read<WriteTerminalInvoiceCubit>().createSaleInvoice(fiscalInvoice);
 }

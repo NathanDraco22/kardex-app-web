@@ -1,4 +1,5 @@
 import 'package:kardex_app_front/src/tools/exports/pdf/pdf_template.dart';
+import 'package:kardex_app_front/src/tools/exports/pdf/templates/invoices/honduras_sar_invoice_pdf_template.dart';
 import 'package:kardex_app_front/src/tools/exports/pdf/templates/invoices/standard_invoice_pdf_template.dart';
 import 'package:kardex_business/kardex_business.dart';
 
@@ -24,11 +25,11 @@ class InvoicePdfTemplateFactory {
           displayConfig: displayConfig,
         );
       case InvoiceTemplateKind.hondurasSar:
-        // TODO(Fase 1): Implementar HondurasSarInvoicePdfTemplate.
-        return StandardInvoicePdfTemplate(
+        return HondurasSarInvoicePdfTemplate(
           invoice: invoice,
           branch: branch,
           displayConfig: displayConfig,
+          fiscalPolicy: fiscalPolicy,
         );
       case InvoiceTemplateKind.elSalvadorDteFactura:
       case InvoiceTemplateKind.elSalvadorDteCcf:

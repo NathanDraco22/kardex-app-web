@@ -75,6 +75,20 @@ enum ProductTaxCategory {
     }
     return ProductTaxCategory.taxed;
   }
+
+  /// Convierte la categoría tributaria de catálogo en la categoría de línea de venta.
+  TaxCategory toSaleTaxCategory() {
+    switch (this) {
+      case ProductTaxCategory.taxed:
+        return TaxCategory.taxed;
+      case ProductTaxCategory.exempt:
+        return TaxCategory.exempt;
+      case ProductTaxCategory.nonSubject:
+        return TaxCategory.nonSubject;
+      case ProductTaxCategory.zeroRate:
+        return TaxCategory.zeroRate;
+    }
+  }
 }
 
 /// Categoría tributaria de una línea de venta.

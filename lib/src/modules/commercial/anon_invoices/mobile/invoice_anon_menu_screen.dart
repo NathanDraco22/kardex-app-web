@@ -11,6 +11,7 @@ import 'package:kardex_app_front/src/modules/commercial/anon_invoices/cubits/wri
 import 'package:kardex_app_front/src/modules/commercial/client_invoices/widgets/dialogs/payment_confirmation_dialog.dart';
 import 'package:kardex_app_front/widgets/buttons/primary_menu_button.dart';
 import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
+import 'package:kardex_app_front/widgets/dialogs/fiscal/honduras_sar_buyer_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/viewers/invoice_viewer.dart';
 import 'package:kardex_app_front/widgets/text_field_date_selector.dart';
 import 'package:kardex_app_front/widgets/title_texfield.dart';
@@ -323,9 +324,14 @@ class _SendButton extends StatelessWidget {
               shiftId: getIt.isRegistered<ShiftCubit>() ? getIt<ShiftCubit>().activeShiftId : null,
             );
 
+            final totalToPay = projectFiscalTotalIfNeeded(
+              items: newInvoice.saleItems,
+              fallbackTotal: total,
+              invoiceDiscount: newInvoice.invoiceDiscount,
+            );
             final paymentResult = await showPaymentConfirmationDialog(
               context,
-              total,
+              totalToPay,
             );
 
             if (paymentResult == null) return;
@@ -335,8 +341,13 @@ class _SendButton extends StatelessWidget {
               paymentDetail: paymentResult.paymentDetail,
             );
             if (!context.mounted) return;
-            context.read<WriteAnonInvoiceCubit>().createNewAnonInvoice(
+            final fiscalInvoice = await applyHondurasSarBuyerCaptureIfNeeded(
+              context,
               newInvoice,
+            );
+            if (fiscalInvoice == null || !context.mounted) return;
+            context.read<WriteAnonInvoiceCubit>().createNewAnonInvoice(
+              fiscalInvoice,
             );
           },
           icon: const Icon(Icons.send),

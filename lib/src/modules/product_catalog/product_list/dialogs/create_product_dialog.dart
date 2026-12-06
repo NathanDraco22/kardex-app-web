@@ -85,6 +85,8 @@ class _CreateProductDialogState extends State<CreateProductDialog> {
     creationMap['trackUniqueIdInSale'] = widget.product?.trackUniqueIdInSale ?? false;
     creationMap['priceConditions'] =
         widget.product?.priceConditions.map((e) => e.toJson()).toList() ?? <Map<String, dynamic>>[];
+    creationMap['taxCategory'] = (widget.product?.taxCategory ?? ProductTaxCategory.taxed).apiValue;
+    creationMap['customTaxRate'] = widget.product?.customTaxRate;
   }
 
   @override

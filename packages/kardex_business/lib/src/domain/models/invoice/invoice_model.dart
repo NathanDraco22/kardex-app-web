@@ -323,6 +323,42 @@ class CreateInvoice extends BaseInvoice {
     );
   }
 
+  CreateInvoice copyWith({
+    ClientInfo? clientInfo,
+    InvoiceFiscalData? fiscalData,
+  }) {
+    return CreateInvoice(
+      branchId: branchId,
+      clientId: clientId,
+      clientInfo: clientInfo ?? this.clientInfo,
+      docNumber: docNumber,
+      orderNumber: orderNumber,
+      orderInfo: orderInfo,
+      saleItems: saleItems,
+      description: description,
+      amountPaid: amountPaid,
+      status: status,
+      paymentType: paymentType,
+      bankReference: bankReference,
+      paymentDetail: paymentDetail,
+      mixedPayments: mixedPayments,
+      discountType: discountType,
+      discountValue: discountValue,
+      itemDiscounts: itemDiscounts,
+      invoiceDiscount: invoiceDiscount,
+      totalCost: totalCost,
+      total: total,
+      createdBy: createdBy,
+      invoicedBy: invoicedBy,
+      shiftId: shiftId,
+      cancelledAt: cancelledAt,
+      cancelledBy: cancelledBy,
+      cancellationReason: cancellationReason,
+      cancellationRequestId: cancellationRequestId,
+      fiscalData: fiscalData ?? this.fiscalData,
+    );
+  }
+
   void ensureCostAndTotal({bool applyRounding = true}) {
     final shouldRound = applyRounding && InvoiceRounding.isEnabled;
     int newTotalCost = 0;

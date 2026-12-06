@@ -76,6 +76,8 @@ class OrdersDataSource with HttpService {
     String? paymentType,
     String? bankReference,
     Map<String, dynamic>? paymentDetail,
+    Map<String, dynamic>? fiscalData,
+    Map<String, dynamic>? clientInfo,
   }) async {
     final uri = HttpTools.generateUri("$_endpoint/make-invoice/$orderId");
     final headers = HttpTools.generateAuthHeaders();
@@ -86,6 +88,8 @@ class OrdersDataSource with HttpService {
         'paymentType': ?paymentType,
         'bankReference': ?bankReference,
         'paymentDetail': ?paymentDetail,
+        'fiscalData': ?fiscalData,
+        'clientInfo': ?clientInfo,
       },
       headers: headers,
     );

@@ -78,6 +78,10 @@ class ProviderContainer extends StatelessWidget {
     final importsDataSource = ImportsDataSource();
     final shiftsDataSource = ShiftsDataSource();
     final shiftCashMovementsDataSource = ShiftCashMovementsDataSource();
+    final fiscalAuthorizationsDataSource =
+        getIt.isRegistered<FiscalAuthorizationsDataSource>()
+            ? getIt<FiscalAuthorizationsDataSource>()
+            : FiscalAuthorizationsDataSource();
 
     return MultiRepositoryProvider(
       providers: [
@@ -113,6 +117,14 @@ class ProviderContainer extends StatelessWidget {
         ),
         RepositoryProvider(
           create: (context) => UnitScalesRepository(unitScaleDataSource),
+        ),
+        RepositoryProvider(
+          create: (context) =>
+              getIt.isRegistered<FiscalAuthorizationsRepository>()
+                  ? getIt<FiscalAuthorizationsRepository>()
+                  : FiscalAuthorizationsRepository(
+                      fiscalAuthorizationsDataSource,
+                    ),
         ),
 
         RepositoryProvider(

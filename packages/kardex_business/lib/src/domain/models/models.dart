@@ -16,6 +16,7 @@ export 'common/discount_type.dart';
 export 'common/entry_items.dart';
 export 'common/exit_items.dart';
 export 'common/fiscal_models.dart';
+export 'fiscal_authorization/fiscal_authorization_model.dart';
 export 'common/order_info.dart';
 export 'common/payment_detail.dart';
 export 'common/mixed_payment_part.dart';

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/src/tools/printers/invoice_printer.dart';
@@ -16,6 +17,9 @@ import 'package:kardex_app_front/widgets/gates/gates.dart';
 
 Future<void> showInvoiceViewerDialog(BuildContext context, InvoiceInDb invoice) async {
   final currentBranch = (getIt<AuthCubit>().state as Authenticated).branch;
+  final fiscalPolicy = getIt.isRegistered<AppSettingsCubit>()
+      ? getIt<AppSettingsCubit>().policy.fiscalPolicy
+      : null;
   final paperSize = await PrintManager.getLocalPaperSize();
   if (!context.mounted) return;
   await showAdaptiveViewer(
@@ -24,10 +28,24 @@ Future<void> showInvoiceViewerDialog(BuildContext context, InvoiceInDb invoice) 
       return _InvoiceViewer(
         invoice: invoice,
         branch: currentBranch,
-        onShare: () => shareInvoice(invoice, currentBranch, paperSize: paperSize),
-        onPrint: () => printInvoice(invoice, currentBranch, paperSize: paperSize),
+        onShare: () => shareInvoice(
+          invoice,
+          currentBranch,
+          paperSize: paperSize,
+          fiscalPolicy: fiscalPolicy,
+        ),
+        onPrint: () => printInvoice(
+          invoice,
+          currentBranch,
+          paperSize: paperSize,
+          fiscalPolicy: fiscalPolicy,
+        ),
         onExportPdf: () async {
-          final template = SingleInvoiceTemplate(invoice: invoice, branch: currentBranch);
+          final template = SingleInvoiceTemplate(
+            invoice: invoice,
+            branch: currentBranch,
+            fiscalPolicy: fiscalPolicy,
+          );
           await PdfExportTool.export(template, fileName: "factura_${invoice.docNumber}.pdf");
         },
       );
@@ -37,6 +55,9 @@ Future<void> showInvoiceViewerDialog(BuildContext context, InvoiceInDb invoice) 
 
 Future<void> showInvoiceViewerDialogFromDocNumber(BuildContext context, String docNumber) async {
   final currentBranch = (getIt<AuthCubit>().state as Authenticated).branch;
+  final fiscalPolicy = getIt.isRegistered<AppSettingsCubit>()
+      ? getIt<AppSettingsCubit>().policy.fiscalPolicy
+      : null;
   final paperSize = await PrintManager.getLocalPaperSize();
   if (!context.mounted) return;
 
@@ -69,10 +90,24 @@ Future<void> showInvoiceViewerDialogFromDocNumber(BuildContext context, String d
           return _InvoiceViewer(
             invoice: invoice,
             branch: currentBranch,
-            onShare: () => shareInvoice(invoice, currentBranch, paperSize: paperSize),
-            onPrint: () => printInvoice(invoice, currentBranch, paperSize: paperSize),
+            onShare: () => shareInvoice(
+              invoice,
+              currentBranch,
+              paperSize: paperSize,
+              fiscalPolicy: fiscalPolicy,
+            ),
+            onPrint: () => printInvoice(
+              invoice,
+              currentBranch,
+              paperSize: paperSize,
+              fiscalPolicy: fiscalPolicy,
+            ),
             onExportPdf: () async {
-              final template = SingleInvoiceTemplate(invoice: invoice, branch: currentBranch);
+              final template = SingleInvoiceTemplate(
+                invoice: invoice,
+                branch: currentBranch,
+                fiscalPolicy: fiscalPolicy,
+              );
               await PdfExportTool.export(template, fileName: "factura_${invoice.docNumber}.pdf");
             },
           );
@@ -84,6 +119,9 @@ Future<void> showInvoiceViewerDialogFromDocNumber(BuildContext context, String d
 
 Future<void> showInvoiceViewerDialogFromId(BuildContext context, String id) async {
   final currentBranch = (getIt<AuthCubit>().state as Authenticated).branch;
+  final fiscalPolicy = getIt.isRegistered<AppSettingsCubit>()
+      ? getIt<AppSettingsCubit>().policy.fiscalPolicy
+      : null;
   final paperSize = await PrintManager.getLocalPaperSize();
   if (!context.mounted) return;
 
@@ -116,10 +154,24 @@ Future<void> showInvoiceViewerDialogFromId(BuildContext context, String id) asyn
           return _InvoiceViewer(
             invoice: invoice,
             branch: currentBranch,
-            onShare: () => shareInvoice(invoice, currentBranch, paperSize: paperSize),
-            onPrint: () => printInvoice(invoice, currentBranch, paperSize: paperSize),
+            onShare: () => shareInvoice(
+              invoice,
+              currentBranch,
+              paperSize: paperSize,
+              fiscalPolicy: fiscalPolicy,
+            ),
+            onPrint: () => printInvoice(
+              invoice,
+              currentBranch,
+              paperSize: paperSize,
+              fiscalPolicy: fiscalPolicy,
+            ),
             onExportPdf: () async {
-              final template = SingleInvoiceTemplate(invoice: invoice, branch: currentBranch);
+              final template = SingleInvoiceTemplate(
+                invoice: invoice,
+                branch: currentBranch,
+                fiscalPolicy: fiscalPolicy,
+              );
               await PdfExportTool.export(template, fileName: "factura_${invoice.docNumber}.pdf");
             },
           );
@@ -537,6 +589,27 @@ class InvoiceViewerContent extends StatelessWidget {
                 branch.formattedRuc!,
                 style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
               ),
+            if (invoice.fiscalData != null && invoice.fiscalData!.fiscalNumber.isNotEmpty) ...[
+              Text(
+                "N.º Fiscal: ${invoice.fiscalData!.fiscalNumber}",
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey.shade800,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (invoice.fiscalData!.regime == 'hondurasSar')
+                Builder(
+                  builder: (context) {
+                    final cai = HondurasSarProps.fromMap(invoice.fiscalData!.props).cai;
+                    if (cai.isEmpty) return const SizedBox.shrink();
+                    return Text(
+                      "CAI: $cai",
+                      style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                    );
+                  },
+                ),
+            ],
             Builder(
               builder: (context) {
                 final label = Text(

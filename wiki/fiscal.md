@@ -246,5 +246,6 @@ Cubre:
 | Fase | Alcance | Estado |
 | :--- | :--- | :--- |
 | **Fase 0** | Contratos en `kardex_business`, `FiscalPolicy`, `FiscalInvoiceTemplatePolicy`, factorías PDF/ticket y pruebas base | **Completada** |
-| **Fase 1** | Régimen Honduras SAR (CAI, rangos, `HondurasSarInvoicePdfTemplate`, `generateHondurasSarInvoiceTicketPdf`, UI de configuración) | Pendiente |
+| **Fase 1A** | Régimen **Honduras SAR (Autoimpresor / CAI)** para Factura `01`: `HondurasSarModels`, `HondurasSarTaxPolicy`, `HondurasSarValidationPolicy`, `AmountToWordsEsHn`, `HondurasSarInvoicePdfTemplate`, `generateHondurasSarInvoiceTicketPdf`, `HondurasSarBuyerDialog`, `ProductFiscalFields`, `FiscalSettingsDialog` y `HondurasCaiAuthorizationsDialog`. Ver [documentación de Fase 1A](../../NUEVAS_FEATURES/facturacion_electronica/implementation_doc/01_fase1a_honduras_sar.md). | **Completada** (`37 passed`) |
+| **Fase 1B** | Nota de Crédito (`06`) Honduras SAR para devoluciones vinculadas a factura origen | Pendiente |
 | **Fase 2** | Régimen El Salvador DTE (`ElSalvadorDteInvoicePdfTemplate`, `generateElSalvadorDteInvoiceTicketPdf`, QR y JSON DTE) | Pendiente |
