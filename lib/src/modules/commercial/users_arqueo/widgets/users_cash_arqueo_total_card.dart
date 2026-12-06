@@ -156,14 +156,23 @@ class _UsersCashArqueoTotalCardState extends State<UsersCashArqueoTotalCard> {
                         )
                       : const SizedBox.shrink(),
                 ),
+                if (summary.initialBalanceTotal > 0) ...[
+                  const SizedBox(height: 8),
+                  UserCashArqueoInitialBalanceBanner(
+                    amount: summary.initialBalanceTotal,
+                    count: summary.initialBalanceCount,
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
                       child: UserCashArqueoMovementTile(
                         label: 'Entradas de Caja',
-                        amount: summary.cashInMovementsTotal,
-                        count: summary.cashInMovementsCount,
+                        amount: summary.regularCashInMovementsTotal,
+                        count:
+                            summary.cashInMovementsCount -
+                            summary.initialBalanceCount,
                         accent: AppThemeTokens.success,
                         icon: Icons.south_west_rounded,
                       ),

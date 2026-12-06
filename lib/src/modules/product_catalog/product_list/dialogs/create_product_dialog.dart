@@ -79,6 +79,7 @@ class _CreateProductDialogState extends State<CreateProductDialog> {
     creationMap['isActive'] = widget.product?.isActive ?? true;
     creationMap['hasIva'] = widget.product?.hasIva ?? false;
     creationMap['altCode'] = widget.product?.altCode ?? "";
+    creationMap['name2'] = widget.product?.name2 ?? "";
     creationMap['productType'] = (widget.product?.productType ?? ProductType.item).apiValue;
     creationMap['trackExpirationAndBatchInInvoice'] = widget.product?.trackExpirationAndBatchInInvoice ?? false;
     creationMap['trackUniqueIdInSale'] = widget.product?.trackUniqueIdInSale ?? false;

@@ -1,3 +1,4 @@
+import 'package:kardex_business/src/core/policies/cash_movements/cash_movement_policy.dart';
 import 'package:kardex_business/src/domain/models/common/sale_item_model.dart';
 import 'package:kardex_business/src/domain/models/receipt/receipt_model.dart';
 import 'package:kardex_business/src/domain/models/reports/totals_result.dart';
@@ -21,6 +22,8 @@ class UserCashArqueoSummary {
     this.cashReceiptsCount = 0,
     this.cashInMovementsTotal = 0,
     this.cashInMovementsCount = 0,
+    this.initialBalanceTotal = 0,
+    this.initialBalanceCount = 0,
     this.cashOutMovementsTotal = 0,
     this.cashOutMovementsCount = 0,
     this.devolutionTotal = 0,
@@ -41,6 +44,8 @@ class UserCashArqueoSummary {
   final int cashReceiptsCount;
   final int cashInMovementsTotal;
   final int cashInMovementsCount;
+  final int initialBalanceTotal;
+  final int initialBalanceCount;
   final int cashOutMovementsTotal;
   final int cashOutMovementsCount;
   final int devolutionTotal;
@@ -48,9 +53,14 @@ class UserCashArqueoSummary {
   final int creditNoteTotal;
   final int creditNoteCount;
 
+  /// Entradas de caja regulares: excluye el saldo inicial, que sí forma
+  /// parte de [cashInMovementsTotal] por compatibilidad con el backend.
+  int get regularCashInMovementsTotal =>
+      cashInMovementsTotal - initialBalanceTotal;
+
   /// Efectivo neto del usuario:
-  /// facturas contado + abonos contado + entradas - salidas
-  /// - devoluciones confirmadas.
+  /// facturas contado + abonos contado + entradas (incluye saldo inicial)
+  /// - salidas - devoluciones confirmadas.
   ///
   /// Las notas de crédito de monto son informativas y no afectan el efectivo.
   int get netCash =>
@@ -108,6 +118,8 @@ class UserCashArqueoPolicy {
     int cashInvoicesTotal,
     int cashReceiptsTotal,
     int cashInTotal,
+    int regularCashInTotal,
+    int initialBalanceTotal,
     int cashOutTotal,
     int devolutionTotal,
     int expectedCash,
@@ -121,17 +133,22 @@ class UserCashArqueoPolicy {
         .fold<int>(0, (prev, rec) => prev + rec.total);
 
     var cashInTotal = 0;
+    var initialBalanceTotal = 0;
     var cashOutTotal = 0;
     for (final movement in result.shiftCashMovements) {
       if (movement.isDeleted) continue;
       switch (movement.type) {
         case CashMovementType.inMovement:
           cashInTotal += movement.amount;
+          if (CashMovementPolicy.isOpeningBalance(movement)) {
+            initialBalanceTotal += movement.amount;
+          }
         case CashMovementType.outMovement:
           cashOutTotal += movement.amount;
       }
     }
 
+    final regularCashInTotal = cashInTotal - initialBalanceTotal;
     final devolutionTotal = result.devolutionTotal;
     final expectedCash =
         cashInvoicesTotal + cashReceiptsTotal + cashInTotal - cashOutTotal - devolutionTotal;
@@ -139,6 +156,8 @@ class UserCashArqueoPolicy {
       cashInvoicesTotal: cashInvoicesTotal,
       cashReceiptsTotal: cashReceiptsTotal,
       cashInTotal: cashInTotal,
+      regularCashInTotal: regularCashInTotal,
+      initialBalanceTotal: initialBalanceTotal,
       cashOutTotal: cashOutTotal,
       devolutionTotal: devolutionTotal,
       expectedCash: expectedCash,
@@ -244,6 +263,8 @@ class UserCashArqueoPolicy {
 
     var cashInMovementsTotal = 0;
     var cashInMovementsCount = 0;
+    var initialBalanceTotal = 0;
+    var initialBalanceCount = 0;
     var cashOutMovementsTotal = 0;
     var cashOutMovementsCount = 0;
     for (final movement in result.shiftCashMovements) {
@@ -253,6 +274,10 @@ class UserCashArqueoPolicy {
         case CashMovementType.inMovement:
           cashInMovementsTotal += movement.amount;
           cashInMovementsCount += 1;
+          if (CashMovementPolicy.isOpeningBalance(movement)) {
+            initialBalanceTotal += movement.amount;
+            initialBalanceCount += 1;
+          }
         case CashMovementType.outMovement:
           cashOutMovementsTotal += movement.amount;
           cashOutMovementsCount += 1;
@@ -272,6 +297,8 @@ class UserCashArqueoPolicy {
       cashReceiptsCount: cashReceiptsCount,
       cashInMovementsTotal: cashInMovementsTotal,
       cashInMovementsCount: cashInMovementsCount,
+      initialBalanceTotal: initialBalanceTotal,
+      initialBalanceCount: initialBalanceCount,
       cashOutMovementsTotal: cashOutMovementsTotal,
       cashOutMovementsCount: cashOutMovementsCount,
       devolutionTotal: result.devolutionTotal,
@@ -299,6 +326,8 @@ class UserCashArqueoPolicy {
     var cashReceiptsCount = 0;
     var cashInMovementsTotal = 0;
     var cashInMovementsCount = 0;
+    var initialBalanceTotal = 0;
+    var initialBalanceCount = 0;
     var cashOutMovementsTotal = 0;
     var cashOutMovementsCount = 0;
     var devolutionTotal = 0;
@@ -319,6 +348,8 @@ class UserCashArqueoPolicy {
       cashReceiptsCount += summary.cashReceiptsCount;
       cashInMovementsTotal += summary.cashInMovementsTotal;
       cashInMovementsCount += summary.cashInMovementsCount;
+      initialBalanceTotal += summary.initialBalanceTotal;
+      initialBalanceCount += summary.initialBalanceCount;
       cashOutMovementsTotal += summary.cashOutMovementsTotal;
       cashOutMovementsCount += summary.cashOutMovementsCount;
       devolutionTotal += summary.devolutionTotal;
@@ -340,6 +371,8 @@ class UserCashArqueoPolicy {
       cashReceiptsCount: cashReceiptsCount,
       cashInMovementsTotal: cashInMovementsTotal,
       cashInMovementsCount: cashInMovementsCount,
+      initialBalanceTotal: initialBalanceTotal,
+      initialBalanceCount: initialBalanceCount,
       cashOutMovementsTotal: cashOutMovementsTotal,
       cashOutMovementsCount: cashOutMovementsCount,
       devolutionTotal: devolutionTotal,

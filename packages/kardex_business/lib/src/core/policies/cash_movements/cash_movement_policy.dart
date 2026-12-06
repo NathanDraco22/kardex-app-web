@@ -1,3 +1,5 @@
+import 'package:kardex_business/src/domain/models/shift_cash_movement_model/shift_cash_movement_model.dart';
+
 /// Motivos por los que un movimiento de caja no puede anularse.
 enum CashMovementDeletionError {
   /// No se pudo resolver el usuario autenticado.
@@ -43,9 +45,64 @@ class CashMovementDeletionDecision {
 class CashMovementPolicy {
   const CashMovementPolicy();
 
+  /// Motivo canónico de un movimiento de caja de saldo inicial.
+  ///
+  /// Coincide con el texto del chip del diálogo de creación. La comparación
+  /// ignora mayúsculas/minúsculas y espacios extra mediante [normalizeReason].
+  static const String openingBalanceReason = 'Saldo Inicial';
+
+  static const String _openingBalanceNormalized = 'saldo inicial';
+
   /// Indica si el movimiento está vinculado a un turno real.
   static bool hasShift(String? shiftId) {
     return shiftId != null && shiftId.trim().isNotEmpty;
+  }
+
+  /// Normaliza un motivo para compararlo: recorta extremos, colapsa los
+  /// espacios internos y pasa a minúsculas.
+  static String normalizeReason(String reason) {
+    return reason.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+  }
+
+  /// Un saldo inicial es una entrada cuyo motivo es "Saldo Inicial"
+  /// (sin importar mayúsculas ni espacios). Las salidas nunca clasifican.
+  static bool isOpeningBalance(ShiftCashMovementInDb movement) {
+    return movement.type == CashMovementType.inMovement &&
+        normalizeReason(movement.reason) == _openingBalanceNormalized;
+  }
+
+  /// Movimientos activos que representan saldo inicial.
+  static List<ShiftCashMovementInDb> openingBalanceMovements(
+    Iterable<ShiftCashMovementInDb> movements,
+  ) {
+    return movements
+        .where((movement) => !movement.isDeleted && isOpeningBalance(movement))
+        .toList();
+  }
+
+  /// Movimientos activos que no representan saldo inicial.
+  static List<ShiftCashMovementInDb> regularMovements(
+    Iterable<ShiftCashMovementInDb> movements,
+  ) {
+    return movements
+        .where((movement) => !movement.isDeleted && !isOpeningBalance(movement))
+        .toList();
+  }
+
+  /// Suma de los movimientos activos de saldo inicial (en centavos).
+  static int openingBalanceTotal(
+    Iterable<ShiftCashMovementInDb> movements,
+  ) {
+    return openingBalanceMovements(
+      movements,
+    ).fold<int>(0, (total, movement) => total + movement.amount);
+  }
+
+  /// Cantidad de movimientos activos de saldo inicial.
+  static int openingBalanceCount(
+    Iterable<ShiftCashMovementInDb> movements,
+  ) {
+    return openingBalanceMovements(movements).length;
   }
 
   CashMovementDeletionDecision deletionDecision({

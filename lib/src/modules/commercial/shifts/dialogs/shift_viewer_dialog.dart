@@ -89,6 +89,14 @@ class _ShiftViewerDialogState extends State<ShiftViewerDialog> {
     final arqueo = _arqueo;
     if (arqueo == null) return _shift;
     final t = arqueo.totals;
+    // Compatibilidad: en turnos antiguos el backend puede no haber guardado
+    // los campos de saldo inicial. Si la lista está disponible, se recalcula.
+    final initialBalanceTotal = CashMovementPolicy.openingBalanceTotal(
+      arqueo.cashMovements,
+    );
+    final initialBalanceCount = CashMovementPolicy.openingBalanceCount(
+      arqueo.cashMovements,
+    );
     return ShiftInDb(
       id: _shift.id,
       branchId: _shift.branchId,
@@ -128,6 +136,8 @@ class _ShiftViewerDialogState extends State<ShiftViewerDialog> {
       creditNoteCount: t.creditNoteCount,
       cashInTotal: t.cashInTotal,
       cashOutTotal: t.cashOutTotal,
+      initialBalanceTotal: initialBalanceTotal,
+      initialBalanceCount: initialBalanceCount,
       expectedCash: t.expectedCash,
       totalTransfers: t.totalTransfers,
       totalCardsAndOthers: t.totalCardsAndOthers,
@@ -408,6 +418,12 @@ class _ShiftViewerDialogState extends State<ShiftViewerDialog> {
             title: 'Caja Física (Efectivo)',
             children: [
               _row('Fondo inicial', data.initialCash, prefix: '+'),
+              if (data.initialBalanceTotal > 0)
+                _row(
+                  'Saldo inicial',
+                  data.initialBalanceTotal,
+                  prefix: '+',
+                ),
               _row(
                 'Facturas en efectivo (${data.invoiceCount})',
                 data.invoiceCashTotal,
@@ -418,7 +434,11 @@ class _ShiftViewerDialogState extends State<ShiftViewerDialog> {
                 data.receiptCashTotal,
                 prefix: '+',
               ),
-              _row('Entradas de caja', data.cashInTotal, prefix: '+'),
+              _row(
+                'Entradas de caja',
+                data.cashInTotal - data.initialBalanceTotal,
+                prefix: '+',
+              ),
               _row(
                 'Devoluciones (${data.devolutionCount})',
                 data.devolutionTotal,
@@ -514,7 +534,12 @@ class _ShiftViewerDialogState extends State<ShiftViewerDialog> {
               const Divider(height: 16),
               _row('Total de Ventas (contado)', data.invoiceCashSalesTotal),
               _row('Total de Recibos (abonos)', data.receiptTotal),
-              _row('Ingresos a caja', data.cashInTotal),
+              if (data.initialBalanceTotal > 0)
+                _row('Saldo inicial', data.initialBalanceTotal),
+              _row(
+                'Ingresos a caja',
+                data.cashInTotal - data.initialBalanceTotal,
+              ),
               _row('Egresos / Salidas de caja', -data.cashOutTotal),
               if (data.devolutionTotal > 0) _row('Devoluciones', -data.devolutionTotal),
               const Divider(height: 16),
@@ -588,109 +613,157 @@ class _ShiftViewerDialogState extends State<ShiftViewerDialog> {
     if (_loading && _arqueo == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    final list = (_arqueo?.cashMovements ?? const <ShiftCashMovementInDb>[])
+    final all = (_arqueo?.cashMovements ?? const <ShiftCashMovementInDb>[])
         .where((m) => !m.isDeleted)
         .toList();
+    final openingMovements = CashMovementPolicy.openingBalanceMovements(all);
+    final regularMovements = CashMovementPolicy.regularMovements(all);
 
     return Column(
       children: [
         _buildCreateMovementButton(isOpen),
         const SizedBox(height: 8),
         Expanded(
-          child: list.isEmpty
+          child: all.isEmpty
               ? const Center(
                   child: Text(
                     'No hay movimientos manuales registrados en este turno.',
                     style: TextStyle(color: Colors.black54),
                   ),
                 )
-              : ListView.separated(
-                  itemCount: list.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final m = list[index];
-                    final isIn = m.type == CashMovementType.inMovement;
-                    final color = isIn ? AppThemeTokens.success : AppThemeTokens.danger;
-                    return Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+              : ListView(
+                  children: [
+                    if (openingMovements.isNotEmpty) ...[
+                      _movementSectionHeader(
+                        'Saldo Inicial',
+                        openingMovements.length,
                       ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isIn
-                                ? Icons.arrow_downward_rounded
-                                : Icons.arrow_upward_rounded,
-                            color: color,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '#${m.docNumber} • ${m.reason}',
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  '${m.type.display} • ${m.createdBy.name}'
-                                  '${m.registerAsExpense ? " • Gasto (${m.expenseCategory ?? 'General'})" : ""}',
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    color: Color(0xFF64748B),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            '${isIn ? '+' : '-'}${NumberFormatter.convertToMoneyLike(m.amount)}',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: color,
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Imprimir movimiento',
-                            onPressed: () {
-                              final branch = getIt<AuthCubit>().currentBranch;
-                              if (branch == null) return;
-                              printCashMovementTicket(
-                                m,
-                                branch,
-                                shiftDocNumber: _shift.docNumber,
-                              );
-                            },
-                            icon: const Icon(
-                              Icons.print_rounded,
-                              size: 20,
-                            ),
-                          ),
-                          if (isOpen)
-                            IconButton(
-                              tooltip: 'Eliminar movimiento',
-                              onPressed: () => _deleteMovement(m),
-                              icon: const Icon(
-                                Icons.delete_outline_rounded,
-                                color: AppThemeTokens.danger,
-                                size: 20,
-                              ),
-                            ),
-                        ],
+                      for (final m in openingMovements) ...[
+                        _buildMovementTile(m, isOpen),
+                        const SizedBox(height: 8),
+                      ],
+                      const SizedBox(height: 4),
+                    ],
+                    if (regularMovements.isNotEmpty) ...[
+                      _movementSectionHeader(
+                        'Movimientos de caja',
+                        regularMovements.length,
                       ),
-                    );
-                  },
+                      for (final m in regularMovements) ...[
+                        _buildMovementTile(m, isOpen),
+                        const SizedBox(height: 8),
+                      ],
+                    ],
+                  ],
                 ),
         ),
       ],
+    );
+  }
+
+  Widget _movementSectionHeader(String title, int count) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Text(
+            title,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(width: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE2E8F0),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '$count',
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF475569),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMovementTile(ShiftCashMovementInDb m, bool isOpen) {
+    final isIn = m.type == CashMovementType.inMovement;
+    final color = isIn ? AppThemeTokens.success : AppThemeTokens.danger;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isIn ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+            color: color,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '#${m.docNumber} • ${m.reason}',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  '${m.type.display} • ${m.createdBy.name}'
+                  '${m.registerAsExpense ? " • Gasto (${m.expenseCategory ?? 'General'})" : ""}',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            '${isIn ? '+' : '-'}${NumberFormatter.convertToMoneyLike(m.amount)}',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Imprimir movimiento',
+            onPressed: () {
+              final branch = getIt<AuthCubit>().currentBranch;
+              if (branch == null) return;
+              printCashMovementTicket(
+                m,
+                branch,
+                shiftDocNumber: _shift.docNumber,
+              );
+            },
+            icon: const Icon(Icons.print_rounded, size: 20),
+          ),
+          if (isOpen)
+            IconButton(
+              tooltip: 'Eliminar movimiento',
+              onPressed: () => _deleteMovement(m),
+              icon: const Icon(
+                Icons.delete_outline_rounded,
+                color: AppThemeTokens.danger,
+                size: 20,
+              ),
+            ),
+        ],
+      ),
     );
   }
 

@@ -72,12 +72,24 @@ Future<Uint8List> generateUserOperationsTicketPdf({
 
   final cashInvoicesTotal = cashInvoices.fold<int>(0, (prev, inv) => prev + inv.total);
   final cashReceiptsTotal = cashReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
-  final cashInMovements = activeMovements.where((m) => m.type == CashMovementType.inMovement).toList();
-  final cashOutMovements = activeMovements.where((m) => m.type == CashMovementType.outMovement).toList();
+  final openingMovements = CashMovementPolicy.openingBalanceMovements(activeMovements);
+  final regularMovementList = CashMovementPolicy.regularMovements(activeMovements);
+  final cashInMovements = regularMovementList
+      .where((m) => m.type == CashMovementType.inMovement)
+      .toList();
+  final cashOutMovements = regularMovementList
+      .where((m) => m.type == CashMovementType.outMovement)
+      .toList();
+  final initialBalanceTotal = CashMovementPolicy.openingBalanceTotal(activeMovements);
   final cashInTotal = cashInMovements.fold<int>(0, (prev, m) => prev + m.amount);
   final cashOutTotal = cashOutMovements.fold<int>(0, (prev, m) => prev + m.amount);
   final devolutionTotal = result.devolutionTotal;
-  final netCash = cashInvoicesTotal + cashReceiptsTotal + cashInTotal - cashOutTotal - devolutionTotal;
+  final netCash = cashInvoicesTotal +
+      cashReceiptsTotal +
+      initialBalanceTotal +
+      cashInTotal -
+      cashOutTotal -
+      devolutionTotal;
 
   final cardInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.card).toList();
   final cardReceipts = activeReceipts.where((rec) => rec.paymentMethod == PaymentMethod.card).toList();
@@ -219,6 +231,13 @@ Future<Uint8List> generateUserOperationsTicketPdf({
             NumberFormatter.convertToMoneyLike(cashReceiptsTotal),
           ),
           pw.SizedBox(height: 2),
+          if (initialBalanceTotal > 0) ...[
+            row(
+              'Saldo inicial (${openingMovements.length}):',
+              NumberFormatter.convertToMoneyLike(initialBalanceTotal),
+            ),
+            pw.SizedBox(height: 2),
+          ],
           row(
             'Entradas caja (${cashInMovements.length}):',
             NumberFormatter.convertToMoneyLike(cashInTotal),

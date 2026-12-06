@@ -54,6 +54,7 @@ class RouteNames {
   static const invoiceCancellationRequests = 'invoice-cancellation-requests';
   static const receiptCancellationRequests = 'receipt-cancellation-requests';
   static const shifts = 'shifts';
+  static const cashMovements = 'cash-movements';
   static const productPriceSetting = 'product-price-setting';
   static const commercialProductMovements = 'commercial-product-movements';
   static const proformaHistory = 'proforma-history';

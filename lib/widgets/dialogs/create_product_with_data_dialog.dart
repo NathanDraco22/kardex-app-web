@@ -119,6 +119,7 @@ class _CreateProductWithDataDialogState extends State<CreateProductWithDataDialo
     _creationMap['isActive'] = true;
     _creationMap['hasIva'] = false;
     _creationMap['altCode'] = "";
+    _creationMap['name2'] = "";
     _creationMap['productType'] = ProductType.item.apiValue;
     _creationMap['priceConditions'] = <Map<String, dynamic>>[];
   }
@@ -176,6 +177,7 @@ class _FormContentState extends State<_FormContent> {
   late TextEditingController _unitController;
   late TextEditingController _codeController;
   late TextEditingController _altCodeController;
+  late TextEditingController _name2Controller;
 
   ImageProvider? _currentImageProvider;
   Uint8List? _selectedImageBytes;
@@ -192,6 +194,9 @@ class _FormContentState extends State<_FormContent> {
     _unitController = TextEditingController();
     _codeController = TextEditingController();
     _altCodeController = TextEditingController();
+    _name2Controller = TextEditingController(
+      text: widget.creationMap['name2'] as String? ?? '',
+    );
     widget.creationMap['productType'] = _selectedType.apiValue;
   }
 
@@ -228,6 +233,7 @@ class _FormContentState extends State<_FormContent> {
     _unitController.dispose();
     _codeController.dispose();
     _altCodeController.dispose();
+    _name2Controller.dispose();
     super.dispose();
   }
 
@@ -353,6 +359,7 @@ class _FormContentState extends State<_FormContent> {
               unitController: _unitController,
               codeController: _codeController,
               altCodeController: _altCodeController,
+              name2Controller: _name2Controller,
               quantityController: _quantityController,
               costController: _costController,
               priceController: _priceController,
@@ -415,6 +422,7 @@ class _FormContentState extends State<_FormContent> {
               unitController: _unitController,
               codeController: _codeController,
               altCodeController: _altCodeController,
+              name2Controller: _name2Controller,
               quantityController: _quantityController,
               costController: _costController,
               priceController: _priceController,
@@ -440,6 +448,7 @@ class _InnerContent extends StatelessWidget {
     required this.unitController,
     required this.codeController,
     required this.altCodeController,
+    required this.name2Controller,
     required this.quantityController,
     required this.costController,
     required this.priceController,
@@ -457,6 +466,7 @@ class _InnerContent extends StatelessWidget {
   final TextEditingController unitController;
   final TextEditingController codeController;
   final TextEditingController altCodeController;
+  final TextEditingController name2Controller;
   final TextEditingController quantityController;
   final TextEditingController costController;
   final TextEditingController priceController;
@@ -555,6 +565,25 @@ class _InnerContent extends StatelessWidget {
               return null;
             },
           ),
+          if (context.watch<AppSettingsCubit>().policy.showProductName2Field) ...[
+            const SizedBox(height: 8),
+            Builder(
+              builder: (context) {
+                final policy = context.watch<AppSettingsCubit>().policy;
+                return TitleTextField(
+                  key: const ValueKey("product_name2"),
+                  controller: name2Controller,
+                  textCapitalization: TextCapitalization.words,
+                  onEditingComplete: () => FocusScope.of(context).nextFocus(),
+                  title: "${policy.productName2Label} (Opcional)",
+                  validator: (value) {
+                    creationMap['name2'] = value?.trim() ?? "";
+                    return null;
+                  },
+                );
+              },
+            ),
+          ],
           const SizedBox(height: 8),
           Row(
             children: [

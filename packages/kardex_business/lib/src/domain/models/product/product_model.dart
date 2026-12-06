@@ -55,6 +55,7 @@ class PriceCondition {
 
 class BaseProduct {
   final String name;
+  final String name2;
   final String? description;
   final String code;
   final String altCode;
@@ -111,6 +112,7 @@ class BaseProduct {
 
   BaseProduct({
     required this.name,
+    this.name2 = "",
     this.description,
     this.code = "",
     this.altCode = "",
@@ -137,6 +139,7 @@ class BaseProduct {
     final rawPriceFactor = (json['priceUnitFactor'] as num?)?.toInt() ?? 1;
     return BaseProduct(
       name: json['name'] as String,
+      name2: json['name2'] as String? ?? "",
       description: json['description'] as String?,
       code: json['code'] as String? ?? "",
       altCode: json['altCode'] as String? ?? "",
@@ -170,6 +173,7 @@ class BaseProduct {
   Map<String, dynamic> toJson() {
     return {
       'name': name,
+      'name2': name2,
       'description': description,
       'code': code,
       'altCode': altCode,
@@ -197,6 +201,7 @@ class BaseProduct {
 class CreateProduct extends BaseProduct {
   CreateProduct({
     required super.name,
+    super.name2,
     super.description,
     super.code,
     super.altCode,
@@ -223,6 +228,7 @@ class CreateProduct extends BaseProduct {
     final rawPriceFactor = (json['priceUnitFactor'] as num?)?.toInt() ?? 1;
     return CreateProduct(
       name: json['name'] as String,
+      name2: json['name2'] as String? ?? "",
       description: json['description'] as String?,
       code: json['code'] as String? ?? "",
       altCode: json['altCode'] as String? ?? "",
@@ -256,6 +262,7 @@ class CreateProduct extends BaseProduct {
   CreateProduct copyWithNewImage(String newImageUrl) {
     return CreateProduct(
       name: name,
+      name2: name2,
       description: description,
       code: code,
       altCode: altCode,
@@ -282,6 +289,7 @@ class CreateProduct extends BaseProduct {
 
 class UpdateProduct {
   final String? name;
+  final String? name2;
   final String? description;
   final String? code;
   final String? altCode;
@@ -306,6 +314,7 @@ class UpdateProduct {
 
   UpdateProduct({
     this.name,
+    this.name2,
     this.description,
     this.code,
     this.altCode,
@@ -331,6 +340,7 @@ class UpdateProduct {
   factory UpdateProduct.fromJson(Map json) {
     return UpdateProduct(
       name: json['name'] as String?,
+      name2: json['name2'] as String?,
       description: json['description'] as String?,
       code: json['code'] as String?,
       altCode: json['altCode'] as String?,
@@ -366,6 +376,7 @@ class UpdateProduct {
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = {
       'name': name,
+      'name2': name2,
       'description': description,
       'code': code,
       'altCode': altCode,
@@ -401,6 +412,7 @@ class ProductInDb extends BaseProduct {
   ProductInDb({
     required this.id,
     required super.name,
+    super.name2,
     super.description,
     super.code,
     super.altCode,
@@ -431,6 +443,7 @@ class ProductInDb extends BaseProduct {
     return ProductInDb(
       id: json['id'] as String,
       name: json['name'] as String,
+      name2: json['name2'] as String? ?? "",
       description: json['description'] as String?,
       code: json['code'] as String? ?? "",
       altCode: json['altCode'] as String? ?? "",
@@ -484,6 +497,7 @@ class ProductInDbInBranch extends ProductInDb {
   ProductInDbInBranch({
     required super.id,
     required super.name,
+    super.name2,
     super.description,
     super.code,
     super.altCode,
@@ -516,6 +530,7 @@ class ProductInDbInBranch extends ProductInDb {
     return ProductInDbInBranch(
       id: json['id'],
       name: json['name'],
+      name2: json['name2'] as String? ?? "",
       description: json['description'],
       code: json['code'] as String? ?? "",
       altCode: json['altCode'] as String? ?? "",
@@ -562,6 +577,7 @@ class ProductInDbInBranch extends ProductInDb {
   ProductInDbInBranch copyWith({
     String? id,
     String? name,
+    String? name2,
     String? description,
     String? code,
     String? altCode,
@@ -591,6 +607,7 @@ class ProductInDbInBranch extends ProductInDb {
     return ProductInDbInBranch(
       id: id ?? this.id,
       name: name ?? this.name,
+      name2: name2 ?? this.name2,
       description: description ?? this.description,
       code: code ?? this.code,
       altCode: altCode ?? this.altCode,

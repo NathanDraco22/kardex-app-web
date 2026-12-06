@@ -92,6 +92,16 @@ final class AppSettingsPolicy {
   bool get usePriceConditions => settings.usePriceConditions;
   bool get useExtraPrices => settings.useExtraPrices;
 
+  // ── Segundo nombre de producto ──────────────────────────────────────────
+
+  /// Solo controla si el campo `name2` se muestra en los formularios de
+  /// producto. No altera datos, búsquedas ni impresiones.
+  bool get showProductName2Field => settings.useProductName2;
+
+  /// Etiqueta visual configurable del campo `name2` (máximo 16 caracteres).
+  String get productName2Label =>
+      AppSettingModel.normalizeProductName2Label(settings.productName2Label);
+
   /// Nivel máximo de precio activo: 6 con precios extra, 4 sin ellos.
   int get maxPriceLevel => useExtraPrices ? 6 : 4;
 

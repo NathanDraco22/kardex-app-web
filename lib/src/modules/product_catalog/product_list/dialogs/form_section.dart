@@ -19,6 +19,7 @@ class _FormContentState extends State<_FormContent> {
   late WordChipTextController controller;
   late TextEditingController _codeController;
   late TextEditingController _altCodeController;
+  late TextEditingController _name2Controller;
   late TextEditingController _unitController;
   late TextEditingController _initialPriceController;
   late TextEditingController _initialCostController;
@@ -44,6 +45,10 @@ class _FormContentState extends State<_FormContent> {
     );
     _altCodeController = TextEditingController(
       text: widget.currentProduct?.altCode ?? '',
+    );
+    _name2Controller = TextEditingController(
+      text: widget.currentProduct?.name2 ??
+          (widget.creationMap['name2'] as String? ?? ''),
     );
     _initialPriceController = TextEditingController();
     _initialCostController = TextEditingController();
@@ -72,6 +77,7 @@ class _FormContentState extends State<_FormContent> {
     controller.dispose();
     _codeController.dispose();
     _altCodeController.dispose();
+    _name2Controller.dispose();
     _unitController.dispose();
     _initialPriceController.dispose();
     _initialCostController.dispose();
@@ -271,6 +277,7 @@ class _FormContentState extends State<_FormContent> {
               controller: controller,
               codeController: _codeController,
               altCodeController: _altCodeController,
+              name2Controller: _name2Controller,
               unitController: _unitController,
               initialPriceController: _initialPriceController,
               initialCostController: _initialCostController,
@@ -338,6 +345,7 @@ class _FormContentState extends State<_FormContent> {
               controller: controller,
               codeController: _codeController,
               altCodeController: _altCodeController,
+              name2Controller: _name2Controller,
               unitController: _unitController,
               initialPriceController: _initialPriceController,
               initialCostController: _initialCostController,
@@ -361,6 +369,7 @@ class _InnerContent extends StatelessWidget {
     required this.controller,
     required this.codeController,
     required this.altCodeController,
+    required this.name2Controller,
     required this.unitController,
     required this.initialPriceController,
     required this.initialCostController,
@@ -376,6 +385,7 @@ class _InnerContent extends StatelessWidget {
   final WordChipTextController controller;
   final TextEditingController codeController;
   final TextEditingController altCodeController;
+  final TextEditingController name2Controller;
   final TextEditingController unitController;
   final TextEditingController initialPriceController;
   final TextEditingController initialCostController;
@@ -468,6 +478,25 @@ class _InnerContent extends StatelessWidget {
               return null;
             },
           ),
+          if (context.watch<AppSettingsCubit>().policy.showProductName2Field) ...[
+            const SizedBox(height: 8),
+            Builder(
+              builder: (context) {
+                final policy = context.watch<AppSettingsCubit>().policy;
+                return TitleTextField(
+                  key: const ValueKey("product_name2"),
+                  controller: name2Controller,
+                  textCapitalization: TextCapitalization.words,
+                  onEditingComplete: () => FocusScope.of(context).nextFocus(),
+                  title: "${policy.productName2Label} (Opcional)",
+                  validator: (value) {
+                    widget.creationMap['name2'] = value?.trim() ?? "";
+                    return null;
+                  },
+                );
+              },
+            ),
+          ],
           const SizedBox(height: 8),
 
           Row(

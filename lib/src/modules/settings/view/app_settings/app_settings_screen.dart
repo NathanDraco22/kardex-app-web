@@ -16,6 +16,7 @@ import 'package:kardex_app_front/src/tools/uploaders/image_uploader.dart';
 import 'currency_settings_dialog.dart';
 import 'extra_prices_disable_confirmation_dialog.dart';
 import 'price_labels_settings_dialog.dart';
+import 'product_name2_label_settings_dialog.dart';
 import 'tax_id_label_settings_dialog.dart';
 import 'tax_settings_dialog.dart';
 
@@ -65,6 +66,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   bool _useClientPreferredPrices = true;
   bool _usePriceConditions = false;
   bool _useExtraPrices = false;
+  bool _useProductName2 = false;
   AppCurrency _currency = AppCurrency.nio;
   AppCurrency _secondaryCurrency = AppCurrency.usd;
   double _exchangeRate = 0.0;
@@ -130,6 +132,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       _useClientPreferredPrices = settings.useClientPreferredPrices;
       _usePriceConditions = settings.usePriceConditions;
       _useExtraPrices = settings.useExtraPrices;
+      _useProductName2 = settings.useProductName2;
       _showInvoiceTotalInSecondaryCurrency = settings.showInvoiceTotalInSecondaryCurrency;
       _allowSecondaryCurrencyPayment = settings.allowSecondaryCurrencyPayment;
       _useAbonoReceivedAmount = settings.useAbonoReceivedAmount;
@@ -202,6 +205,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
         _useClientPreferredPrices != settings.useClientPreferredPrices ||
         _usePriceConditions != settings.usePriceConditions ||
         _useExtraPrices != settings.useExtraPrices ||
+        _useProductName2 != settings.useProductName2 ||
         _showInvoiceTotalInSecondaryCurrency != settings.showInvoiceTotalInSecondaryCurrency ||
         _allowSecondaryCurrencyPayment != settings.allowSecondaryCurrencyPayment ||
         _useAbonoReceivedAmount != settings.useAbonoReceivedAmount ||
@@ -305,6 +309,10 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       useExtraPrices: changed(
         _useExtraPrices,
         settings.useExtraPrices,
+      ),
+      useProductName2: changed(
+        _useProductName2,
+        settings.useProductName2,
       ),
       showInvoiceTotalInSecondaryCurrency: changed(
         _showInvoiceTotalInSecondaryCurrency,
@@ -442,6 +450,18 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
 
     if (saved == true && mounted) {
       _showSettingsSnackBar("Etiqueta tributaria actualizada");
+    }
+  }
+
+  Future<void> _openProductName2LabelSettingsDialog() async {
+    final currentLabel = getIt<AppSettingsCubit>().policy.productName2Label;
+    final saved = await showProductName2LabelSettingsDialog(
+      context,
+      currentLabel: currentLabel,
+    );
+
+    if (saved == true && mounted) {
+      _showSettingsSnackBar("Nombre del campo actualizado");
     }
   }
 
@@ -1904,6 +1924,49 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                           trailing: const Icon(Icons.chevron_right),
                           onTap: isSaving ? null : _openPriceLabelsSettingsDialog,
                         ),
+                        const Divider(height: 1),
+                        SwitchListTile(
+                          secondary: const Icon(
+                            Icons.abc_rounded,
+                            color: Colors.teal,
+                          ),
+                          title: const Text(
+                            "Mostrar campo de segundo nombre en productos",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: const Text(
+                            "Solo muestra un campo adicional (ej. Nombre Químico) en el alta y edición de productos. El nombre de la etiqueta es configurable.",
+                            style: TextStyle(fontSize: 13, color: Colors.black54),
+                          ),
+                          value: _useProductName2,
+                          onChanged: isSaving
+                              ? null
+                              : (val) => setState(() => _useProductName2 = val),
+                        ),
+                        if (_useProductName2) ...[
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(
+                              Icons.label_outline,
+                              color: Colors.teal,
+                            ),
+                            title: const Text(
+                              "Nombre del campo",
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: Text(
+                              "Se mostrará como: ${appSettingsCubit.policy.productName2Label}",
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Colors.black54,
+                              ),
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: isSaving
+                                ? null
+                                : _openProductName2LabelSettingsDialog,
+                          ),
+                        ],
                         const Divider(height: 1),
                         SwitchListTile(
                           secondary: const Icon(

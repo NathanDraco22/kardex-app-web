@@ -174,9 +174,16 @@ Future<Uint8List> generateUserCashArqueoTicketPdf({
             NumberFormatter.convertToMoneyLike(summary.cashReceiptsTotal),
           ),
           pw.SizedBox(height: 2),
+          if (summary.initialBalanceTotal > 0) ...[
+            row(
+              'Saldo inicial (${summary.initialBalanceCount}):',
+              NumberFormatter.convertToMoneyLike(summary.initialBalanceTotal),
+            ),
+            pw.SizedBox(height: 2),
+          ],
           row(
-            'Entradas caja (${summary.cashInMovementsCount}):',
-            NumberFormatter.convertToMoneyLike(summary.cashInMovementsTotal),
+            'Entradas caja (${summary.cashInMovementsCount - summary.initialBalanceCount}):',
+            NumberFormatter.convertToMoneyLike(summary.regularCashInMovementsTotal),
           ),
           pw.SizedBox(height: 2),
           row(
@@ -482,10 +489,19 @@ Future<Uint8List> generateUsersCashArqueoTicketPdf({
             ),
           ),
           pw.SizedBox(height: 2),
+          if (totalSummary.initialBalanceTotal > 0) ...[
+            row(
+              'Saldo inicial (${totalSummary.initialBalanceCount}):',
+              NumberFormatter.convertToMoneyLike(
+                totalSummary.initialBalanceTotal,
+              ),
+            ),
+            pw.SizedBox(height: 2),
+          ],
           row(
-            'Entradas caja (${totalSummary.cashInMovementsCount}):',
+            'Entradas caja (${totalSummary.cashInMovementsCount - totalSummary.initialBalanceCount}):',
             NumberFormatter.convertToMoneyLike(
-              totalSummary.cashInMovementsTotal,
+              totalSummary.regularCashInMovementsTotal,
             ),
           ),
           pw.SizedBox(height: 2),
@@ -562,10 +578,15 @@ Future<Uint8List> generateUsersCashArqueoTicketPdf({
                       bold: true,
                     ),
                     pw.Text(
-                      'Entradas: +${NumberFormatter.convertToMoneyLike(summary.cashInMovementsTotal)}'
+                      'Entradas: +${NumberFormatter.convertToMoneyLike(summary.regularCashInMovementsTotal)}'
                       '  Salidas: -${NumberFormatter.convertToMoneyLike(summary.cashOutMovementsTotal)}',
                       style: pw.TextStyle(fontSize: contentSize - 1),
                     ),
+                    if (summary.initialBalanceTotal > 0)
+                      pw.Text(
+                        'Saldo inicial: +${NumberFormatter.convertToMoneyLike(summary.initialBalanceTotal)}',
+                        style: pw.TextStyle(fontSize: contentSize - 1),
+                      ),
                     if (entry.countedCash != null) ...() {
                       final reconciliation = UserCashArqueoPolicy.reconcileCash(
                         expectedCash: summary.netCash,

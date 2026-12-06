@@ -44,6 +44,8 @@ class UserCashArqueoSummaryComposite {
     this.cashReceiptsCount = 0,
     this.cashInMovementsTotal = 0,
     this.cashInMovementsCount = 0,
+    this.initialBalanceTotal = 0,
+    this.initialBalanceCount = 0,
     this.cashOutMovementsTotal = 0,
     this.cashOutMovementsCount = 0,
     this.devolutionTotal = 0,
@@ -65,6 +67,8 @@ class UserCashArqueoSummaryComposite {
   final int cashReceiptsCount;
   final int cashInMovementsTotal;
   final int cashInMovementsCount;
+  final int initialBalanceTotal;
+  final int initialBalanceCount;
   final int cashOutMovementsTotal;
   final int cashOutMovementsCount;
   final int devolutionTotal;
@@ -89,6 +93,8 @@ class UserCashArqueoSummaryComposite {
       cashReceiptsCount: asInt('cashReceiptsCount'),
       cashInMovementsTotal: asInt('cashInMovementsTotal'),
       cashInMovementsCount: asInt('cashInMovementsCount'),
+      initialBalanceTotal: asInt('initialBalanceTotal'),
+      initialBalanceCount: asInt('initialBalanceCount'),
       cashOutMovementsTotal: asInt('cashOutMovementsTotal'),
       cashOutMovementsCount: asInt('cashOutMovementsCount'),
       devolutionTotal: asInt('devolutionTotal'),
@@ -112,6 +118,8 @@ class UserCashArqueoSummaryComposite {
       cashReceiptsCount: cashReceiptsCount,
       cashInMovementsTotal: cashInMovementsTotal,
       cashInMovementsCount: cashInMovementsCount,
+      initialBalanceTotal: initialBalanceTotal,
+      initialBalanceCount: initialBalanceCount,
       cashOutMovementsTotal: cashOutMovementsTotal,
       cashOutMovementsCount: cashOutMovementsCount,
       devolutionTotal: devolutionTotal,
@@ -136,6 +144,8 @@ class UserCashArqueoSummaryComposite {
       'cashReceiptsCount': cashReceiptsCount,
       'cashInMovementsTotal': cashInMovementsTotal,
       'cashInMovementsCount': cashInMovementsCount,
+      'initialBalanceTotal': initialBalanceTotal,
+      'initialBalanceCount': initialBalanceCount,
       'cashOutMovementsTotal': cashOutMovementsTotal,
       'cashOutMovementsCount': cashOutMovementsCount,
       'devolutionTotal': devolutionTotal,

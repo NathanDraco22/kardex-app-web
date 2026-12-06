@@ -86,6 +86,8 @@ class ShiftArqueoTotals {
   final int creditNoteCount;
   final int cashInTotal;
   final int cashOutTotal;
+  final int initialBalanceTotal;
+  final int initialBalanceCount;
   final int expectedCash;
   final int totalTransfers;
   final int totalCardsAndOthers;
@@ -122,6 +124,8 @@ class ShiftArqueoTotals {
     this.creditNoteCount = 0,
     this.cashInTotal = 0,
     this.cashOutTotal = 0,
+    this.initialBalanceTotal = 0,
+    this.initialBalanceCount = 0,
     this.expectedCash = 0,
     this.totalTransfers = 0,
     this.totalCardsAndOthers = 0,
@@ -160,6 +164,8 @@ class ShiftArqueoTotals {
       creditNoteCount: _asInt(json['creditNoteCount']),
       cashInTotal: _asInt(json['cashInTotal']),
       cashOutTotal: _asInt(json['cashOutTotal']),
+      initialBalanceTotal: _asInt(json['initialBalanceTotal']),
+      initialBalanceCount: _asInt(json['initialBalanceCount']),
       expectedCash: _asInt(json['expectedCash']),
       totalTransfers: _asInt(json['totalTransfers']),
       totalCardsAndOthers: _asInt(json['totalCardsAndOthers']),

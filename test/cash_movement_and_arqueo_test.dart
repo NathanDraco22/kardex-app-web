@@ -305,6 +305,88 @@ void main() {
     });
   });
 
+  group('CashMovementPolicy saldo inicial', () {
+    ShiftCashMovementInDb movement({
+      String id = 'm-1',
+      String reason = 'Saldo Inicial',
+      CashMovementType type = CashMovementType.inMovement,
+      int amount = 1000,
+      bool isDeleted = false,
+    }) {
+      return ShiftCashMovementInDb(
+        id: id,
+        branchId: 'branch-1',
+        docNumber: id,
+        type: type,
+        amount: amount,
+        reason: reason,
+        createdBy: const UserInfo(id: 'u-1', name: 'Carlos'),
+        isDeleted: isDeleted,
+        createdAt: DateTime(2026, 12, 6),
+      );
+    }
+
+    test('clasifica el motivo exacto, con mayúsculas y espacios extra', () {
+      expect(
+        CashMovementPolicy.isOpeningBalance(movement(reason: 'Saldo Inicial')),
+        isTrue,
+      );
+      expect(
+        CashMovementPolicy.isOpeningBalance(movement(reason: '  SALDO INICIAL  ')),
+        isTrue,
+      );
+      expect(
+        CashMovementPolicy.isOpeningBalance(
+          movement(reason: 'Saldo   Inicial'),
+        ),
+        isTrue,
+      );
+      expect(
+        CashMovementPolicy.isOpeningBalance(movement(reason: 'saldo inicial')),
+        isTrue,
+      );
+    });
+
+    test('una salida con motivo saldo inicial no clasifica', () {
+      expect(
+        CashMovementPolicy.isOpeningBalance(
+          movement(reason: 'Saldo Inicial', type: CashMovementType.outMovement),
+        ),
+        isFalse,
+      );
+    });
+
+    test('otro motivo no clasifica', () {
+      expect(
+        CashMovementPolicy.isOpeningBalance(movement(reason: 'Fondo adicional')),
+        isFalse,
+      );
+      expect(
+        CashMovementPolicy.isOpeningBalance(movement(reason: 'Saldo')),
+        isFalse,
+      );
+    });
+
+    test('los helpers ignoran movimientos eliminados', () {
+      final movements = [
+        movement(id: 'open-1', amount: 5000),
+        movement(id: 'open-deleted', amount: 9000, isDeleted: true),
+        movement(id: 'regular-1', reason: 'Fondo adicional', amount: 1000),
+      ];
+
+      expect(
+        CashMovementPolicy.openingBalanceMovements(movements).map((m) => m.id),
+        ['open-1'],
+      );
+      expect(
+        CashMovementPolicy.regularMovements(movements).map((m) => m.id),
+        ['regular-1'],
+      );
+      expect(CashMovementPolicy.openingBalanceTotal(movements), 5000);
+      expect(CashMovementPolicy.openingBalanceCount(movements), 1);
+    });
+  });
+
   group('ReadShiftCashMovementsCubit por usuario', () {
     test('sin shiftId acepta movimientos con y sin turno del usuario', () async {
       final repository = _FakeShiftCashMovementsRepository([

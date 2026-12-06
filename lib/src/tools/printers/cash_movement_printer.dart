@@ -49,7 +49,10 @@ Future<Uint8List> generateCashMovementTicketPdf(
   final dateFormat = DateFormat('dd/MM/yyyy hh:mm a');
 
   final isIn = movement.type == CashMovementType.inMovement;
-  final typeTitle = isIn ? 'ENTRADA DE CAJA' : 'SALIDA DE CAJA';
+  final isOpeningBalance = CashMovementPolicy.isOpeningBalance(movement);
+  final typeTitle = isOpeningBalance
+      ? 'SALDO INICIAL'
+      : (isIn ? 'ENTRADA DE CAJA' : 'SALIDA DE CAJA');
   final sign = isIn ? '+' : '-';
   final shiftLabel = (shiftDocNumber != null && shiftDocNumber.isNotEmpty)
       ? '#$shiftDocNumber'

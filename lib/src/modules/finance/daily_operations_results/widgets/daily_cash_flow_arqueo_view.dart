@@ -32,15 +32,23 @@ class _DailyCashFlowArqueoViewState extends State<DailyCashFlowArqueoView> {
 
     final invoicesTotal = validInvoices.fold<int>(0, (prev, e) => prev + e.total);
     final receiptsTotal = validReceipts.fold<int>(0, (prev, e) => prev + e.total);
-    final cashInTotal = activeMovements
+    final regularMovements = CashMovementPolicy.regularMovements(activeMovements);
+    final initialBalanceTotal = CashMovementPolicy.openingBalanceTotal(
+      activeMovements,
+    );
+    final cashInTotal = regularMovements
         .where((m) => m.type == CashMovementType.inMovement)
         .fold<int>(0, (prev, m) => prev + m.amount);
-    final cashOutTotal = activeMovements
+    final cashOutTotal = regularMovements
         .where((m) => m.type == CashMovementType.outMovement)
         .fold<int>(0, (prev, m) => prev + m.amount);
     final movementsNetTotal = cashInTotal - cashOutTotal;
     final devolutionTotal = widget.result.devolutionTotal;
-    final grandTotal = invoicesTotal + receiptsTotal + movementsNetTotal - devolutionTotal;
+    final grandTotal = invoicesTotal +
+        receiptsTotal +
+        initialBalanceTotal +
+        movementsNetTotal -
+        devolutionTotal;
 
     final isWide = context.isTabletOrDesktop();
 
@@ -49,6 +57,7 @@ class _DailyCashFlowArqueoViewState extends State<DailyCashFlowArqueoView> {
         _TotalsHeader(
           invoicesTotal: invoicesTotal,
           receiptsTotal: receiptsTotal,
+          initialBalanceTotal: initialBalanceTotal,
           movementsNetTotal: movementsNetTotal,
           devolutionTotal: devolutionTotal,
           grandTotal: grandTotal,
@@ -229,6 +238,7 @@ class _DailyCashFlowArqueoViewState extends State<DailyCashFlowArqueoView> {
 class _TotalsHeader extends StatelessWidget {
   final int invoicesTotal;
   final int receiptsTotal;
+  final int initialBalanceTotal;
   final int movementsNetTotal;
   final int devolutionTotal;
   final int grandTotal;
@@ -236,6 +246,7 @@ class _TotalsHeader extends StatelessWidget {
   const _TotalsHeader({
     required this.invoicesTotal,
     required this.receiptsTotal,
+    required this.initialBalanceTotal,
     required this.movementsNetTotal,
     required this.devolutionTotal,
     required this.grandTotal,
@@ -269,6 +280,12 @@ class _TotalsHeader extends StatelessWidget {
             TitleLabel(
               title: "Facturas Contado",
               bigTitle: NumberFormatter.convertToMoneyLike(invoicesTotal),
+              crossAxisAlignment: CrossAxisAlignment.center,
+            ),
+            const SizedBox(height: 36, child: VerticalDivider()),
+            TitleLabel(
+              title: "Saldo inicial",
+              bigTitle: NumberFormatter.convertToMoneyLike(initialBalanceTotal),
               crossAxisAlignment: CrossAxisAlignment.center,
             ),
             const SizedBox(height: 36, child: VerticalDivider()),
@@ -395,48 +412,76 @@ class _CashMovementsTable extends StatelessWidget {
     }
 
     final dateFormat = DateFormat('dd/MM/yyyy hh:mm a');
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      itemCount: movements.length,
-      separatorBuilder: (context, index) => const Divider(height: 1),
-      itemBuilder: (context, index) {
-        final m = movements[index];
-        final isIn = m.type == CashMovementType.inMovement;
-        final color = isIn ? Colors.green.shade700 : Colors.red.shade700;
-        final sign = isIn ? '+' : '-';
+    final opening = CashMovementPolicy.openingBalanceMovements(movements);
+    final regular = CashMovementPolicy.regularMovements(movements);
 
-        return ListTile(
-          dense: true,
-          leading: CircleAvatar(
-            radius: 16,
-            backgroundColor: color.withValues(alpha: 0.12),
-            child: Icon(
-              isIn ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
-              color: color,
-              size: 18,
-            ),
-          ),
-          title: Text(
-            m.reason.isNotEmpty ? m.reason : m.type.display,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          subtitle: Text(
-            '${m.docNumber.isNotEmpty ? '#${m.docNumber} • ' : ''}'
-            '${dateFormat.format(m.createdAt)} • ${m.createdBy.name}',
-            style: const TextStyle(fontSize: 11.5),
-          ),
-          trailing: Text(
-            '$sign${NumberFormatter.convertToMoneyLike(m.amount)}',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 13.5,
-              color: color,
-            ),
-          ),
-        );
-      },
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      children: [
+        if (opening.isNotEmpty) ...[
+          _sectionHeader('Saldo Inicial', opening.length),
+          for (final movement in opening) ..._tile(movement, dateFormat),
+        ],
+        if (regular.isNotEmpty) ...[
+          _sectionHeader('Movimientos de caja', regular.length),
+          for (final movement in regular) ..._tile(movement, dateFormat),
+        ],
+      ],
     );
+  }
+
+  Widget _sectionHeader(String label, int count) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      child: Text(
+        '$label ($count)',
+        style: const TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: Colors.black87,
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _tile(ShiftCashMovementInDb m, DateFormat dateFormat) {
+    final isIn = m.type == CashMovementType.inMovement;
+    final color = isIn ? Colors.green.shade700 : Colors.red.shade700;
+    final sign = isIn ? '+' : '-';
+
+    return [
+      ListTile(
+        dense: true,
+        leading: CircleAvatar(
+          radius: 16,
+          backgroundColor: color.withValues(alpha: 0.12),
+          child: Icon(
+            isIn ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+            color: color,
+            size: 18,
+          ),
+        ),
+        title: Text(
+          m.reason.isNotEmpty ? m.reason : m.type.display,
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Text(
+          '${m.docNumber.isNotEmpty ? '#${m.docNumber} • ' : ''}'
+          '${dateFormat.format(m.createdAt)} • ${m.createdBy.name}',
+          style: const TextStyle(fontSize: 11.5),
+        ),
+        trailing: Text(
+          '$sign${NumberFormatter.convertToMoneyLike(m.amount)}',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 13.5,
+            color: color,
+          ),
+        ),
+      ),
+      const Divider(height: 1),
+    ];
   }
 }

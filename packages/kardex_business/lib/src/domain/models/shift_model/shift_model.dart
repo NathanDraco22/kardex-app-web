@@ -63,6 +63,9 @@ class BaseShift {
   // Consolidado de Movimientos Manuales de Caja
   final int cashInTotal;
   final int cashOutTotal;
+  // Saldo inicial (incluido en cashInTotal por compatibilidad)
+  final int initialBalanceTotal;
+  final int initialBalanceCount;
 
   // Totales Consolidados y Arqueo
   final int expectedCash;
@@ -114,6 +117,8 @@ class BaseShift {
     this.creditNoteCount = 0,
     this.cashInTotal = 0,
     this.cashOutTotal = 0,
+    this.initialBalanceTotal = 0,
+    this.initialBalanceCount = 0,
     this.expectedCash = 0,
     this.countedCash = 0,
     this.cashDifference = 0,
@@ -165,6 +170,8 @@ class BaseShift {
         creditNoteCount: (json['creditNoteCount'] as num?)?.toInt() ?? 0,
         cashInTotal: (json['cashInTotal'] as num?)?.toInt() ?? 0,
         cashOutTotal: (json['cashOutTotal'] as num?)?.toInt() ?? 0,
+        initialBalanceTotal: (json['initialBalanceTotal'] as num?)?.toInt() ?? 0,
+        initialBalanceCount: (json['initialBalanceCount'] as num?)?.toInt() ?? 0,
         expectedCash: (json['expectedCash'] as num?)?.toInt() ?? 0,
         countedCash: (json['countedCash'] as num?)?.toInt() ?? 0,
         cashDifference: (json['cashDifference'] as num?)?.toInt() ?? 0,
@@ -213,6 +220,8 @@ class BaseShift {
         'creditNoteCount': creditNoteCount,
         'cashInTotal': cashInTotal,
         'cashOutTotal': cashOutTotal,
+        'initialBalanceTotal': initialBalanceTotal,
+        'initialBalanceCount': initialBalanceCount,
         'expectedCash': expectedCash,
         'countedCash': countedCash,
         'cashDifference': cashDifference,
@@ -326,6 +335,8 @@ class ShiftPreview extends BaseShift {
     super.creditNoteCount,
     super.cashInTotal,
     super.cashOutTotal,
+    super.initialBalanceTotal,
+    super.initialBalanceCount,
     super.expectedCash,
     super.countedCash,
     super.cashDifference,
@@ -377,6 +388,8 @@ class ShiftPreview extends BaseShift {
       creditNoteCount: base.creditNoteCount,
       cashInTotal: base.cashInTotal,
       cashOutTotal: base.cashOutTotal,
+      initialBalanceTotal: base.initialBalanceTotal,
+      initialBalanceCount: base.initialBalanceCount,
       expectedCash: base.expectedCash,
       countedCash: base.countedCash,
       cashDifference: base.cashDifference,
@@ -439,6 +452,8 @@ class ShiftInDb extends BaseShift {
     super.creditNoteCount,
     super.cashInTotal,
     super.cashOutTotal,
+    super.initialBalanceTotal,
+    super.initialBalanceCount,
     super.expectedCash,
     super.countedCash,
     super.cashDifference,
@@ -498,6 +513,8 @@ class ShiftInDb extends BaseShift {
       creditNoteCount: base.creditNoteCount,
       cashInTotal: base.cashInTotal,
       cashOutTotal: base.cashOutTotal,
+      initialBalanceTotal: base.initialBalanceTotal,
+      initialBalanceCount: base.initialBalanceCount,
       expectedCash: base.expectedCash,
       countedCash: base.countedCash,
       cashDifference: base.cashDifference,

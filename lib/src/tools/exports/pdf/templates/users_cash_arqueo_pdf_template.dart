@@ -241,7 +241,7 @@ class UsersCashArqueoPdfTemplate implements PdfTemplate {
         pw.Expanded(
           child: _kpiCard(
             'ENTRADAS',
-            totalSummary.cashInMovementsTotal,
+            totalSummary.regularCashInMovementsTotal,
             PdfColors.green800,
           ),
         ),
@@ -330,10 +330,18 @@ class UsersCashArqueoPdfTemplate implements PdfTemplate {
             count: totalSummary.cashReceiptsCount,
             amount: totalSummary.cashReceiptsTotal,
           ),
+          if (totalSummary.initialBalanceTotal > 0)
+            _summaryRow(
+              'Saldo inicial',
+              count: totalSummary.initialBalanceCount,
+              amount: totalSummary.initialBalanceTotal,
+            ),
           _summaryRow(
             'Entradas de caja',
-            count: totalSummary.cashInMovementsCount,
-            amount: totalSummary.cashInMovementsTotal,
+            count:
+                totalSummary.cashInMovementsCount -
+                totalSummary.initialBalanceCount,
+            amount: totalSummary.regularCashInMovementsTotal,
           ),
           _summaryRow(
             'Devoluciones confirmadas',
@@ -500,14 +508,15 @@ class UsersCashArqueoPdfTemplate implements PdfTemplate {
       border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
       columnWidths: {
         0: const pw.FlexColumnWidth(2.2),
-        1: const pw.FlexColumnWidth(1.5),
-        2: const pw.FlexColumnWidth(1.5),
-        3: const pw.FlexColumnWidth(1.5),
-        4: const pw.FlexColumnWidth(1.5),
-        5: const pw.FlexColumnWidth(1.6),
-        6: const pw.FlexColumnWidth(1.7),
-        if (hasCounted) 7: const pw.FlexColumnWidth(1.7),
-        if (hasCounted) 8: const pw.FlexColumnWidth(1.9),
+        1: const pw.FlexColumnWidth(1.4),
+        2: const pw.FlexColumnWidth(1.4),
+        3: const pw.FlexColumnWidth(1.4),
+        4: const pw.FlexColumnWidth(1.4),
+        5: const pw.FlexColumnWidth(1.4),
+        6: const pw.FlexColumnWidth(1.5),
+        7: const pw.FlexColumnWidth(1.7),
+        if (hasCounted) 8: const pw.FlexColumnWidth(1.7),
+        if (hasCounted) 9: const pw.FlexColumnWidth(1.9),
       },
       children: [
         pw.TableRow(
@@ -516,6 +525,7 @@ class UsersCashArqueoPdfTemplate implements PdfTemplate {
             _tableCell('Usuario', bold: true),
             _tableCell('Facturas', bold: true, alignRight: true),
             _tableCell('Abonos', bold: true, alignRight: true),
+            _tableCell('Saldo ini.', bold: true, alignRight: true),
             _tableCell('Entradas', bold: true, alignRight: true),
             _tableCell('Salidas', bold: true, alignRight: true),
             _tableCell('Devoluciones', bold: true, alignRight: true),
@@ -556,7 +566,13 @@ class UsersCashArqueoPdfTemplate implements PdfTemplate {
               ),
               _tableCell(
                 NumberFormatter.convertToMoneyLike(
-                  summary.cashInMovementsTotal,
+                  summary.initialBalanceTotal,
+                ),
+                alignRight: true,
+              ),
+              _tableCell(
+                NumberFormatter.convertToMoneyLike(
+                  summary.regularCashInMovementsTotal,
                 ),
                 alignRight: true,
               ),
@@ -601,7 +617,14 @@ class UsersCashArqueoPdfTemplate implements PdfTemplate {
             ),
             _tableCell(
               NumberFormatter.convertToMoneyLike(
-                totalSummary.cashInMovementsTotal,
+                totalSummary.initialBalanceTotal,
+              ),
+              bold: true,
+              alignRight: true,
+            ),
+            _tableCell(
+              NumberFormatter.convertToMoneyLike(
+                totalSummary.regularCashInMovementsTotal,
               ),
               bold: true,
               alignRight: true,

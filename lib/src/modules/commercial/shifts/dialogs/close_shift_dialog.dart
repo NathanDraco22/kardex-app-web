@@ -302,9 +302,11 @@ class _CloseShiftDialogState extends State<CloseShiftDialog> {
           ),
           const SizedBox(height: 8),
           _metricRow('Fondo inicial', preview.initialCash, prefix: '+'),
+          if (preview.initialBalanceTotal > 0)
+            _metricRow('Saldo inicial', preview.initialBalanceTotal, prefix: '+'),
           _metricRow('Facturas en efectivo (${preview.invoiceCount})', preview.invoiceCashTotal, prefix: '+'),
           _metricRow('Recibos en efectivo (${preview.receiptCount})', preview.receiptCashTotal, prefix: '+'),
-          _metricRow('Entradas de caja', preview.cashInTotal, prefix: '+'),
+          _metricRow('Entradas de caja', preview.cashInTotal - preview.initialBalanceTotal, prefix: '+'),
           _metricRow('Devoluciones (${preview.devolutionCount})', preview.devolutionTotal, prefix: '-', color: AppThemeTokens.danger),
           _metricRow('Salidas / Gastos de caja', preview.cashOutTotal, prefix: '-', color: AppThemeTokens.danger),
           const Divider(height: 16),
@@ -368,7 +370,9 @@ class _CloseShiftDialogState extends State<CloseShiftDialog> {
           const SizedBox(height: 6),
           _metricRow('Total de Ventas (contado)', preview.invoiceCashSalesTotal, prefix: '+'),
           _metricRow('Total de Recibos (abonos)', preview.receiptTotal, prefix: '+'),
-          _metricRow('Ingresos a caja', preview.cashInTotal, prefix: '+'),
+          if (preview.initialBalanceTotal > 0)
+            _metricRow('Saldo inicial', preview.initialBalanceTotal, prefix: '+'),
+          _metricRow('Ingresos a caja', preview.cashInTotal - preview.initialBalanceTotal, prefix: '+'),
           _metricRow('Egresos / Salidas de caja', preview.cashOutTotal, prefix: '-', color: AppThemeTokens.danger),
           if (preview.devolutionTotal > 0)
             _metricRow('Devoluciones', preview.devolutionTotal, prefix: '-', color: AppThemeTokens.danger),

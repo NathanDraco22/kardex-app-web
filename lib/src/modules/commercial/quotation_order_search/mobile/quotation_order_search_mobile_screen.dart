@@ -325,8 +325,17 @@ class _MobileFiltersState extends State<_MobileFilters> {
               spacing: 8,
               runSpacing: 6,
               alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 TextButton.icon(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                  ),
                   onPressed: () {
                     setState(() {
                       _selectedClient = null;

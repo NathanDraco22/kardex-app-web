@@ -154,14 +154,23 @@ class _UserCashArqueoCardState extends State<UserCashArqueoCard> {
                         )
                       : const SizedBox.shrink(),
                 ),
+                if (summary.initialBalanceTotal > 0) ...[
+                  const SizedBox(height: 8),
+                  UserCashArqueoInitialBalanceBanner(
+                    amount: summary.initialBalanceTotal,
+                    count: summary.initialBalanceCount,
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
                       child: UserCashArqueoMovementTile(
                         label: 'Entradas de Caja',
-                        amount: summary.cashInMovementsTotal,
-                        count: summary.cashInMovementsCount,
+                        amount: summary.regularCashInMovementsTotal,
+                        count:
+                            summary.cashInMovementsCount -
+                            summary.initialBalanceCount,
                         accent: AppThemeTokens.success,
                         icon: Icons.south_west_rounded,
                       ),
@@ -426,11 +435,20 @@ class UserCashArqueoBreakdown extends StatelessWidget {
             amount: summary.cashReceiptsTotal,
             accent: AppThemeTokens.indigo,
           ),
+          if (summary.initialBalanceTotal > 0)
+            _BreakdownRow(
+              icon: Icons.savings_rounded,
+              label: 'Saldo inicial',
+              count: summary.initialBalanceCount,
+              amount: summary.initialBalanceTotal,
+              accent: AppThemeTokens.info,
+            ),
           _BreakdownRow(
             icon: Icons.south_west_rounded,
             label: 'Entradas de caja',
-            count: summary.cashInMovementsCount,
-            amount: summary.cashInMovementsTotal,
+            count:
+                summary.cashInMovementsCount - summary.initialBalanceCount,
+            amount: summary.regularCashInMovementsTotal,
             accent: AppThemeTokens.success,
           ),
           _BreakdownRow(
@@ -633,6 +651,66 @@ class UserCashArqueoMovementTile extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.w700,
               color: accent.withValues(alpha: 0.75),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class UserCashArqueoInitialBalanceBanner extends StatelessWidget {
+  const UserCashArqueoInitialBalanceBanner({
+    super.key,
+    required this.amount,
+    required this.count,
+  });
+
+  final int amount;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppThemeTokens.info.withValues(alpha: 0.08),
+        borderRadius: AppThemeTokens.borderRadiusMd,
+        border: Border.all(color: AppThemeTokens.info.withValues(alpha: 0.20)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.savings_rounded,
+            size: 18,
+            color: AppThemeTokens.info,
+          ),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              'Saldo inicial',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF334155),
+              ),
+            ),
+          ),
+          Text(
+            '$count',
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: AppThemeTokens.neutral,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            NumberFormatter.convertToMoneyLike(amount),
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w800,
+              color: AppThemeTokens.info,
             ),
           ),
         ],

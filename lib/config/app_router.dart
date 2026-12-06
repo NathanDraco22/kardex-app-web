@@ -45,6 +45,7 @@ import 'package:kardex_app_front/src/modules/commercial/daily_receipt/daily_rece
 import 'package:kardex_app_front/src/modules/commercial/credit_notes/credit_notes_screen.dart';
 import 'package:kardex_app_front/src/modules/commercial/invoice_cancellation_requests/view/invoice_cancellation_requests_screen.dart';
 import 'package:kardex_app_front/src/modules/commercial/receipt_cancellation_requests/view/receipt_cancellation_requests_screen.dart';
+import 'package:kardex_app_front/src/modules/commercial/cash_movements/cash_movements_screen.dart';
 import 'package:kardex_app_front/src/modules/commercial/shifts/view/shifts_view.dart';
 import 'package:kardex_app_front/src/modules/commercial/devolution_history/devolution_history_screen.dart';
 import 'package:kardex_app_front/src/modules/commercial/invoice_history/invoice_history_screen.dart';
@@ -446,6 +447,12 @@ class AppRouter {
             path: "shifts",
             name: "shifts",
             builder: (context, state) => const ShiftsScreen(),
+          ),
+
+          GoRoute(
+            path: "cash-movements",
+            name: RouteNames.cashMovements,
+            builder: (context, state) => const CashMovementsScreen(),
           ),
 
           GoRoute(

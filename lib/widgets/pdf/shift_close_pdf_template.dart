@@ -42,6 +42,13 @@ class ShiftClosePdfTemplate implements PdfTemplate {
     );
 
     final activeMovements = movements.where((m) => !m.isDeleted).toList();
+    final openingMovements = CashMovementPolicy.openingBalanceMovements(
+      activeMovements,
+    );
+    final regularMovements = CashMovementPolicy.regularMovements(activeMovements);
+    final initialBalanceTotal = movements.isEmpty
+        ? shift.initialBalanceTotal
+        : CashMovementPolicy.openingBalanceTotal(activeMovements);
 
     doc.addPage(
       pw.MultiPage(
@@ -61,6 +68,11 @@ class ShiftClosePdfTemplate implements PdfTemplate {
               'Fondo inicial de caja',
               NumberFormatter.convertToMoneyLike(shift.initialCash),
             ),
+            if (initialBalanceTotal > 0)
+              _SummaryRow(
+                'Saldo inicial',
+                '+${NumberFormatter.convertToMoneyLike(initialBalanceTotal)}',
+              ),
             _SummaryRow(
               'Facturas en efectivo (${shift.invoiceCount})',
               '+${NumberFormatter.convertToMoneyLike(shift.invoiceCashTotal)}',
@@ -71,7 +83,7 @@ class ShiftClosePdfTemplate implements PdfTemplate {
             ),
             _SummaryRow(
               'Entradas manuales de caja',
-              '+${NumberFormatter.convertToMoneyLike(shift.cashInTotal)}',
+              '+${NumberFormatter.convertToMoneyLike(shift.cashInTotal - initialBalanceTotal)}',
             ),
             _SummaryRow(
               'Devoluciones en efectivo (${shift.devolutionCount})',
@@ -139,9 +151,14 @@ class ShiftClosePdfTemplate implements PdfTemplate {
               'Total de recibos (abonos)',
               NumberFormatter.convertToMoneyLike(shift.receiptTotal),
             ),
+            if (initialBalanceTotal > 0)
+              _SummaryRow(
+                'Saldo inicial',
+                '+${NumberFormatter.convertToMoneyLike(initialBalanceTotal)}',
+              ),
             _SummaryRow(
               'Ingresos a caja',
-              '+${NumberFormatter.convertToMoneyLike(shift.cashInTotal)}',
+              '+${NumberFormatter.convertToMoneyLike(shift.cashInTotal - initialBalanceTotal)}',
             ),
             _SummaryRow(
               'Egresos / Salidas de caja',
@@ -158,10 +175,17 @@ class ShiftClosePdfTemplate implements PdfTemplate {
               isTotal: true,
             ),
           ]),
-          if (activeMovements.isNotEmpty) ...[
+          if (openingMovements.isNotEmpty) ...[
             pw.SizedBox(height: 16),
-            _sectionTitle('3. Movimientos Manuales de Caja (${activeMovements.length})'),
-            _buildMovementsTable(activeMovements),
+            _sectionTitle('3. Saldo Inicial (${openingMovements.length})'),
+            _buildMovementsTable(openingMovements),
+          ],
+          if (regularMovements.isNotEmpty) ...[
+            pw.SizedBox(height: 16),
+            _sectionTitle(
+              '${openingMovements.isEmpty ? '3' : '4'}. Movimientos Manuales de Caja (${regularMovements.length})',
+            ),
+            _buildMovementsTable(regularMovements),
           ],
           if (shift.closingNotes.trim().isNotEmpty) ...[
             pw.SizedBox(height: 14),

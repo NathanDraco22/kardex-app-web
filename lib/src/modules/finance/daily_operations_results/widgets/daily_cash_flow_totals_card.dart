@@ -50,20 +50,33 @@ class DailyCashFlowTotalsCard extends StatelessWidget {
 
     // 5. Movimientos de Caja (Entradas y Salidas de Efectivo)
     final activeMovements = result.shiftCashMovements.where((m) => !m.isDeleted).toList();
-    final cashInMovements = activeMovements.where((m) => m.type == CashMovementType.inMovement);
-    final cashOutMovements = activeMovements.where((m) => m.type == CashMovementType.outMovement);
+    final openingMovements = CashMovementPolicy.openingBalanceMovements(
+      activeMovements,
+    );
+    final regularMovements = CashMovementPolicy.regularMovements(activeMovements);
+    final cashInMovements = regularMovements
+        .where((m) => m.type == CashMovementType.inMovement)
+        .toList();
+    final cashOutMovements = regularMovements
+        .where((m) => m.type == CashMovementType.outMovement)
+        .toList();
     final totalCashIn = cashInMovements.fold<int>(0, (prev, m) => prev + m.amount);
     final totalCashOut = cashOutMovements.fold<int>(0, (prev, m) => prev + m.amount);
+    final totalInitialBalance = CashMovementPolicy.openingBalanceTotal(
+      activeMovements,
+    );
 
     // 6. Devoluciones confirmadas (no crédito)
     final devolutionTotal = result.devolutionTotal;
     final devolutionCount = result.devolutionCount;
 
-    // Total General de Flujo de Caja (neto con movimientos de caja y devoluciones)
+    // Total General de Flujo de Caja (neto con movimientos de caja,
+    // saldo inicial y devoluciones)
     final totalIngresos = totalTarjetas +
         totalTransferencias +
         totalFacturasContado +
         totalAbonosContado +
+        totalInitialBalance +
         totalCashIn -
         totalCashOut -
         devolutionTotal;
@@ -105,6 +118,15 @@ class DailyCashFlowTotalsCard extends StatelessWidget {
             subtitle: "$countAbonosContado movimientos",
             total: totalAbonosContado,
             totalColor: Colors.black87,
+          ),
+          SummaryRowItem(
+            icon: Icons.savings_rounded,
+            title: "Saldo Inicial",
+            subtitle: "${openingMovements.length} movimientos",
+            total: totalInitialBalance,
+            totalColor: totalInitialBalance > 0
+                ? Colors.green.shade700
+                : Colors.black87,
           ),
           SummaryRowItem(
             icon: Icons.move_to_inbox_rounded,
