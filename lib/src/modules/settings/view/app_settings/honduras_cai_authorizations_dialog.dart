@@ -2,8 +2,121 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Formateador de código CAI en grupos 6-6-6-6-6-2 (máximo 32 caracteres alfanuméricos).
+class HondurasCaiInputFormatter extends TextInputFormatter {
+  static const List<int> _groupSizes = [6, 6, 6, 6, 6, 2];
+  static const int _maxRawLength = 32;
+  static final RegExp _nonAlnum = RegExp(r'[^A-Z0-9]');
+
+  /// Normaliza y formatea [rawText] al patrón `XXXXXX-XXXXXX-XXXXXX-XXXXXX-XXXXXX-XX`.
+  static String format(String rawText) {
+    final cleaned = rawText.toUpperCase().replaceAll(_nonAlnum, '');
+    final limited = cleaned.length > _maxRawLength
+        ? cleaned.substring(0, _maxRawLength)
+        : cleaned;
+
+    final buffer = StringBuffer();
+    var offset = 0;
+    for (var i = 0; i < _groupSizes.length && offset < limited.length; i++) {
+      if (i > 0) buffer.write('-');
+      final end = (offset + _groupSizes[i]).clamp(0, limited.length);
+      buffer.write(limited.substring(offset, end));
+      offset = end;
+    }
+    return buffer.toString();
+  }
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final formatted = format(newValue.text);
+    final selEnd = newValue.selection.end;
+    if (selEnd < 0) {
+      return TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+      );
+    }
+
+    final prefixRaw = newValue.text
+        .substring(0, selEnd.clamp(0, newValue.text.length))
+        .toUpperCase()
+        .replaceAll(_nonAlnum, '');
+    final targetAlnumCount = prefixRaw.length.clamp(0, _maxRawLength);
+
+    var alnumSeen = 0;
+    var cursorOffset = 0;
+    while (cursorOffset < formatted.length && alnumSeen < targetAlnumCount) {
+      if (formatted[cursorOffset] != '-') {
+        alnumSeen++;
+      }
+      cursorOffset++;
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: cursorOffset),
+    );
+  }
+}
+
+class _CaiAlertBadge {
+  const _CaiAlertBadge({
+    required this.label,
+    required this.isCritical,
+  });
+
+  final String label;
+  final bool isCritical;
+}
+
+List<_CaiAlertBadge> _evaluateCaiAlerts(
+  FiscalAuthorizationInDb auth,
+  HondurasEmisorProps emisor,
+) {
+  if (auth.status != FiscalAuthorizationStatus.active) {
+    return const [];
+  }
+
+  final alerts = <_CaiAlertBadge>[];
+  final remaining = auth.remainingCount;
+  if (remaining <= emisor.lowRangeAlertThreshold) {
+    alerts.add(
+      _CaiAlertBadge(
+        label: 'Rango bajo: quedan $remaining',
+        isCritical: remaining == 0,
+      ),
+    );
+  }
+
+  final parsedDeadline = DateTime.tryParse(auth.emissionDeadline);
+  if (parsedDeadline != null) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final deadline = DateTime(
+      parsedDeadline.year,
+      parsedDeadline.month,
+      parsedDeadline.day,
+    );
+    final daysRemaining = deadline.difference(today).inDays;
+    if (daysRemaining < 0) {
+      alerts.add(const _CaiAlertBadge(label: 'Vencido', isCritical: true));
+    } else if (daysRemaining <= emisor.expiringDaysAlertThreshold) {
+      final label = daysRemaining == 0
+          ? 'Vence hoy'
+          : 'Vence en $daysRemaining días';
+      alerts.add(_CaiAlertBadge(label: label, isCritical: false));
+    }
+  }
+
+  return alerts;
+}
 
 /// Muestra el diálogo de gestión de autorizaciones CAI (Honduras SAR) por sucursal.
 Future<void> showHondurasCaiAuthorizationsDialog(BuildContext context) {
@@ -231,8 +344,31 @@ class _HondurasCaiAuthorizationsDialogState
     );
   }
 
+  HondurasEmisorProps _readEmisorProps(BuildContext context) {
+    try {
+      final props = context
+          .read<AppSettingsCubit>()
+          .policy
+          .fiscalPolicy
+          .settings
+          .props;
+      if (props.isEmpty) return const HondurasEmisorProps();
+      return HondurasEmisorProps.fromMap(props);
+    } catch (_) {
+      return const HondurasEmisorProps();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final emisorProps = _readEmisorProps(context);
+    final activeAlertsCount = _authorizations
+        .where((auth) => _evaluateCaiAlerts(auth, emisorProps).isNotEmpty)
+        .length;
+    final hasCriticalAlert = _authorizations.any(
+      (auth) => _evaluateCaiAlerts(auth, emisorProps).any((a) => a.isCritical),
+    );
+
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       titlePadding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
@@ -360,6 +496,52 @@ class _HondurasCaiAuthorizationsDialogState
                 ),
               ),
             ],
+            if (!_isLoading && activeAlertsCount > 0) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: hasCriticalAlert
+                      ? Colors.red.shade50
+                      : Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: hasCriticalAlert
+                        ? Colors.red.shade300
+                        : Colors.orange.shade300,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      size: 20,
+                      color: hasCriticalAlert
+                          ? Colors.red.shade800
+                          : Colors.orange.shade900,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        activeAlertsCount == 1
+                            ? 'Hay 1 autorización CAI activa con alerta de rango bajo o vencimiento.'
+                            : 'Hay $activeAlertsCount autorizaciones CAI activas con alerta de rango bajo o vencimiento.',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: hasCriticalAlert
+                              ? Colors.red.shade900
+                              : Colors.orange.shade900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             Expanded(
               child: _isLoading
@@ -378,6 +560,7 @@ class _HondurasCaiAuthorizationsDialogState
                         final auth = _authorizations[index];
                         return _CaiAuthorizationCard(
                           auth: auth,
+                          alerts: _evaluateCaiAlerts(auth, emisorProps),
                           branchName: _branchName(auth.branchId),
                           documentTypeLabel: _documentTypeLabel(
                             auth.documentType,
@@ -409,6 +592,7 @@ class _HondurasCaiAuthorizationsDialogState
 class _CaiAuthorizationCard extends StatelessWidget {
   const _CaiAuthorizationCard({
     required this.auth,
+    required this.alerts,
     required this.branchName,
     required this.documentTypeLabel,
     required this.disabled,
@@ -419,6 +603,7 @@ class _CaiAuthorizationCard extends StatelessWidget {
   });
 
   final FiscalAuthorizationInDb auth;
+  final List<_CaiAlertBadge> alerts;
   final String branchName;
   final String documentTypeLabel;
   final bool disabled;
@@ -440,11 +625,7 @@ class _CaiAuthorizationCard extends StatelessWidget {
       ),
     };
 
-    final totalCount = (auth.rangeEnd - auth.rangeStart + 1).clamp(0, 99999999);
-    final usedCount = auth.currentSequence >= auth.rangeStart
-        ? (auth.currentSequence - auth.rangeStart + 1).clamp(0, totalCount)
-        : 0;
-    final remaining = (totalCount - usedCount).clamp(0, totalCount);
+    final remaining = auth.remainingCount;
     final canActivate =
         auth.status == FiscalAuthorizationStatus.next ||
         auth.status == FiscalAuthorizationStatus.suspended;
@@ -524,6 +705,54 @@ class _CaiAuthorizationCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
+            if (alerts.isNotEmpty) ...[
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: alerts.map((alert) {
+                  final bg = alert.isCritical
+                      ? Colors.red.shade50
+                      : Colors.orange.shade50;
+                  final border = alert.isCritical
+                      ? Colors.red.shade300
+                      : Colors.orange.shade300;
+                  final fg = alert.isCritical
+                      ? Colors.red.shade800
+                      : Colors.orange.shade900;
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: bg,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          size: 14,
+                          color: fg,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          alert.label,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: fg,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 8),
+            ],
             SelectableText(
               'CAI: ${auth.cai}',
               style: const TextStyle(
@@ -595,6 +824,7 @@ class _CreateCaiRangeDialogState extends State<_CreateCaiRangeDialog> {
   late String _branchId;
   String _documentType = '01';
   bool _activateImmediately = true;
+  bool _autoFormatCai = true;
   late DateTime _deadline;
 
   late final TextEditingController _caiController;
@@ -730,13 +960,45 @@ class _CreateCaiRangeDialogState extends State<_CreateCaiRangeDialog> {
               TextField(
                 controller: _caiController,
                 textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
+                inputFormatters: _autoFormatCai
+                    ? [HondurasCaiInputFormatter()]
+                    : null,
+                decoration: InputDecoration(
                   labelText: 'Código CAI *',
-                  hintText: 'XXXXXX-XXXXXX-XXXXXX-XXXXXX-XXXXXX-XX',
-                  border: OutlineInputBorder(),
+                  hintText: _autoFormatCai
+                      ? 'A1B2C3-D4E5F6-010203-040506-070809-AB'
+                      : 'Ingresa el código CAI',
+                  border: const OutlineInputBorder(),
                 ),
               ),
-              const SizedBox(height: 12),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text(
+                  'Autoformatear CAI (6-6-6-6-6-2)',
+                  style: TextStyle(fontSize: 13),
+                ),
+                value: _autoFormatCai,
+                onChanged: (val) {
+                  final enabled = val ?? false;
+                  setState(() {
+                    _autoFormatCai = enabled;
+                    if (enabled && _caiController.text.isNotEmpty) {
+                      final formatted = HondurasCaiInputFormatter.format(
+                        _caiController.text,
+                      );
+                      _caiController.value = TextEditingValue(
+                        text: formatted,
+                        selection: TextSelection.collapsed(
+                          offset: formatted.length,
+                        ),
+                      );
+                    }
+                  });
+                },
+              ),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(

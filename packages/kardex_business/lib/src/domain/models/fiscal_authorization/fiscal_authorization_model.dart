@@ -95,6 +95,14 @@ class FiscalAuthorizationInDb {
     'updatedAt': updatedAt,
   };
 
+  int get remainingCount {
+    final totalCount = (rangeEnd - rangeStart + 1).clamp(0, 99999999);
+    final usedCount = currentSequence >= rangeStart
+        ? (currentSequence - rangeStart + 1).clamp(0, totalCount)
+        : 0;
+    return (totalCount - usedCount).clamp(0, totalCount);
+  }
+
   FiscalAuthorizationInDb copyWith({
     String? id,
     String? branchId,

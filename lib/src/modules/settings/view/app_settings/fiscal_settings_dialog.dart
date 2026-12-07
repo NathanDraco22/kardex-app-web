@@ -109,6 +109,18 @@ class _FiscalSettingsDialogState extends State<_FiscalSettingsDialog> {
   }
 
   Future<void> _save() async {
+    final country = _countryFor(_selectedRegime);
+    final (
+      AppCurrency? currency,
+      String? taxName,
+      double? taxRate,
+      String? taxIdLabel,
+    ) = switch (country) {
+      FiscalCountry.hn => (AppCurrency.hnl, 'ISV', 15.0, 'RTN'),
+      FiscalCountry.sv => (AppCurrency.usd, 'IVA', 13.0, 'NIT'),
+      FiscalCountry.none => (null, null, null, null),
+    };
+
     Map<String, dynamic>? props;
     if (_selectedRegime == FiscalRegime.hondurasSar) {
       final legalName = _legalNameController.text.trim();
@@ -152,7 +164,7 @@ class _FiscalSettingsDialogState extends State<_FiscalSettingsDialog> {
             headquartersAddress: _addressController.text.trim(),
             email: _emailController.text.trim(),
             phone: _phoneController.text.trim(),
-            defaultTaxRate: widget.settings.taxRate,
+            defaultTaxRate: taxRate ?? widget.settings.taxRate,
             lowRangeAlertThreshold: lowRange,
             expiringDaysAlertThreshold: expiringDays,
           )
@@ -167,9 +179,13 @@ class _FiscalSettingsDialogState extends State<_FiscalSettingsDialog> {
     final enabled = _selectedRegime != FiscalRegime.none;
     final success = await getIt<AppSettingsCubit>().updateSettings(
       UpdateAppSetting(
+        currency: currency,
+        taxName: taxName,
+        taxRate: taxRate,
+        taxIdLabel: taxIdLabel,
         fiscal: UpdateFiscalSettings(
           enabled: enabled,
-          country: _countryFor(_selectedRegime),
+          country: country,
           regime: _selectedRegime,
           pricesIncludeTax: _pricesIncludeTax,
           props: props,
@@ -310,13 +326,57 @@ class _FiscalSettingsDialogState extends State<_FiscalSettingsDialog> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.amber.shade200),
                   ),
-                  child: const Text(
-                    'El módulo DTE para El Salvador (MH) está en preparación.',
-                    style: TextStyle(fontSize: 12.5, color: Colors.black87),
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'El módulo DTE para El Salvador (MH) está en preparación.',
+                        style: TextStyle(fontSize: 12.5, color: Colors.black87),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Al guardar se configurará automáticamente la moneda a Dólares (USD), impuesto IVA (13%) y etiqueta NIT.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
               if (isHonduras) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.teal.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.teal.shade200),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 18,
+                        color: Colors.teal.shade800,
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'Al guardar se configurará automáticamente la moneda a Lempiras (HNL), impuesto ISV (15%) y etiqueta RTN.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Colors.black87,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 12),
                 const Divider(),
                 const SizedBox(height: 8),
