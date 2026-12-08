@@ -40,4 +40,16 @@ class IntegrationsDataSource with HttpService, DioHttpService {
     final uri = HttpTools.generateUri("$_endpoint/telegram/test");
     await postQuery(uri, {}, headers: headers);
   }
+
+  Future<void> sendMattermostTestNotification() async {
+    final headers = HttpTools.generateAuthHeaders();
+    final uri = HttpTools.generateUri("$_endpoint/mattermost/test");
+    await postQuery(uri, {}, headers: headers);
+  }
+
+  Future<void> sendDiscordTestNotification() async {
+    final headers = HttpTools.generateAuthHeaders();
+    final uri = HttpTools.generateUri("$_endpoint/discord/test");
+    await postQuery(uri, {}, headers: headers);
+  }
 }

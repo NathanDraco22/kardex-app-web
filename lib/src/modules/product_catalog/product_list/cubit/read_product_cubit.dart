@@ -19,10 +19,18 @@ class ReadProductCubit extends Cubit<ReadProductState> {
   final String? branchId;
 
   bool isLastPage = false;
+  bool _isLoadingNextPage = false;
+  int _requestGeneration = 0;
   ProductType? selectedTypeFilter;
   String _lastKeyword = '';
 
   List<ProductInDb> _productsCache = [];
+
+  void _appendUniqueProducts(List<ProductInDb> products) {
+    final existingIds = _productsCache.map((p) => p.id).toSet();
+    final uniqueNew = products.where((p) => existingIds.add(p.id));
+    _productsCache = [..._productsCache, ...uniqueNew];
+  }
 
   String? get _activeBranchId {
     if (branchId != null && branchId!.isNotEmpty) return branchId;
@@ -34,6 +42,8 @@ class ReadProductCubit extends Cubit<ReadProductState> {
   }
 
   Future<void> loadPaginatedProducts({ProductType? productType, bool reset = false}) async {
+    final generation = ++_requestGeneration;
+    _isLoadingNextPage = false;
     if (reset) {
       _productsCache = [];
       isLastPage = false;
@@ -47,10 +57,12 @@ class ReadProductCubit extends Cubit<ReadProductState> {
         branchId: _activeBranchId,
         productType: selectedTypeFilter,
       );
+      if (isClosed || generation != _requestGeneration) return;
       if (products.length < paginationItems) isLastPage = true;
-      _productsCache = [..._productsCache, ...products];
+      _appendUniqueProducts(products);
       emit(ReadProductSuccess(_productsCache));
     } catch (error) {
+      if (isClosed || generation != _requestGeneration) return;
       emit(ProductReadError(error.toString()));
     }
   }
@@ -65,45 +77,57 @@ class ReadProductCubit extends Cubit<ReadProductState> {
   }
 
   Future<void> getNextPagedProducts() async {
-    if (isLastPage || _lastKeyword.isNotEmpty) return;
+    if (isLastPage || _lastKeyword.isNotEmpty || _isLoadingNextPage) return;
+    _isLoadingNextPage = true;
+    final generation = _requestGeneration;
     try {
       final products = await productsRepository.getPaginatedProducts(
         _productsCache.length,
         branchId: _activeBranchId,
         productType: selectedTypeFilter,
       );
+      if (isClosed || generation != _requestGeneration) return;
       if (products.length < paginationItems) isLastPage = true;
-      _productsCache = [..._productsCache, ...products];
+      _appendUniqueProducts(products);
       emit(ReadProductSuccess(_productsCache));
     } catch (e) {
       log(e.toString());
+    } finally {
+      _isLoadingNextPage = false;
     }
   }
 
   Future<void> searchProductByKeyword(String keyword) async {
+    final generation = ++_requestGeneration;
+    _isLoadingNextPage = false;
     _lastKeyword = keyword.trim();
-    final currentState = state as ReadProductSuccess;
+    final currentState = state;
+    final previousProducts =
+        currentState is ReadProductSuccess ? currentState.products : _productsCache;
 
     if (_lastKeyword.isEmpty) {
       emit(ReadProductSuccess(_productsCache));
       return;
     }
 
-    emit(ReadProductSearching(currentState.products));
+    emit(ReadProductSearching(previousProducts));
     try {
       final products = await productsRepository.searchProductByKeyword(
         _lastKeyword,
         branchId: _activeBranchId,
         productType: selectedTypeFilter,
       );
+      if (isClosed || generation != _requestGeneration) return;
       emit(ReadProductSuccess(products));
     } catch (error) {
+      if (isClosed || generation != _requestGeneration) return;
       emit(ProductReadError(error.toString()));
     }
   }
 
   Future<void> putProductFirst(ProductInDb product) async {
-    final currentState = state as ReadProductSuccess;
+    final currentState = state;
+    if (currentState is! ReadProductSuccess) return;
     _productsCache = [product, ..._productsCache];
     final currentProducts = [product, ...currentState.products];
     if (currentState is HighlightedProduct) {
@@ -125,7 +149,8 @@ class ReadProductCubit extends Cubit<ReadProductState> {
   }
 
   Future<void> markProductUpdated(ProductInDb product) async {
-    final currentState = state as ReadProductSuccess;
+    final currentState = state;
+    if (currentState is! ReadProductSuccess) return;
 
     final productIndex = _productsCache.indexWhere((element) => element.id == product.id);
     if (productIndex != -1) {
@@ -157,7 +182,8 @@ class ReadProductCubit extends Cubit<ReadProductState> {
   }
 
   Future<void> removeProduct(ProductInDb product) async {
-    final currentState = state as ReadProductSuccess;
+    final currentState = state;
+    if (currentState is! ReadProductSuccess) return;
     _productsCache.removeWhere((element) => element.id == product.id);
     final currentProducts = List<ProductInDb>.from(currentState.products);
     currentProducts.removeWhere((element) => element.id == product.id);

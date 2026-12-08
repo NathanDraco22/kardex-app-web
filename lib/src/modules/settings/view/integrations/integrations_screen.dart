@@ -5,8 +5,8 @@ import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/src/modules/settings/view/integrations/cubit/read_integrations_cubit.dart';
 import 'package:kardex_app_front/src/modules/settings/view/integrations/cubit/write_integration_cubit.dart';
 import 'package:kardex_app_front/src/modules/settings/view/integrations/dialog/edit_integration_dialog.dart';
+import 'package:kardex_app_front/src/modules/settings/view/integrations/widgets/integration_card.dart';
 import 'package:kardex_app_front/src/tools/loading_dialog.dart';
-import 'package:kardex_app_front/widgets/buttons/primary_menu_button.dart';
 
 class IntegrationsScreen extends StatelessWidget {
   const IntegrationsScreen({super.key});
@@ -45,6 +45,54 @@ class _Scaffold extends StatelessWidget {
 class _Body extends StatelessWidget {
   const _Body();
 
+  /// Enmascara el token mostrando solo los últimos 4 caracteres.
+  String _maskToken(String token) {
+    if (token.isEmpty) return "";
+    if (token.length <= 4) return "••••••";
+    return "•••••• ${token.substring(token.length - 4)}";
+  }
+
+  /// Enmascara un webhook de Discord sin exponer su token.
+  String _maskWebhook(String webhookUrl) {
+    final trimmed = webhookUrl.trim();
+    if (trimmed.isEmpty) return "";
+
+    final uri = Uri.tryParse(trimmed);
+    if (uri != null &&
+        uri.host.isNotEmpty &&
+        uri.path.contains("/api/webhooks/")) {
+      final segments = uri.pathSegments;
+      final token = segments.isEmpty ? "" : segments.last;
+      final maskedToken =
+          token.length <= 4 ? "••••" : token.substring(token.length - 4);
+      return "${uri.scheme}://${uri.host}/api/webhooks/••••/$maskedToken";
+    }
+
+    return trimmed.length <= 4
+        ? "••••"
+        : "••••${trimmed.substring(trimmed.length - 4)}";
+  }
+
+  void _showEditDialog(
+    BuildContext context,
+    IntegrationModel integration,
+    IntegrationProvider provider,
+  ) {
+    showDialog(
+      context: context,
+      builder: (_) => EditIntegrationDialog(
+        integration: integration,
+        provider: provider,
+        onSave: (update) {
+          context.read<WriteIntegrationCubit>().updateIntegration(
+            integration.id,
+            update,
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocListener<WriteIntegrationCubit, WriteIntegrationState>(
@@ -81,6 +129,8 @@ class _Body extends StatelessWidget {
 
             final integration = integrations.first;
             final telegram = integration.telegram;
+            final mattermost = integration.mattermost;
+            final discord = integration.discord;
 
             return SingleChildScrollView(
               padding: const EdgeInsets.symmetric(
@@ -88,67 +138,90 @@ class _Body extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(
-                        8.0,
+                  IntegrationCard(
+                    title: "Telegram",
+                    icon: Icons.send,
+                    isActive: telegram.isActive,
+                    items: [
+                      IntegrationInfoItem(
+                        label: "Report ID",
+                        value: telegram.reportId,
+                        icon: Icons.description,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                "Telegram",
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.edit),
-                                onPressed: () {
-                                  showDialog(
-                                    context: context,
-                                    builder: (_) => EditIntegrationDialog(
-                                      integration: integration,
-                                      onSave: (update) {
-                                        context.read<WriteIntegrationCubit>().updateIntegration(
-                                          integration.id,
-                                          update,
-                                        );
-                                      },
-                                    ),
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          _InfoRow(
-                            label: "Estado",
-                            value: telegram.isActive ? "Activo" : "Inactivo",
-                            icon: telegram.isActive ? Icons.check_circle : Icons.cancel,
-                            color: telegram.isActive ? Colors.green : Colors.grey,
-                          ),
-                          const Divider(),
-                          _InfoRow(
-                            label: "Report ID",
-                            value: telegram.reportId,
-                            icon: Icons.description,
-                          ),
-                          const Divider(),
-                          _InfoRow(
-                            label: "Adjustment ID",
-                            value: telegram.adjustmentId,
-                            icon: Icons.tune,
-                          ),
-                          const Divider(),
-                          const _TestButton(),
-                        ],
+                      IntegrationInfoItem(
+                        label: "Adjustment ID",
+                        value: telegram.adjustmentId,
+                        icon: Icons.tune,
                       ),
+                    ],
+                    onEdit: () => _showEditDialog(
+                      context,
+                      integration,
+                      IntegrationProvider.telegram,
                     ),
+                    onTest: () => context
+                        .read<IntegrationsRepository>()
+                        .sendTelegramTestNotification(),
+                  ),
+                  IntegrationCard(
+                    title: "Mattermost",
+                    icon: Icons.forum,
+                    isActive: mattermost.isActive,
+                    items: [
+                      IntegrationInfoItem(
+                        label: "URL",
+                        value: mattermost.url,
+                        icon: Icons.link,
+                      ),
+                      IntegrationInfoItem(
+                        label: "Token",
+                        value: _maskToken(mattermost.botToken),
+                        icon: Icons.key,
+                      ),
+                      IntegrationInfoItem(
+                        label: "Report channel ID",
+                        value: mattermost.reportId,
+                        icon: Icons.description,
+                      ),
+                      IntegrationInfoItem(
+                        label: "Adjustment channel ID",
+                        value: mattermost.adjustmentId,
+                        icon: Icons.tune,
+                      ),
+                    ],
+                    onEdit: () => _showEditDialog(
+                      context,
+                      integration,
+                      IntegrationProvider.mattermost,
+                    ),
+                    onTest: () => context
+                        .read<IntegrationsRepository>()
+                        .sendMattermostTestNotification(),
+                  ),
+                  IntegrationCard(
+                    title: "Discord",
+                    icon: Icons.chat_bubble,
+                    isActive: discord.isActive,
+                    items: [
+                      IntegrationInfoItem(
+                        label: "Webhook reportes",
+                        value: _maskWebhook(discord.reportWebhookUrl),
+                        icon: Icons.description,
+                      ),
+                      IntegrationInfoItem(
+                        label: "Webhook ajustes",
+                        value: _maskWebhook(discord.adjustmentWebhookUrl),
+                        icon: Icons.tune,
+                      ),
+                    ],
+                    onEdit: () => _showEditDialog(
+                      context,
+                      integration,
+                      IntegrationProvider.discord,
+                    ),
+                    onTest: () => context
+                        .read<IntegrationsRepository>()
+                        .sendDiscordTestNotification(),
                   ),
                 ],
               ),
@@ -156,90 +229,6 @@ class _Body extends StatelessWidget {
           }
           return const SizedBox.shrink();
         },
-      ),
-    );
-  }
-}
-
-class _TestButton extends StatelessWidget {
-  const _TestButton();
-
-  @override
-  Widget build(BuildContext context) {
-    bool isLoading = false;
-    return StatefulBuilder(
-      builder: (context, setState) {
-        return SizedBox(
-          width: 120,
-          child: PrimaryMenuButton(
-            onPressed: () async {
-              if (isLoading) return;
-              setState(() {
-                isLoading = true;
-              });
-
-              try {
-                await context.read<IntegrationsRepository>().sendTelegramTestNotification();
-              } catch (e) {
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
-                );
-              }
-              setState(() {
-                isLoading = false;
-              });
-            },
-            label: isLoading ? const LinearProgressIndicator() : const Text("Enviar Prueba"),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color? color;
-
-  const _InfoRow({
-    required this.label,
-    required this.value,
-    required this.icon,
-    this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        children: [
-          Icon(icon, color: color ?? Colors.grey[700]),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey,
-                  ),
-                ),
-                Text(
-                  value.isEmpty ? "No configurado" : value,
-                  style: const TextStyle(
-                    fontSize: 16,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
