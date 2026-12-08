@@ -1,3 +1,4 @@
+import '../common/fiscal_models.dart';
 import '../product_account/product_account.dart';
 import '../product_sale_profile/product_sale_profile_model.dart';
 import 'product_type.dart';
@@ -76,6 +77,9 @@ class BaseProduct {
   final bool trackExpirationAndBatchInInvoice;
   final bool trackUniqueIdInSale;
   final List<PriceCondition> priceConditions;
+  final ProductTaxCategory taxCategory;
+  final double? customTaxRate;
+  final Map<String, dynamic> fiscalProps;
 
   bool get tracksInventory => productType.tracksInventory;
   bool get isService => productType.isService;
@@ -133,6 +137,9 @@ class BaseProduct {
     this.trackExpirationAndBatchInInvoice = false,
     this.trackUniqueIdInSale = false,
     this.priceConditions = const [],
+    this.taxCategory = ProductTaxCategory.taxed,
+    this.customTaxRate,
+    this.fiscalProps = const {},
   });
 
   factory BaseProduct.fromJson(Map<String, dynamic> json) {
@@ -167,6 +174,11 @@ class BaseProduct {
               ?.map((e) => PriceCondition.fromJson(Map<String, dynamic>.from(e as Map)))
               .toList() ??
           const [],
+      taxCategory: ProductTaxCategory.tryFromApi(json['taxCategory'] as String?),
+      customTaxRate: (json['customTaxRate'] as num?)?.toDouble(),
+      fiscalProps: json['fiscalProps'] is Map
+          ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
+          : const {},
     );
   }
 
@@ -194,6 +206,9 @@ class BaseProduct {
       'trackExpirationAndBatchInInvoice': trackExpirationAndBatchInInvoice,
       'trackUniqueIdInSale': trackUniqueIdInSale,
       'priceConditions': priceConditions.map((e) => e.toJson()).toList(),
+      'taxCategory': taxCategory.apiValue,
+      if (customTaxRate != null) 'customTaxRate': customTaxRate,
+      if (fiscalProps.isNotEmpty) 'fiscalProps': fiscalProps,
     };
   }
 }
@@ -222,6 +237,9 @@ class CreateProduct extends BaseProduct {
     super.trackExpirationAndBatchInInvoice,
     super.trackUniqueIdInSale,
     super.priceConditions,
+    super.taxCategory,
+    super.customTaxRate,
+    super.fiscalProps,
   });
 
   factory CreateProduct.fromJson(Map json) {
@@ -256,6 +274,11 @@ class CreateProduct extends BaseProduct {
               ?.map((e) => PriceCondition.fromJson(Map<String, dynamic>.from(e as Map)))
               .toList() ??
           const [],
+      taxCategory: ProductTaxCategory.tryFromApi(json['taxCategory'] as String?),
+      customTaxRate: (json['customTaxRate'] as num?)?.toDouble(),
+      fiscalProps: json['fiscalProps'] is Map
+          ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
+          : const {},
     );
   }
 
@@ -283,6 +306,9 @@ class CreateProduct extends BaseProduct {
       trackExpirationAndBatchInInvoice: trackExpirationAndBatchInInvoice,
       trackUniqueIdInSale: trackUniqueIdInSale,
       priceConditions: priceConditions,
+      taxCategory: taxCategory,
+      customTaxRate: customTaxRate,
+      fiscalProps: fiscalProps,
     );
   }
 }
@@ -311,6 +337,9 @@ class UpdateProduct {
   final bool? trackExpirationAndBatchInInvoice;
   final bool? trackUniqueIdInSale;
   final List<PriceCondition>? priceConditions;
+  final ProductTaxCategory? taxCategory;
+  final double? customTaxRate;
+  final Map<String, dynamic>? fiscalProps;
 
   UpdateProduct({
     this.name,
@@ -335,6 +364,9 @@ class UpdateProduct {
     this.trackExpirationAndBatchInInvoice,
     this.trackUniqueIdInSale,
     this.priceConditions,
+    this.taxCategory,
+    this.customTaxRate,
+    this.fiscalProps,
   });
 
   factory UpdateProduct.fromJson(Map json) {
@@ -370,6 +402,13 @@ class UpdateProduct {
               .map((e) => PriceCondition.fromJson(Map<String, dynamic>.from(e as Map)))
               .toList()
           : null,
+      taxCategory: json['taxCategory'] != null
+          ? ProductTaxCategory.tryFromApi(json['taxCategory'] as String?)
+          : null,
+      customTaxRate: (json['customTaxRate'] as num?)?.toDouble(),
+      fiscalProps: json['fiscalProps'] is Map
+          ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
+          : null,
     );
   }
 
@@ -397,6 +436,9 @@ class UpdateProduct {
       'trackExpirationAndBatchInInvoice': trackExpirationAndBatchInInvoice,
       'trackUniqueIdInSale': trackUniqueIdInSale,
       'priceConditions': priceConditions?.map((e) => e.toJson()).toList(),
+      'taxCategory': taxCategory?.apiValue,
+      'customTaxRate': customTaxRate,
+      'fiscalProps': fiscalProps,
     };
     data.removeWhere((key, value) => value == null);
     return data;
@@ -433,6 +475,9 @@ class ProductInDb extends BaseProduct {
     super.trackExpirationAndBatchInInvoice,
     super.trackUniqueIdInSale,
     super.priceConditions,
+    super.taxCategory,
+    super.customTaxRate,
+    super.fiscalProps,
     this.isDeleted = false,
     required this.createdAt,
     this.updatedAt,
@@ -471,6 +516,11 @@ class ProductInDb extends BaseProduct {
               ?.map((e) => PriceCondition.fromJson(Map<String, dynamic>.from(e as Map)))
               .toList() ??
           const [],
+      taxCategory: ProductTaxCategory.tryFromApi(json['taxCategory'] as String?),
+      customTaxRate: (json['customTaxRate'] as num?)?.toDouble(),
+      fiscalProps: json['fiscalProps'] is Map
+          ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
+          : const {},
       isDeleted: json['isDeleted'] as bool? ?? false,
       createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt'] as int),
       updatedAt: json['updatedAt'] != null ? DateTime.fromMillisecondsSinceEpoch(json['updatedAt'] as int) : null,
@@ -518,6 +568,9 @@ class ProductInDbInBranch extends ProductInDb {
     super.trackExpirationAndBatchInInvoice,
     super.trackUniqueIdInSale,
     super.priceConditions,
+    super.taxCategory,
+    super.customTaxRate,
+    super.fiscalProps,
     super.isDeleted,
     required super.createdAt,
     super.updatedAt,
@@ -558,6 +611,11 @@ class ProductInDbInBranch extends ProductInDb {
               ?.map((e) => PriceCondition.fromJson(Map<String, dynamic>.from(e as Map)))
               .toList() ??
           const [],
+      taxCategory: ProductTaxCategory.tryFromApi(json['taxCategory'] as String?),
+      customTaxRate: (json['customTaxRate'] as num?)?.toDouble(),
+      fiscalProps: json['fiscalProps'] is Map
+          ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
+          : const {},
       isDeleted: json['isDeleted'] ?? false,
       createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt']),
       updatedAt: json['updatedAt'] != null ? DateTime.fromMillisecondsSinceEpoch(json['updatedAt']) : null,
@@ -603,6 +661,9 @@ class ProductInDbInBranch extends ProductInDb {
     bool? trackExpirationAndBatchInInvoice,
     bool? trackUniqueIdInSale,
     List<PriceCondition>? priceConditions,
+    ProductTaxCategory? taxCategory,
+    double? customTaxRate,
+    Map<String, dynamic>? fiscalProps,
   }) {
     return ProductInDbInBranch(
       id: id ?? this.id,
@@ -636,6 +697,9 @@ class ProductInDbInBranch extends ProductInDb {
       trackUniqueIdInSale:
           trackUniqueIdInSale ?? this.trackUniqueIdInSale,
       priceConditions: priceConditions ?? this.priceConditions,
+      taxCategory: taxCategory ?? this.taxCategory,
+      customTaxRate: customTaxRate ?? this.customTaxRate,
+      fiscalProps: fiscalProps ?? this.fiscalProps,
     );
   }
 }

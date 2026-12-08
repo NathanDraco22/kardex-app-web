@@ -23,6 +23,7 @@ class _FormContentState extends State<_FormContent> {
   late TextEditingController _unitController;
   late TextEditingController _initialPriceController;
   late TextEditingController _initialCostController;
+  late TextEditingController _customTaxRateController;
   late ProductType _selectedType;
 
   String tagField = "";
@@ -52,6 +53,11 @@ class _FormContentState extends State<_FormContent> {
     );
     _initialPriceController = TextEditingController();
     _initialCostController = TextEditingController();
+    final initialTaxRate = widget.currentProduct?.customTaxRate ??
+        (widget.creationMap['customTaxRate'] as num?)?.toDouble();
+    _customTaxRateController = TextEditingController(
+      text: initialTaxRate != null ? initialTaxRate.toString() : '',
+    );
 
     tagField = "";
     if (widget.currentProduct != null) {
@@ -81,6 +87,7 @@ class _FormContentState extends State<_FormContent> {
     _unitController.dispose();
     _initialPriceController.dispose();
     _initialCostController.dispose();
+    _customTaxRateController.dispose();
     super.dispose();
   }
 
@@ -281,6 +288,7 @@ class _FormContentState extends State<_FormContent> {
               unitController: _unitController,
               initialPriceController: _initialPriceController,
               initialCostController: _initialCostController,
+              customTaxRateController: _customTaxRateController,
               selectedType: _selectedType,
               onTypeChanged: _onTypeChanged,
               branchName: _activeBranchName(),
@@ -349,6 +357,7 @@ class _FormContentState extends State<_FormContent> {
               unitController: _unitController,
               initialPriceController: _initialPriceController,
               initialCostController: _initialCostController,
+              customTaxRateController: _customTaxRateController,
               selectedType: _selectedType,
               onTypeChanged: _onTypeChanged,
               branchName: _activeBranchName(),
@@ -373,6 +382,7 @@ class _InnerContent extends StatelessWidget {
     required this.unitController,
     required this.initialPriceController,
     required this.initialCostController,
+    required this.customTaxRateController,
     required this.selectedType,
     required this.onTypeChanged,
     required this.branchName,
@@ -389,6 +399,7 @@ class _InnerContent extends StatelessWidget {
   final TextEditingController unitController;
   final TextEditingController initialPriceController;
   final TextEditingController initialCostController;
+  final TextEditingController customTaxRateController;
   final ProductType selectedType;
   final ValueChanged<ProductType> onTypeChanged;
   final String branchName;
@@ -675,6 +686,11 @@ class _InnerContent extends StatelessWidget {
             ),
           ],
 
+          const SizedBox(height: 16),
+          ProductFiscalFields(
+            creationMap: widget.creationMap,
+            customTaxRateController: customTaxRateController,
+          ),
           const SizedBox(height: 16),
           StatefulBuilder(
             builder: (context, setState) {

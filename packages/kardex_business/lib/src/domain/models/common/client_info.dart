@@ -6,6 +6,7 @@ class ClientInfo {
   String? address;
   String? location;
   String? email;
+  Map<String, dynamic> fiscalProps;
 
   ClientInfo({
     required this.name,
@@ -15,6 +16,7 @@ class ClientInfo {
     this.address,
     this.location,
     this.email,
+    this.fiscalProps = const {},
   });
 
   factory ClientInfo.fromJson(Map<String, dynamic> json) => ClientInfo(
@@ -25,6 +27,9 @@ class ClientInfo {
     address: json['address'],
     location: json['location'],
     email: json['email'],
+    fiscalProps: json['fiscalProps'] is Map
+        ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
+        : const {},
   );
 
   Map<String, dynamic> toJson() => {
@@ -35,5 +40,6 @@ class ClientInfo {
     'address': address,
     'location': location,
     'email': email,
+    if (fiscalProps.isNotEmpty) 'fiscalProps': fiscalProps,
   };
 }

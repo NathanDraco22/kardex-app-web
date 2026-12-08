@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/cubits/shift/shift_cubit.dart';
 import 'package:kardex_app_front/src/core/shift_guard.dart';
@@ -80,12 +81,20 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
 
   // Común
   final _reasonController = TextEditingController();
+  final _buyerIdController = TextEditingController();
+
+  FiscalPolicy get _fiscalPolicy => getIt.isRegistered<AppSettingsCubit>()
+      ? getIt<AppSettingsCubit>().policy.fiscalPolicy
+      : const FiscalPolicy();
+
+  bool get _isHondurasSar => _fiscalPolicy.regime == FiscalRegime.hondurasSar;
 
   @override
   void dispose() {
     _invoiceSearchController.dispose();
     _amountController.dispose();
     _reasonController.dispose();
+    _buyerIdController.dispose();
     super.dispose();
   }
 
@@ -138,6 +147,13 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
         for (var index = 0; index < invoice.saleItems.length; index++) {
           _returnedQuantities[index] = 0.0;
         }
+        final invHnProps = HondurasSarProps.fromMap(
+          invoice.fiscalData?.props ?? const {},
+        );
+        final prefilledId = invHnProps.buyerIdNumber.trim().isNotEmpty
+            ? invHnProps.buyerIdNumber.trim()
+            : (invoice.clientInfo.cardId?.trim() ?? '');
+        _buyerIdController.text = prefilledId;
       });
 
       await _loadPreviousCreditNotes(invoice);
@@ -258,6 +274,78 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
     return (doubleVal * 100).round();
   }
 
+  HondurasBuyerIdType _inferBuyerIdType(String buyerId) {
+    final trimmed = buyerId.trim();
+    if (trimmed.isEmpty) return HondurasBuyerIdType.none;
+    if (RegExp(r'^\d{14}$').hasMatch(trimmed)) return HondurasBuyerIdType.rtn;
+    return HondurasBuyerIdType.dni;
+  }
+
+  InvoiceFiscalData _buildHondurasDevolutionFiscalData(
+    InvoiceInDb invoice,
+    String reason,
+  ) {
+    final invProps = HondurasSarProps.fromMap(
+      invoice.fiscalData?.props ?? const {},
+    );
+    final buyerId = _buyerIdController.text.trim();
+    final buyerType = invoice.fiscalData != null
+        ? invProps.buyerType
+        : (RegExp(r'^\d{14}$').hasMatch(buyerId)
+            ? HondurasBuyerType.taxpayer
+            : HondurasBuyerType.finalConsumer);
+    final buyerIdType = invProps.buyerIdType != HondurasBuyerIdType.none
+        ? invProps.buyerIdType
+        : _inferBuyerIdType(buyerId);
+    final sourceFiscalNumber =
+        (invoice.fiscalData?.fiscalNumber ?? '').trim().isNotEmpty
+            ? invoice.fiscalData!.fiscalNumber.trim()
+            : invoice.docNumber;
+
+    return InvoiceFiscalData(
+      country: 'HN',
+      regime: 'hondurasSar',
+      documentType: '06',
+      props: HondurasSarProps(
+        buyerType: buyerType,
+        buyerIdType: buyerIdType,
+        buyerIdNumber: buyerId,
+        sourceInvoiceFiscalNumber: sourceFiscalNumber,
+        sourceInvoiceCai: invProps.cai.trim().isNotEmpty ? invProps.cai.trim() : null,
+        sourceInvoiceDate: invoice.createdAt.millisecondsSinceEpoch,
+        creditNoteReason: reason.isNotEmpty ? reason : null,
+      ).toMap(),
+    );
+  }
+
+  InvoiceFiscalData _buildHondurasAmountFiscalData(
+    ClientInDb client,
+    String reason,
+  ) {
+    final clientProps = HondurasClientFiscalProps.fromMap(client.fiscalProps);
+    final buyerId = _buyerIdController.text.trim();
+    final buyerType = client.fiscalProps.isNotEmpty
+        ? clientProps.buyerType
+        : (RegExp(r'^\d{14}$').hasMatch(buyerId)
+            ? HondurasBuyerType.taxpayer
+            : HondurasBuyerType.finalConsumer);
+    final buyerIdType = clientProps.idType != HondurasBuyerIdType.none
+        ? clientProps.idType
+        : _inferBuyerIdType(buyerId);
+
+    return InvoiceFiscalData(
+      country: 'HN',
+      regime: 'hondurasSar',
+      documentType: '06',
+      props: HondurasSarProps(
+        buyerType: buyerType,
+        buyerIdType: buyerIdType,
+        buyerIdNumber: buyerId,
+        creditNoteReason: reason.isNotEmpty ? reason : null,
+      ).toMap(),
+    );
+  }
+
   Future<void> _submit() async {
     final authState = getIt<AuthCubit>().state;
     if (authState is! Authenticated) {
@@ -320,6 +408,8 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
             expirationDate: item.expirationDate,
             batchCode: item.batchCode,
             uniqueId: item.uniqueId,
+            taxCategory: item.taxCategory,
+            taxRate: item.taxRate,
           ),
         );
       }
@@ -364,6 +454,9 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
         createdBy: UserInfo(id: currentUser.id, name: currentUser.username),
         idempotencyKey: _idempotencyKey,
         shiftId: getIt.isRegistered<ShiftCubit>() ? getIt<ShiftCubit>().activeShiftId : null,
+        fiscalData: _isHondurasSar
+            ? _buildHondurasDevolutionFiscalData(_searchedInvoice!, reason)
+            : null,
       );
 
       final created = await context.read<WriteCreditNoteCubit>().create(createDoc);
@@ -405,6 +498,7 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
           address: _selectedClient!.address ?? "",
           email: _selectedClient!.email,
           location: _selectedClient!.location,
+          cardId: _selectedClient!.cardId,
         ),
         type: CreditNoteType.amount,
         amount: amount,
@@ -413,6 +507,9 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
         createdBy: UserInfo(id: currentUser.id, name: currentUser.username),
         idempotencyKey: _idempotencyKey,
         shiftId: getIt.isRegistered<ShiftCubit>() ? getIt<ShiftCubit>().activeShiftId : null,
+        fiscalData: _isHondurasSar
+            ? _buildHondurasAmountFiscalData(_selectedClient!, reason)
+            : null,
       );
 
       final created = await context.read<WriteCreditNoteCubit>().create(createDoc);
@@ -788,7 +885,10 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
                               onTap: () async {
                                 final client = await showClientSelectionDialog(context);
                                 if (client != null) {
-                                  setState(() => _selectedClient = client);
+                                  setState(() {
+                                    _selectedClient = client;
+                                    _buyerIdController.text = client.cardId?.trim() ?? '';
+                                  });
                                 }
                               },
                               borderRadius: AppThemeTokens.borderRadiusMd,
@@ -875,6 +975,33 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
                                 isDense: true,
                               ),
                               onChanged: (_) => setState(() {}),
+                            ),
+                            const SizedBox(height: 14),
+                          ],
+
+                          if (_isHondurasSar) ...[
+                            TextField(
+                              controller: _buyerIdController,
+                              decoration: InputDecoration(
+                                labelText: "RTN / Identificación del Adquirente (Opcional)",
+                                hintText: "Ej. 08011999123456 o vacío para Consumidor Final",
+                                prefixIcon: const Icon(Icons.badge_outlined),
+                                filled: true,
+                                fillColor: const Color(0xFFF8FAFC),
+                                border: OutlineInputBorder(
+                                  borderRadius: AppThemeTokens.borderRadiusMd,
+                                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: AppThemeTokens.borderRadiusMd,
+                                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: AppThemeTokens.borderRadiusMd,
+                                  borderSide: BorderSide(color: themeColor, width: 1.5),
+                                ),
+                                isDense: true,
+                              ),
                             ),
                             const SizedBox(height: 14),
                           ],

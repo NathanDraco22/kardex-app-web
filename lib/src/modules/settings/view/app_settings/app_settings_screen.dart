@@ -15,6 +15,8 @@ import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/src/tools/uploaders/image_uploader.dart';
 import 'currency_settings_dialog.dart';
 import 'extra_prices_disable_confirmation_dialog.dart';
+import 'fiscal_settings_dialog.dart';
+import 'honduras_cai_authorizations_dialog.dart';
 import 'price_labels_settings_dialog.dart';
 import 'product_name2_label_settings_dialog.dart';
 import 'tax_id_label_settings_dialog.dart';
@@ -518,6 +520,18 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
     }
   }
 
+  Future<void> _openFiscalSettingsDialog(AppSettingModel settings) async {
+    final saved = await showFiscalSettingsDialog(context, settings);
+
+    if (saved == true && mounted) {
+      _showSettingsSnackBar("Configuración fiscal actualizada");
+    }
+  }
+
+  Future<void> _openHondurasCaiAuthorizationsDialog() async {
+    await showHondurasCaiAuthorizationsDialog(context);
+  }
+
   void _showSettingsSnackBar(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -808,6 +822,152 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.teal.shade900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFiscalSettingsSummaryTile({
+    required bool isSaving,
+    required AppSettingModel settings,
+    required AppSettingsPolicy policy,
+  }) {
+    final fiscalPolicy = policy.fiscalPolicy;
+    final regimeLabel = fiscalRegimeDisplayLabel(fiscalPolicy.regime);
+    final subtitle = fiscalPolicy.isFiscalEnabled
+        ? '$regimeLabel  ·  ${fiscalPolicy.pricesIncludeTax ? "Precios con impuesto incluido" : "Precios más impuesto"}'
+        : regimeLabel;
+
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: Colors.teal.shade100),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: isSaving ? null : () => _openFiscalSettingsDialog(settings),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.teal.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.account_balance_rounded,
+                  color: Colors.teal.shade700,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            "País Fiscal",
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.edit_outlined,
+                          size: 18,
+                          color: Colors.teal.shade700,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.teal.shade900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHondurasCaiAuthorizationsTile({required bool isSaving}) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: Colors.teal.shade100),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: isSaving ? null : _openHondurasCaiAuthorizationsDialog,
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.teal.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.confirmation_number_outlined,
+                  color: Colors.teal.shade700,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            "Rangos CAI (Honduras SAR)",
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.open_in_new_rounded,
+                          size: 18,
+                          color: Colors.teal.shade700,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      "Gestionar autorizaciones CAI, activación y conciliación por sucursal",
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -1392,6 +1552,10 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
           }
 
           final isSaving = state is AppSettingsSaving || _isSavingCompanyLogo;
+          final cubit = getIt<AppSettingsCubit>();
+          final currentSettings =
+              cubit.currentSettings ?? AppSettingModel.defaults;
+          final policy = cubit.policy;
 
           return Center(
             child: ConstrainedBox(
@@ -1412,6 +1576,17 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                   _buildTaxIdLabelSummaryTile(isSaving: isSaving),
                   const SizedBox(height: 12),
                   _buildTaxSettingsSummaryTile(isSaving: isSaving),
+                  const SizedBox(height: 12),
+                  _buildFiscalSettingsSummaryTile(
+                    isSaving: isSaving,
+                    settings: currentSettings,
+                    policy: policy,
+                  ),
+                  if (policy.fiscalPolicy.regime ==
+                      FiscalRegime.hondurasSar) ...[
+                    const SizedBox(height: 12),
+                    _buildHondurasCaiAuthorizationsTile(isSaving: isSaving),
+                  ],
                   const SizedBox(height: 12),
                   _buildInvoiceSecondaryTotalSwitch(isSaving: isSaving),
                   const SizedBox(height: 12),
@@ -1854,12 +2029,16 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                             "Redondear a la Alta en Facturas",
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          subtitle: const Text(
-                            "Redondea el subtotal de cada línea hacia arriba y los descuentos hacia abajo para que subtotal y total queden en números enteros. Solo aplica a facturas nuevas; no modifica órdenes ni cotizaciones.",
-                            style: TextStyle(fontSize: 13, color: Colors.black54),
+                          subtitle: Text(
+                            policy.useFiscal
+                                ? "Desactivado automáticamente mientras haya un régimen fiscal activo."
+                                : "Redondea el subtotal de cada línea hacia arriba y los descuentos hacia abajo para que subtotal y total queden en números enteros. Solo aplica a facturas nuevas; no modifica órdenes ni cotizaciones.",
+                            style: const TextStyle(fontSize: 13, color: Colors.black54),
                           ),
-                          value: _roundUpInvoiceTotals,
-                          onChanged: isSaving ? null : (val) => setState(() => _roundUpInvoiceTotals = val),
+                          value: policy.useFiscal ? false : _roundUpInvoiceTotals,
+                          onChanged: (isSaving || policy.useFiscal)
+                              ? null
+                              : (val) => setState(() => _roundUpInvoiceTotals = val),
                         ),
                         const Divider(height: 1),
                         SwitchListTile(

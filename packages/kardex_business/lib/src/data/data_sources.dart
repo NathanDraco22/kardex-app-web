@@ -24,6 +24,7 @@ export 'exit_histories_data_source.dart';
 export 'expense_categories_data_source.dart';
 export 'expenses_data_source.dart';
 export 'expiration_log_data_source.dart';
+export 'fiscal_authorizations_data_source.dart';
 export 'hold_sales_data_source.dart';
 export 'imports_data_source.dart';
 export 'integrations_data_source.dart';

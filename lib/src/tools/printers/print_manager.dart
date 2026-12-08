@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/src/services/thermal_printer/thermal_printer_types.dart';
 import 'package:kardex_app_front/src/services/thermal_printer_service.dart';
 import 'package:kardex_app_front/src/tools/printers/paper_settings.dart';
@@ -254,7 +255,15 @@ class PrintManager with HiveService {
   /// Imprime el documento correspondiente según su tipo en tiempo de ejecución.
   static Future<bool> printDocument(dynamic document, BranchInDb branch, {PaperSize paperSize = PaperSize.mm80}) async {
     if (document is InvoiceInDb) {
-      return await printInvoice(document, branch, paperSize: paperSize);
+      final fiscalPolicy = getIt.isRegistered<AppSettingsCubit>()
+          ? getIt<AppSettingsCubit>().policy.fiscalPolicy
+          : null;
+      return await printInvoice(
+        document,
+        branch,
+        paperSize: paperSize,
+        fiscalPolicy: fiscalPolicy,
+      );
     } else if (document is OrderInDb) {
       return await printOrder(document, branch, paperSize: paperSize);
     } else if (document is DevolutionInDb) {
@@ -269,7 +278,15 @@ class PrintManager with HiveService {
   /// Comparte el documento en PDF según su tipo en tiempo de ejecución.
   static Future<bool> shareDocument(dynamic document, BranchInDb branch, {PaperSize paperSize = PaperSize.mm80}) async {
     if (document is InvoiceInDb) {
-      return await shareInvoice(document, branch, paperSize: paperSize);
+      final fiscalPolicy = getIt.isRegistered<AppSettingsCubit>()
+          ? getIt<AppSettingsCubit>().policy.fiscalPolicy
+          : null;
+      return await shareInvoice(
+        document,
+        branch,
+        paperSize: paperSize,
+        fiscalPolicy: fiscalPolicy,
+      );
     } else if (document is OrderInDb) {
       return await shareOrder(document, branch, paperSize: paperSize);
     } else if (document is DevolutionInDb) {

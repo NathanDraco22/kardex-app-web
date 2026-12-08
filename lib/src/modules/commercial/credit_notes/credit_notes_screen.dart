@@ -1,8 +1,15 @@
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
+import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/src/cubits/credit_note_cubit/read_credit_notes_cubit.dart';
 import 'package:kardex_app_front/src/cubits/credit_note_cubit/write_credit_notes_cubit.dart';
+import 'package:kardex_app_front/src/tools/exports/pdf/templates/credit_notes/honduras_sar_credit_note_pdf_template.dart';
+import 'package:kardex_app_front/src/tools/exports/pdf_export_tool.dart';
+import 'package:kardex_app_front/src/tools/printers/credit_note_templates/honduras_sar_credit_note_ticket_template.dart';
+import 'package:kardex_app_front/src/tools/printers/print_manager.dart';
 import 'package:kardex_app_front/widgets/design_system/design_system.dart';
 import 'package:kardex_app_front/widgets/dialogs/viewers/credit_note_viewer.dart';
 import 'package:kardex_business/kardex_business.dart';
@@ -353,6 +360,11 @@ class _CreditNoteItemCardState extends State<_CreditNoteItemCard> {
     final item = widget.item;
     final isDevolution = item.type == CreditNoteType.devolution;
     final accent = isDevolution ? AppThemeTokens.indigo : AppThemeTokens.teal;
+    final fiscalData = item.fiscalData;
+    final hasFiscalData = fiscalData != null && fiscalData.fiscalNumber.isNotEmpty;
+    final hnProps = hasFiscalData
+        ? HondurasSarProps.fromMap(fiscalData.props)
+        : null;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -422,6 +434,29 @@ class _CreditNoteItemCardState extends State<_CreditNoteItemCard> {
                               letterSpacing: -0.2,
                             ),
                           ),
+                          if (hasFiscalData) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              "N.º Fiscal: ${fiscalData.fiscalNumber}",
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppThemeTokens.indigo,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (hnProps != null && hnProps.cai.trim().isNotEmpty)
+                              Text(
+                                "CAI: ${hnProps.cai.trim()}",
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey.shade700,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                          ],
                           const SizedBox(height: 3),
                           Text(
                             item.clientInfo.name,
@@ -502,6 +537,28 @@ class _CreditNoteItemCardState extends State<_CreditNoteItemCard> {
                           ),
                         ),
                         const SizedBox(height: 3),
+                        if (hasFiscalData)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: "Imprimir Ticket",
+                                icon: const Icon(Icons.print_outlined, size: 18),
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                onPressed: () => _printSarTicket(item),
+                              ),
+                              IconButton(
+                                tooltip: "Exportar PDF",
+                                icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                onPressed: () => _exportSarPdf(item),
+                              ),
+                            ],
+                          ),
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -525,6 +582,39 @@ class _CreditNoteItemCardState extends State<_CreditNoteItemCard> {
           ),
         ),
       ),
+    );
+  }
+
+  Future<void> _printSarTicket(CreditNoteInDb item) async {
+    final authState = getIt<AuthCubit>().state;
+    if (authState is! Authenticated) return;
+    final fiscalPolicy = getIt.isRegistered<AppSettingsCubit>()
+        ? getIt<AppSettingsCubit>().policy.fiscalPolicy
+        : null;
+    final paperSize = await PrintManager.getLocalPaperSize();
+    await printHondurasSarCreditNote(
+      item,
+      authState.branch,
+      paperSize: paperSize,
+      fiscalPolicy: fiscalPolicy,
+    );
+  }
+
+  Future<void> _exportSarPdf(CreditNoteInDb item) async {
+    final authState = getIt<AuthCubit>().state;
+    if (authState is! Authenticated) return;
+    final fiscalPolicy = getIt.isRegistered<AppSettingsCubit>()
+        ? getIt<AppSettingsCubit>().policy.fiscalPolicy
+        : null;
+    final template = HondurasSarCreditNotePdfTemplate(
+      creditNote: item,
+      branch: authState.branch,
+      fiscalPolicy: fiscalPolicy,
+    );
+    final fileLabel = item.fiscalData!.fiscalNumber.trim();
+    await PdfExportTool.export(
+      template,
+      fileName: 'nota_credito_sar_$fileLabel.pdf',
     );
   }
 

@@ -1,5 +1,6 @@
 import 'package:kardex_business/src/domain/models/common/client_info.dart';
 import 'package:kardex_business/src/domain/models/common/discount_type.dart';
+import 'package:kardex_business/src/domain/models/common/fiscal_models.dart';
 import 'package:kardex_business/src/domain/models/common/order_info.dart';
 import 'package:kardex_business/src/domain/models/common/payment_detail.dart';
 import 'package:kardex_business/src/domain/models/common/mixed_payment_part.dart';
@@ -67,6 +68,7 @@ class BaseInvoice {
   final UserInfo? cancelledBy;
   final String? cancellationReason;
   final String? cancellationRequestId;
+  final InvoiceFiscalData? fiscalData;
 
   BaseInvoice({
     required this.branchId,
@@ -97,6 +99,7 @@ class BaseInvoice {
     this.cancelledBy,
     this.cancellationReason,
     this.cancellationRequestId,
+    this.fiscalData,
   });
 
   bool get isCancelled => status == InvoiceStatus.cancelled;
@@ -166,6 +169,11 @@ class BaseInvoice {
         : null,
     cancellationReason: json['cancellationReason'] as String?,
     cancellationRequestId: json['cancellationRequestId'] as String?,
+    fiscalData: json['fiscalData'] is Map
+        ? InvoiceFiscalData.fromJson(
+            Map<String, dynamic>.from(json['fiscalData'] as Map),
+          )
+        : null,
   );
 
   Map<String, dynamic> toJson() => {
@@ -198,6 +206,7 @@ class BaseInvoice {
     if (cancelledBy != null) 'cancelledBy': cancelledBy!.toJson(),
     if (cancellationReason != null) 'cancellationReason': cancellationReason,
     if (cancellationRequestId != null) 'cancellationRequestId': cancellationRequestId,
+    if (fiscalData != null) 'fiscalData': fiscalData!.toJson(),
   };
 }
 
@@ -230,6 +239,7 @@ class CreateInvoice extends BaseInvoice {
     super.cancelledBy,
     super.cancellationReason,
     super.cancellationRequestId,
+    super.fiscalData,
   });
 
   factory CreateInvoice.fromJson(Map<String, dynamic> json) => CreateInvoice(
@@ -272,6 +282,11 @@ class CreateInvoice extends BaseInvoice {
         : null,
     cancellationReason: json['cancellationReason'] as String?,
     cancellationRequestId: json['cancellationRequestId'] as String?,
+    fiscalData: json['fiscalData'] is Map
+        ? InvoiceFiscalData.fromJson(
+            Map<String, dynamic>.from(json['fiscalData'] as Map),
+          )
+        : null,
   );
 
   CreateInvoice copyWithPaymentMethod(
@@ -304,6 +319,43 @@ class CreateInvoice extends BaseInvoice {
       createdBy: createdBy,
       invoicedBy: invoicedBy,
       shiftId: shiftId,
+      fiscalData: fiscalData,
+    );
+  }
+
+  CreateInvoice copyWith({
+    ClientInfo? clientInfo,
+    InvoiceFiscalData? fiscalData,
+  }) {
+    return CreateInvoice(
+      branchId: branchId,
+      clientId: clientId,
+      clientInfo: clientInfo ?? this.clientInfo,
+      docNumber: docNumber,
+      orderNumber: orderNumber,
+      orderInfo: orderInfo,
+      saleItems: saleItems,
+      description: description,
+      amountPaid: amountPaid,
+      status: status,
+      paymentType: paymentType,
+      bankReference: bankReference,
+      paymentDetail: paymentDetail,
+      mixedPayments: mixedPayments,
+      discountType: discountType,
+      discountValue: discountValue,
+      itemDiscounts: itemDiscounts,
+      invoiceDiscount: invoiceDiscount,
+      totalCost: totalCost,
+      total: total,
+      createdBy: createdBy,
+      invoicedBy: invoicedBy,
+      shiftId: shiftId,
+      cancelledAt: cancelledAt,
+      cancelledBy: cancelledBy,
+      cancellationReason: cancellationReason,
+      cancellationRequestId: cancellationRequestId,
+      fiscalData: fiscalData ?? this.fiscalData,
     );
   }
 
@@ -394,6 +446,7 @@ class InvoiceInDb extends BaseInvoice {
     super.cancelledBy,
     super.cancellationReason,
     super.cancellationRequestId,
+    super.fiscalData,
   });
 
   factory InvoiceInDb.fromJson(Map<String, dynamic> json) => InvoiceInDb(
@@ -440,6 +493,11 @@ class InvoiceInDb extends BaseInvoice {
         : null,
     cancellationReason: json['cancellationReason'] as String?,
     cancellationRequestId: json['cancellationRequestId'] as String?,
+    fiscalData: json['fiscalData'] is Map
+        ? InvoiceFiscalData.fromJson(
+            Map<String, dynamic>.from(json['fiscalData'] as Map),
+          )
+        : null,
   );
 
   @override

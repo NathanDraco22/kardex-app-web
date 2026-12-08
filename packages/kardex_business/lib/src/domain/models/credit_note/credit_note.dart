@@ -1,4 +1,5 @@
 import '../common/client_info.dart';
+import '../common/fiscal_models.dart';
 import '../common/sale_item_model.dart';
 import '../common/user_info.dart';
 
@@ -70,6 +71,7 @@ class BaseCreditNote {
   final DateTime? appliedAt;
   final String? idempotencyKey;
   final String? shiftId;
+  final InvoiceFiscalData? fiscalData;
 
   int get total => amount;
   String get invoiceId => originalInvoiceId;
@@ -98,6 +100,7 @@ class BaseCreditNote {
     this.appliedAt,
     this.idempotencyKey,
     this.shiftId,
+    this.fiscalData,
   });
 
   factory BaseCreditNote.fromJson(Map<String, dynamic> json) => BaseCreditNote(
@@ -140,6 +143,11 @@ class BaseCreditNote {
         : null,
     idempotencyKey: json['idempotencyKey'],
     shiftId: json['shiftId'] as String?,
+    fiscalData: json['fiscalData'] is Map
+        ? InvoiceFiscalData.fromJson(
+            Map<String, dynamic>.from(json['fiscalData'] as Map),
+          )
+        : null,
   );
 
   Map<String, dynamic> toJson() {
@@ -171,6 +179,9 @@ class BaseCreditNote {
     if (shiftId != null) {
       data['shiftId'] = shiftId;
     }
+    if (fiscalData != null) {
+      data['fiscalData'] = fiscalData!.toJson();
+    }
     return data;
   }
 }
@@ -196,6 +207,7 @@ class CreateCreditNote extends BaseCreditNote {
     super.rejectionReason,
     super.idempotencyKey,
     super.shiftId,
+    super.fiscalData,
   });
 
   factory CreateCreditNote.fromJson(Map<String, dynamic> json) =>
@@ -234,6 +246,11 @@ class CreateCreditNote extends BaseCreditNote {
         rejectionReason: json['rejectionReason'],
         idempotencyKey: json['idempotencyKey'],
         shiftId: json['shiftId'] as String?,
+        fiscalData: json['fiscalData'] is Map
+            ? InvoiceFiscalData.fromJson(
+                Map<String, dynamic>.from(json['fiscalData'] as Map),
+              )
+            : null,
       );
 }
 
@@ -306,6 +323,7 @@ class CreditNoteInDb extends BaseCreditNote {
     super.appliedAt,
     super.idempotencyKey,
     super.shiftId,
+    super.fiscalData,
     required this.createdAt,
     this.updatedAt,
   });
@@ -351,6 +369,11 @@ class CreditNoteInDb extends BaseCreditNote {
         : null,
     idempotencyKey: json['idempotencyKey'],
     shiftId: json['shiftId'] as String?,
+    fiscalData: json['fiscalData'] is Map
+        ? InvoiceFiscalData.fromJson(
+            Map<String, dynamic>.from(json['fiscalData'] as Map),
+          )
+        : null,
     createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt']),
     updatedAt: json['updatedAt'] != null
         ? DateTime.fromMillisecondsSinceEpoch(json['updatedAt'])
