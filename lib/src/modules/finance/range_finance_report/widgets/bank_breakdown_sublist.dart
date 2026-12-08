@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kardex_app_front/src/tools/bank_breakdown_helper.dart';
+import 'package:kardex_app_front/widgets/bank_account_avatar.dart';
 import 'package:kardex_business/kardex_business.dart';
 
 /// Lista indentada compacta con el desglose por banco de pagos con tarjeta o transferencia.
@@ -36,6 +37,13 @@ class BankBreakdownSublist extends StatelessWidget {
                   color: isUnspecified ? Colors.grey : Colors.indigo.shade400,
                 ),
                 const SizedBox(width: 6),
+                if (entry.bankCode != null && entry.bankCode!.isNotEmpty) ...[
+                  BankAccountAvatar(
+                    bankCode: entry.bankCode!,
+                    radius: 10,
+                  ),
+                  const SizedBox(width: 6),
+                ],
                 Expanded(
                   child: Text(
                     '${entry.bankName} (${entry.count})',

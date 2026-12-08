@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kardex_app_front/src/modules/commercial/users_arqueo/cubit/read_users_arqueo_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/users_arqueo/widgets/user_cash_arqueo_print_menu.dart';
+import 'package:kardex_app_front/src/modules/finance/range_finance_report/widgets/bank_breakdown_sublist.dart';
+import 'package:kardex_app_front/src/tools/bank_breakdown_helper.dart';
 import 'package:kardex_app_front/widgets/cash_reconciliation_input.dart';
 import 'package:kardex_app_front/widgets/design_system/app_theme_tokens.dart';
 import 'package:kardex_business/kardex_business.dart';
@@ -475,6 +477,10 @@ class UserCashArqueoBreakdown extends StatelessWidget {
             accent: AppThemeTokens.info,
             isNegative: false,
           ),
+          if (summary.cardByBank.isNotEmpty)
+            BankBreakdownSublist(
+              entries: entriesFromBankBreakdownItems(summary.cardByBank),
+            ),
           _BreakdownRow(
             icon: Icons.account_balance_rounded,
             label: 'Facturas por transferencia',
@@ -483,6 +489,10 @@ class UserCashArqueoBreakdown extends StatelessWidget {
             accent: AppThemeTokens.info,
             isNegative: false,
           ),
+          if (summary.transferByBank.isNotEmpty)
+            BankBreakdownSublist(
+              entries: entriesFromBankBreakdownItems(summary.transferByBank),
+            ),
           _BreakdownRow(
             icon: Icons.summarize_rounded,
             label: 'Total (efectivo + tarjetas + transferencias)',

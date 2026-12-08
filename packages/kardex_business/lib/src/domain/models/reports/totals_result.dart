@@ -2,12 +2,13 @@ import 'package:kardex_business/src/domain/models/invoice/invoice_model.dart';
 import 'package:kardex_business/src/domain/models/receipt/receipt_model.dart';
 import 'package:kardex_business/src/domain/models/invoice/invoice_totals.dart';
 import 'package:kardex_business/src/domain/models/receipt/receipt_total.dart';
+import 'package:kardex_business/src/domain/models/reports/branch_totals_summary.dart';
 import 'package:kardex_business/src/domain/models/reports/expense_totals.dart';
 import 'package:kardex_business/src/domain/models/shift_cash_movement_model/shift_cash_movement_model.dart';
 
 class TotalsResult {
   TotalsResult({
-    required this.branchId,
+    this.branchId,
     required this.receipts,
     required this.detailReceipts,
     required this.invoices,
@@ -18,9 +19,10 @@ class TotalsResult {
     this.devolutionCount = 0,
     this.creditNoteTotal = 0,
     this.creditNoteCount = 0,
+    this.branchBreakdown = const [],
   });
 
-  String branchId;
+  String? branchId;
   List<ReceiptTotal> receipts;
   List<InvoiceTotals> invoices;
   List<InvoiceInDb> detailInvoices;
@@ -31,10 +33,11 @@ class TotalsResult {
   final int devolutionCount;
   final int creditNoteTotal;
   final int creditNoteCount;
+  final List<BranchTotalsSummary> branchBreakdown;
 
   factory TotalsResult.fromJson(Map<String, dynamic> map) {
     return TotalsResult(
-      branchId: map['branchId'],
+      branchId: map['branchId'] as String?,
       receipts:
           (map['receipts'] as List<dynamic>?)?.map((e) => ReceiptTotal.fromJson(e as Map<String, dynamic>)).toList() ??
           [],
@@ -63,12 +66,17 @@ class TotalsResult {
       devolutionCount: (map['devolutionCount'] as num?)?.toInt() ?? 0,
       creditNoteTotal: (map['creditNoteTotal'] as num?)?.toInt() ?? 0,
       creditNoteCount: (map['creditNoteCount'] as num?)?.toInt() ?? 0,
+      branchBreakdown:
+          (map['branchBreakdown'] as List<dynamic>?)
+              ?.map((e) => BranchTotalsSummary.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'branchId': branchId,
+      if (branchId != null) 'branchId': branchId,
       'receipts': receipts.map((e) => e.toJson()).toList(),
       'detailReceipts': detailReceipts.map((e) => e.toJson()).toList(),
       'invoices': invoices.map((e) => e.toJson()).toList(),
@@ -79,6 +87,7 @@ class TotalsResult {
       'devolutionCount': devolutionCount,
       'creditNoteTotal': creditNoteTotal,
       'creditNoteCount': creditNoteCount,
+      'branchBreakdown': branchBreakdown.map((e) => e.toJson()).toList(),
     };
   }
 }

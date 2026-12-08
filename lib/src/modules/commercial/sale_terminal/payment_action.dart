@@ -82,6 +82,7 @@ Future<void> startTerminalPayment(BuildContext context) async {
   final finalInvoice = invoice.copyWithPaymentMethod(
     paymentResult.method,
     paymentResult.reference,
+    bankAccountId: paymentResult.bankAccountId,
     paymentDetail: paymentResult.paymentDetail,
     mixedPayments: paymentResult.mixedPayments,
   );

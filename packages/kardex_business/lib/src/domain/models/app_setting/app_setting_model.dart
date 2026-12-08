@@ -49,6 +49,7 @@ class AppSettingModel {
   final bool allowSecondaryCurrencyPayment;
   final bool useAbonoReceivedAmount;
   final bool useMixedPayments;
+  final bool useBankAccounts;
   final bool confirmPaymentOnOrderConversion;
   final bool showInvoiceItemsSummary;
   final bool showInvoiceOrderCreator;
@@ -99,6 +100,7 @@ class AppSettingModel {
     this.allowSecondaryCurrencyPayment = false,
     this.useAbonoReceivedAmount = false,
     this.useMixedPayments = false,
+    this.useBankAccounts = false,
     this.confirmPaymentOnOrderConversion = true,
     this.showInvoiceItemsSummary = false,
     this.showInvoiceOrderCreator = false,
@@ -170,6 +172,7 @@ class AppSettingModel {
           json['allowSecondaryCurrencyPayment'] as bool? ?? false,
       useAbonoReceivedAmount: json['useAbonoReceivedAmount'] as bool? ?? false,
       useMixedPayments: json['useMixedPayments'] as bool? ?? false,
+      useBankAccounts: json['useBankAccounts'] as bool? ?? false,
       confirmPaymentOnOrderConversion:
           json['confirmPaymentOnOrderConversion'] as bool? ?? true,
       showInvoiceItemsSummary:
@@ -241,6 +244,7 @@ class AppSettingModel {
       'allowSecondaryCurrencyPayment': allowSecondaryCurrencyPayment,
       'useAbonoReceivedAmount': useAbonoReceivedAmount,
       'useMixedPayments': useMixedPayments,
+      'useBankAccounts': useBankAccounts,
       'confirmPaymentOnOrderConversion': confirmPaymentOnOrderConversion,
       'showInvoiceItemsSummary': showInvoiceItemsSummary,
       'showInvoiceOrderCreator': showInvoiceOrderCreator,
@@ -293,6 +297,7 @@ class AppSettingModel {
     bool? allowSecondaryCurrencyPayment,
     bool? useAbonoReceivedAmount,
     bool? useMixedPayments,
+    bool? useBankAccounts,
     bool? confirmPaymentOnOrderConversion,
     bool? showInvoiceItemsSummary,
     bool? showInvoiceOrderCreator,
@@ -360,6 +365,7 @@ class AppSettingModel {
       useAbonoReceivedAmount:
           useAbonoReceivedAmount ?? this.useAbonoReceivedAmount,
       useMixedPayments: useMixedPayments ?? this.useMixedPayments,
+      useBankAccounts: useBankAccounts ?? this.useBankAccounts,
       confirmPaymentOnOrderConversion:
           confirmPaymentOnOrderConversion ??
           this.confirmPaymentOnOrderConversion,
@@ -432,6 +438,7 @@ class UpdateAppSetting {
   final bool? allowSecondaryCurrencyPayment;
   final bool? useAbonoReceivedAmount;
   final bool? useMixedPayments;
+  final bool? useBankAccounts;
   final bool? confirmPaymentOnOrderConversion;
   final bool? showInvoiceItemsSummary;
   final bool? showInvoiceOrderCreator;
@@ -479,6 +486,7 @@ class UpdateAppSetting {
     this.allowSecondaryCurrencyPayment,
     this.useAbonoReceivedAmount,
     this.useMixedPayments,
+    this.useBankAccounts,
     this.confirmPaymentOnOrderConversion,
     this.showInvoiceItemsSummary,
     this.showInvoiceOrderCreator,
@@ -595,6 +603,9 @@ class UpdateAppSetting {
     }
     if (useMixedPayments != null) {
       data['useMixedPayments'] = useMixedPayments;
+    }
+    if (useBankAccounts != null) {
+      data['useBankAccounts'] = useBankAccounts;
     }
     if (confirmPaymentOnOrderConversion != null) {
       data['confirmPaymentOnOrderConversion'] = confirmPaymentOnOrderConversion;

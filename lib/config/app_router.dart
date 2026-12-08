@@ -13,6 +13,7 @@ import 'package:kardex_app_front/admin_panel/admin_modules/admin_reports/admin_r
 import 'package:kardex_app_front/admin_panel/admin_modules/admin_reports/daily_summary/daily_summary_screen.dart';
 import 'package:kardex_app_front/admin_panel/admin_modules/admin_reports/executive_summary/executive_summary_screen.dart';
 import 'package:kardex_app_front/admin_panel/admin_modules/admin_reports/range_executive_report/admin_range_finance_report_screen.dart';
+import 'package:kardex_app_front/admin_panel/admin_modules/admin_reports/range_sales_flow_report/admin_range_sales_flow_report_screen.dart';
 import 'package:kardex_app_front/admin_panel/admin_panel_screen.dart';
 import 'package:kardex_app_front/src/modules/activation/activation_screen.dart';
 import 'package:kardex_app_front/src/modules/shortcuts/shortcuts_menu_screen.dart';
@@ -27,6 +28,7 @@ import 'package:kardex_app_front/src/modules/client_catalog/cllient_map/client_m
 import 'package:kardex_app_front/src/modules/client_catalog/initial_balance/view/initial_balance_screen.dart';
 import 'package:kardex_app_front/src/modules/settings/view/api_keys/api_keys_screen.dart';
 import 'package:kardex_app_front/src/modules/settings/view/app_settings/app_settings_screen.dart';
+import 'package:kardex_app_front/src/modules/settings/bank_accounts/bank_accounts_screen.dart';
 
 import 'package:kardex_app_front/src/modules/commercial/anon_invoices/anon_invoices_screen.dart';
 import 'package:kardex_app_front/src/modules/commercial/client_devolution/client_devolution_screen.dart';
@@ -196,6 +198,11 @@ class AppRouter {
                 path: "range-report",
                 name: "admin-range-finance-report",
                 builder: (context, state) => const AdminRangeFinanceReportScreen(),
+              ),
+              GoRoute(
+                path: "range-sales-flow",
+                name: "admin-range-sales-flow-report",
+                builder: (context, state) => const AdminRangeSalesFlowReportScreen(),
               ),
             ],
           ),
@@ -813,6 +820,11 @@ class AppRouter {
             path: "app-settings",
             name: "app-settings",
             builder: (context, state) => const AppSettingsScreen(),
+          ),
+          GoRoute(
+            path: "bank-accounts",
+            name: RouteNames.bankAccounts,
+            builder: (context, state) => const BankAccountsScreen(),
           ),
         ],
       ),

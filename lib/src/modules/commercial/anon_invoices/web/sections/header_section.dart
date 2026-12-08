@@ -206,6 +206,7 @@ Future<void> saveAnonInvoiceAction(
   newInvoice = newInvoice.copyWithPaymentMethod(
     paymentMethodSelected.method,
     paymentMethodSelected.reference,
+    bankAccountId: paymentMethodSelected.bankAccountId,
     paymentDetail: paymentMethodSelected.paymentDetail,
   );
 

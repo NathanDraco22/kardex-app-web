@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
+import 'package:kardex_app_front/src/cubits/bank_account_cubit/read_bank_account_cubit.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/src/tools/tools.dart';
@@ -41,6 +46,20 @@ class _ClientInvoiceScreenState extends State<ClientInvoiceScreen> {
     final initialClient = widget.initialClient;
     if (initialClient != null) {
       viewController.selectedClient = initialClient;
+    }
+    _preloadBankAccountsIfEnabled();
+  }
+
+  void _preloadBankAccountsIfEnabled() {
+    final useBankAccounts = getIt.isRegistered<AppSettingsCubit>() &&
+        getIt<AppSettingsCubit>().policy.useBankAccounts;
+    if (useBankAccounts && getIt.isRegistered<ReadBankAccountCubit>()) {
+      final bankCubit = getIt<ReadBankAccountCubit>();
+      if (bankCubit.state is ReadBankAccountSuccess) {
+        unawaited(bankCubit.refresh());
+      } else {
+        unawaited(bankCubit.loadAll(onlyActive: false));
+      }
     }
   }
 

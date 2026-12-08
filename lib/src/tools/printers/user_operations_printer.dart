@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:intl/intl.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/src/tools/bank_breakdown_helper.dart';
 import 'package:kardex_app_front/src/tools/cache/image_bytes_resolver.dart';
 import 'package:kardex_app_front/src/tools/printers/paper_settings.dart';
@@ -109,14 +111,41 @@ Future<Uint8List> generateUserOperationsTicketPdf({
   final creditTotal = creditInvoices.fold<int>(0, (prev, inv) => prev + inv.total);
   final totalGeneral = netCash + cardTotal + transferTotal;
 
-  final cardByBank = groupReferencesByBank([
-    ...cardInvoices.map((inv) => (bankReference: inv.bankReference, amount: inv.total)),
-    ...cardReceipts.map((rec) => (bankReference: rec.bankReference, amount: rec.total)),
-  ]);
-  final transferByBank = groupReferencesByBank([
-    ...transferInvoices.map((inv) => (bankReference: inv.bankReference, amount: inv.total)),
-    ...transferReceipts.map((rec) => (bankReference: rec.bankReference, amount: rec.total)),
-  ]);
+  final useBankAccounts = getIt.isRegistered<AppSettingsCubit>()
+      ? getIt<AppSettingsCubit>().policy.useBankAccounts
+      : false;
+  final cardByBank = groupBankPayments([
+    ...cardInvoices.map(
+      (inv) => (
+        bankAccountSnapshot: inv.bankAccountSnapshot,
+        bankReference: inv.bankReference,
+        amount: inv.total,
+      ),
+    ),
+    ...cardReceipts.map(
+      (rec) => (
+        bankAccountSnapshot: rec.bankAccountSnapshot,
+        bankReference: rec.bankReference,
+        amount: rec.total,
+      ),
+    ),
+  ], useBankAccounts: useBankAccounts);
+  final transferByBank = groupBankPayments([
+    ...transferInvoices.map(
+      (inv) => (
+        bankAccountSnapshot: inv.bankAccountSnapshot,
+        bankReference: inv.bankReference,
+        amount: inv.total,
+      ),
+    ),
+    ...transferReceipts.map(
+      (rec) => (
+        bankAccountSnapshot: rec.bankAccountSnapshot,
+        bankReference: rec.bankReference,
+        amount: rec.total,
+      ),
+    ),
+  ], useBankAccounts: useBankAccounts);
 
   pw.Widget row(
     String label,

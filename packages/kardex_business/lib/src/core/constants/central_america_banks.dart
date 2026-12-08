@@ -1,0 +1,870 @@
+/// Catálogo estático de bancos de Centroamérica y Panamá.
+class CentralAmericaBank {
+  final String code;
+  final String countryCode;
+  final String countryName;
+  final String name;
+  final String shortName;
+  final String? iconAsset;
+
+  const CentralAmericaBank({
+    required this.code,
+    required this.countryCode,
+    required this.countryName,
+    required this.name,
+    required this.shortName,
+    this.iconAsset,
+  });
+}
+
+/// Códigos de país disponibles en el catálogo de bancos.
+const List<({String code, String name})> centralAmericaBankCountries = [
+  (code: 'HN', name: 'Honduras'),
+  (code: 'SV', name: 'El Salvador'),
+  (code: 'GT', name: 'Guatemala'),
+  (code: 'NI', name: 'Nicaragua'),
+  (code: 'CR', name: 'Costa Rica'),
+  (code: 'PA', name: 'Panamá'),
+];
+
+const CentralAmericaBank otherCentralAmericaBank = CentralAmericaBank(
+  code: 'OTHER',
+  countryCode: '',
+  countryName: 'Otro',
+  name: 'Otro Banco / Cooperativa',
+  shortName: 'Otro',
+  iconAsset: null,
+);
+
+const String _banksAssetPrefix = 'assets/images/banks/';
+
+const List<CentralAmericaBank> centralAmericaBanks = [
+  // Honduras (HN)
+  CentralAmericaBank(
+    code: 'HN_ATLANTIDA',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'Banco Atlántida',
+    shortName: 'Banco Atlántida',
+    iconAsset: '${_banksAssetPrefix}atlantida.png',
+  ),
+  CentralAmericaBank(
+    code: 'HN_BAC',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'BAC Credomatic Honduras',
+    shortName: 'BAC Credomatic',
+    iconAsset: '${_banksAssetPrefix}bac.png',
+  ),
+  CentralAmericaBank(
+    code: 'HN_FICOHSA',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'Banco Ficohsa',
+    shortName: 'Ficohsa',
+    iconAsset: '${_banksAssetPrefix}ficohsa.png',
+  ),
+  CentralAmericaBank(
+    code: 'HN_OCCIDENTE',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'Banco de Occidente',
+    shortName: 'Banco de Occidente',
+    iconAsset: '${_banksAssetPrefix}banco_de_occidente.png',
+  ),
+  CentralAmericaBank(
+    code: 'HN_BANPAIS',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'Banco del País (Banpaís)',
+    shortName: 'Banpaís',
+    iconAsset: '${_banksAssetPrefix}banpais.png',
+  ),
+  CentralAmericaBank(
+    code: 'HN_DAVIVIENDA',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'Banco Davivienda Honduras',
+    shortName: 'Davivienda',
+    iconAsset: '${_banksAssetPrefix}davivienda.png',
+  ),
+  CentralAmericaBank(
+    code: 'HN_LAFISE',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'Banco LAFISE Honduras',
+    shortName: 'LAFISE',
+    iconAsset: '${_banksAssetPrefix}lafise.png',
+  ),
+  CentralAmericaBank(
+    code: 'HN_PROMERICA',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'Banco Promerica Honduras',
+    shortName: 'Promerica',
+    iconAsset: '${_banksAssetPrefix}promerica.png',
+  ),
+  CentralAmericaBank(
+    code: 'HN_BANRURAL',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'Banrural Honduras',
+    shortName: 'Banrural',
+    iconAsset: '${_banksAssetPrefix}banrural.png',
+  ),
+  CentralAmericaBank(
+    code: 'HN_FICENSA',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'Banco Ficensa',
+    shortName: 'Ficensa',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'HN_BANHCAFE',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'Banco Hondureño del Café (Banhcafé)',
+    shortName: 'Banhcafé',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'HN_BANTRAB',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'Banco de los Trabajadores (Bantrab)',
+    shortName: 'Bantrab',
+    iconAsset: '${_banksAssetPrefix}bantrab.png',
+  ),
+  CentralAmericaBank(
+    code: 'HN_POPULAR',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'Banco Popular',
+    shortName: 'Banco Popular',
+    iconAsset: '${_banksAssetPrefix}banco_popular.png',
+  ),
+  CentralAmericaBank(
+    code: 'HN_CUSCATLAN',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'Banco Cuscatlán Honduras',
+    shortName: 'Cuscatlán',
+    iconAsset: '${_banksAssetPrefix}cuscatlan.png',
+  ),
+  CentralAmericaBank(
+    code: 'HN_AZTECA',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'Banco Azteca Honduras',
+    shortName: 'Banco Azteca',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'HN_INDUSTRIAL',
+    countryCode: 'HN',
+    countryName: 'Honduras',
+    name: 'Banco Industrial Honduras',
+    shortName: 'Banco Industrial',
+    iconAsset: '${_banksAssetPrefix}bi.png',
+  ),
+
+  // El Salvador (SV)
+  CentralAmericaBank(
+    code: 'SV_AGRICOLA',
+    countryCode: 'SV',
+    countryName: 'El Salvador',
+    name: 'Banco Agrícola',
+    shortName: 'Banco Agrícola',
+    iconAsset: '${_banksAssetPrefix}banco_agricola.png',
+  ),
+  CentralAmericaBank(
+    code: 'SV_CUSCATLAN',
+    countryCode: 'SV',
+    countryName: 'El Salvador',
+    name: 'Banco Cuscatlán',
+    shortName: 'Cuscatlán',
+    iconAsset: '${_banksAssetPrefix}cuscatlan.png',
+  ),
+  CentralAmericaBank(
+    code: 'SV_BAC',
+    countryCode: 'SV',
+    countryName: 'El Salvador',
+    name: 'BAC Credomatic El Salvador',
+    shortName: 'BAC Credomatic',
+    iconAsset: '${_banksAssetPrefix}bac.png',
+  ),
+  CentralAmericaBank(
+    code: 'SV_DAVIVIENDA',
+    countryCode: 'SV',
+    countryName: 'El Salvador',
+    name: 'Banco Davivienda Salvadoreño',
+    shortName: 'Davivienda',
+    iconAsset: '${_banksAssetPrefix}davivienda.png',
+  ),
+  CentralAmericaBank(
+    code: 'SV_PROMERICA',
+    countryCode: 'SV',
+    countryName: 'El Salvador',
+    name: 'Banco Promerica El Salvador',
+    shortName: 'Promerica',
+    iconAsset: '${_banksAssetPrefix}promerica.png',
+  ),
+  CentralAmericaBank(
+    code: 'SV_HIPOTECARIO',
+    countryCode: 'SV',
+    countryName: 'El Salvador',
+    name: 'Banco Hipotecario de El Salvador',
+    shortName: 'Banco Hipotecario',
+    iconAsset: '${_banksAssetPrefix}banco_hipotecario.png',
+  ),
+  CentralAmericaBank(
+    code: 'SV_BFA',
+    countryCode: 'SV',
+    countryName: 'El Salvador',
+    name: 'Banco de Fomento Agropecuario (BFA)',
+    shortName: 'BFA',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'SV_INDUSTRIAL',
+    countryCode: 'SV',
+    countryName: 'El Salvador',
+    name: 'Banco Industrial El Salvador',
+    shortName: 'Banco Industrial',
+    iconAsset: '${_banksAssetPrefix}bi.png',
+  ),
+  CentralAmericaBank(
+    code: 'SV_ABANK',
+    countryCode: 'SV',
+    countryName: 'El Salvador',
+    name: 'ABANK',
+    shortName: 'ABANK',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'SV_ATLANTIDA',
+    countryCode: 'SV',
+    countryName: 'El Salvador',
+    name: 'Banco Atlántida El Salvador',
+    shortName: 'Banco Atlántida',
+    iconAsset: '${_banksAssetPrefix}atlantida.png',
+  ),
+  CentralAmericaBank(
+    code: 'SV_AZUL',
+    countryCode: 'SV',
+    countryName: 'El Salvador',
+    name: 'Banco Azul',
+    shortName: 'Banco Azul',
+    iconAsset: '${_banksAssetPrefix}banco_azul.png',
+  ),
+  CentralAmericaBank(
+    code: 'SV_AZTECA',
+    countryCode: 'SV',
+    countryName: 'El Salvador',
+    name: 'Banco Azteca El Salvador',
+    shortName: 'Banco Azteca',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'SV_FEDECREDITO',
+    countryCode: 'SV',
+    countryName: 'El Salvador',
+    name: 'Sistema Fedecrédito',
+    shortName: 'Fedecrédito',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'SV_GYT',
+    countryCode: 'SV',
+    countryName: 'El Salvador',
+    name: 'Banco G&T Continental El Salvador',
+    shortName: 'G&T Continental',
+    iconAsset: '${_banksAssetPrefix}gt_continental.png',
+  ),
+
+  // Guatemala (GT)
+  CentralAmericaBank(
+    code: 'GT_INDUSTRIAL',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'Banco Industrial (BI)',
+    shortName: 'Banco Industrial',
+    iconAsset: '${_banksAssetPrefix}bi.png',
+  ),
+  CentralAmericaBank(
+    code: 'GT_BANRURAL',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'Banco de Desarrollo Rural (Banrural)',
+    shortName: 'Banrural',
+    iconAsset: '${_banksAssetPrefix}banrural.png',
+  ),
+  CentralAmericaBank(
+    code: 'GT_GYT',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'Banco G&T Continental',
+    shortName: 'G&T Continental',
+    iconAsset: '${_banksAssetPrefix}gt_continental.png',
+  ),
+  CentralAmericaBank(
+    code: 'GT_BAM',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'Banco Agromercantil (BAM)',
+    shortName: 'BAM',
+    iconAsset: '${_banksAssetPrefix}bam.png',
+  ),
+  CentralAmericaBank(
+    code: 'GT_BAC',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'BAC Credomatic Guatemala',
+    shortName: 'BAC Credomatic',
+    iconAsset: '${_banksAssetPrefix}bac.png',
+  ),
+  CentralAmericaBank(
+    code: 'GT_BANTRAB',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'Banco de los Trabajadores (Bantrab)',
+    shortName: 'Bantrab',
+    iconAsset: '${_banksAssetPrefix}bantrab.png',
+  ),
+  CentralAmericaBank(
+    code: 'GT_PROMERICA',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'Banco Promerica Guatemala',
+    shortName: 'Promerica',
+    iconAsset: '${_banksAssetPrefix}promerica.png',
+  ),
+  CentralAmericaBank(
+    code: 'GT_FICOHSA',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'Banco Ficohsa Guatemala',
+    shortName: 'Ficohsa',
+    iconAsset: '${_banksAssetPrefix}ficohsa.png',
+  ),
+  CentralAmericaBank(
+    code: 'GT_INTERBANCO',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'InterBanco',
+    shortName: 'InterBanco',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'GT_INMOBILIARIO',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'Banco Inmobiliario',
+    shortName: 'Banco Inmobiliario',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'GT_CHN',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'Crédito Hipotecario Nacional (CHN)',
+    shortName: 'CHN',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'GT_VIVIBANCO',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'Vivibanco',
+    shortName: 'Vivibanco',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'GT_AZTECA',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'Banco Azteca Guatemala',
+    shortName: 'Banco Azteca',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'GT_NEXA',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'Nexa Banco',
+    shortName: 'Nexa',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'GT_LAFISE',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'Banco LAFISE Guatemala',
+    shortName: 'LAFISE',
+    iconAsset: '${_banksAssetPrefix}lafise.png',
+  ),
+  CentralAmericaBank(
+    code: 'GT_CUSCATLAN',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'Banco Cuscatlán Guatemala',
+    shortName: 'Cuscatlán',
+    iconAsset: '${_banksAssetPrefix}cuscatlan.png',
+  ),
+  CentralAmericaBank(
+    code: 'GT_ATLANTIDA',
+    countryCode: 'GT',
+    countryName: 'Guatemala',
+    name: 'Banco Atlántida Guatemala',
+    shortName: 'Banco Atlántida',
+    iconAsset: '${_banksAssetPrefix}atlantida.png',
+  ),
+
+  // Nicaragua (NI)
+  CentralAmericaBank(
+    code: 'NI_LAFISE',
+    countryCode: 'NI',
+    countryName: 'Nicaragua',
+    name: 'Banco LAFISE Bancentro',
+    shortName: 'LAFISE Bancentro',
+    iconAsset: '${_banksAssetPrefix}lafise.png',
+  ),
+  CentralAmericaBank(
+    code: 'NI_BAC',
+    countryCode: 'NI',
+    countryName: 'Nicaragua',
+    name: 'BAC Credomatic Nicaragua',
+    shortName: 'BAC Credomatic',
+    iconAsset: '${_banksAssetPrefix}bac.png',
+  ),
+  CentralAmericaBank(
+    code: 'NI_BANPRO',
+    countryCode: 'NI',
+    countryName: 'Nicaragua',
+    name: 'Banco de la Producción (Banpro)',
+    shortName: 'Banpro',
+    iconAsset: '${_banksAssetPrefix}banpro.png',
+  ),
+  CentralAmericaBank(
+    code: 'NI_BDF',
+    countryCode: 'NI',
+    countryName: 'Nicaragua',
+    name: 'Banco de Finanzas (BDF)',
+    shortName: 'BDF',
+    iconAsset: '${_banksAssetPrefix}bdf.png',
+  ),
+  CentralAmericaBank(
+    code: 'NI_FICOHSA',
+    countryCode: 'NI',
+    countryName: 'Nicaragua',
+    name: 'Banco Ficohsa Nicaragua',
+    shortName: 'Ficohsa',
+    iconAsset: '${_banksAssetPrefix}ficohsa.png',
+  ),
+  CentralAmericaBank(
+    code: 'NI_AVANZ',
+    countryCode: 'NI',
+    countryName: 'Nicaragua',
+    name: 'Banco Avanz',
+    shortName: 'Avanz',
+    iconAsset: '${_banksAssetPrefix}avanz.png',
+  ),
+  CentralAmericaBank(
+    code: 'NI_ATLANTIDA',
+    countryCode: 'NI',
+    countryName: 'Nicaragua',
+    name: 'Banco Atlántida Nicaragua',
+    shortName: 'Banco Atlántida',
+    iconAsset: '${_banksAssetPrefix}atlantida.png',
+  ),
+  CentralAmericaBank(
+    code: 'NI_PROMERICA',
+    countryCode: 'NI',
+    countryName: 'Nicaragua',
+    name: 'Banco Promerica Nicaragua',
+    shortName: 'Promerica',
+    iconAsset: '${_banksAssetPrefix}promerica.png',
+  ),
+
+  // Costa Rica (CR)
+  CentralAmericaBank(
+    code: 'CR_BNCR',
+    countryCode: 'CR',
+    countryName: 'Costa Rica',
+    name: 'Banco Nacional de Costa Rica (BN)',
+    shortName: 'Banco Nacional',
+    iconAsset: '${_banksAssetPrefix}bn_costa_rica.png',
+  ),
+  CentralAmericaBank(
+    code: 'CR_BCR',
+    countryCode: 'CR',
+    countryName: 'Costa Rica',
+    name: 'Banco de Costa Rica (BCR)',
+    shortName: 'BCR',
+    iconAsset: '${_banksAssetPrefix}bcr_costa_rica.png',
+  ),
+  CentralAmericaBank(
+    code: 'CR_POPULAR',
+    countryCode: 'CR',
+    countryName: 'Costa Rica',
+    name: 'Banco Popular y de Desarrollo Comunal',
+    shortName: 'Banco Popular',
+    iconAsset: '${_banksAssetPrefix}banco_popular.png',
+  ),
+  CentralAmericaBank(
+    code: 'CR_BAC',
+    countryCode: 'CR',
+    countryName: 'Costa Rica',
+    name: 'BAC Credomatic Costa Rica',
+    shortName: 'BAC Credomatic',
+    iconAsset: '${_banksAssetPrefix}bac.png',
+  ),
+  CentralAmericaBank(
+    code: 'CR_DAVIVIENDA',
+    countryCode: 'CR',
+    countryName: 'Costa Rica',
+    name: 'Banco Davivienda Costa Rica',
+    shortName: 'Davivienda',
+    iconAsset: '${_banksAssetPrefix}davivienda.png',
+  ),
+  CentralAmericaBank(
+    code: 'CR_SCOTIABANK',
+    countryCode: 'CR',
+    countryName: 'Costa Rica',
+    name: 'Scotiabank Costa Rica',
+    shortName: 'Scotiabank',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'CR_PROMERICA',
+    countryCode: 'CR',
+    countryName: 'Costa Rica',
+    name: 'Banco Promerica Costa Rica',
+    shortName: 'Promerica',
+    iconAsset: '${_banksAssetPrefix}promerica.png',
+  ),
+  CentralAmericaBank(
+    code: 'CR_LAFISE',
+    countryCode: 'CR',
+    countryName: 'Costa Rica',
+    name: 'Banco LAFISE Costa Rica',
+    shortName: 'LAFISE',
+    iconAsset: '${_banksAssetPrefix}lafise.png',
+  ),
+  CentralAmericaBank(
+    code: 'CR_BCT',
+    countryCode: 'CR',
+    countryName: 'Costa Rica',
+    name: 'Banco BCT',
+    shortName: 'BCT',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'CR_IMPROSA',
+    countryCode: 'CR',
+    countryName: 'Costa Rica',
+    name: 'Banco Improsa',
+    shortName: 'Improsa',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'CR_GENERAL',
+    countryCode: 'CR',
+    countryName: 'Costa Rica',
+    name: 'Banco General Costa Rica',
+    shortName: 'Banco General',
+    iconAsset: '${_banksAssetPrefix}banco_general.png',
+  ),
+  CentralAmericaBank(
+    code: 'CR_PRIVAL',
+    countryCode: 'CR',
+    countryName: 'Costa Rica',
+    name: 'Prival Bank Costa Rica',
+    shortName: 'Prival',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'CR_GYT',
+    countryCode: 'CR',
+    countryName: 'Costa Rica',
+    name: 'Banco G&T Continental Costa Rica',
+    shortName: 'G&T Continental',
+    iconAsset: '${_banksAssetPrefix}gt_continental.png',
+  ),
+
+  // Panamá (PA)
+  CentralAmericaBank(
+    code: 'PA_GENERAL',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Banco General',
+    shortName: 'Banco General',
+    iconAsset: '${_banksAssetPrefix}banco_general.png',
+  ),
+  CentralAmericaBank(
+    code: 'PA_NACIONAL',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Banco Nacional de Panamá (Banconal)',
+    shortName: 'Banco Nacional',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'PA_CAJA_AHORROS',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Caja de Ahorros',
+    shortName: 'Caja de Ahorros',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'PA_BANISTMO',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Banistmo',
+    shortName: 'Banistmo',
+    iconAsset: '${_banksAssetPrefix}banistmo.png',
+  ),
+  CentralAmericaBank(
+    code: 'PA_BAC',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'BAC Credomatic Panamá',
+    shortName: 'BAC Credomatic',
+    iconAsset: '${_banksAssetPrefix}bac.png',
+  ),
+  CentralAmericaBank(
+    code: 'PA_GLOBAL',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Global Bank',
+    shortName: 'Global Bank',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'PA_MULTIBANK',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Multibank',
+    shortName: 'Multibank',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'PA_CREDICORP',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Credicorp Bank',
+    shortName: 'Credicorp',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'PA_SCOTIABANK',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Scotiabank Panamá',
+    shortName: 'Scotiabank',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'PA_STGEORGES',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'St. Georges Bank',
+    shortName: 'St. Georges Bank',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'PA_LAFISE',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Banco LAFISE Panamá',
+    shortName: 'LAFISE',
+    iconAsset: '${_banksAssetPrefix}lafise.png',
+  ),
+  CentralAmericaBank(
+    code: 'PA_FICOHSA',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Banco Ficohsa Panamá',
+    shortName: 'Ficohsa',
+    iconAsset: '${_banksAssetPrefix}ficohsa.png',
+  ),
+  CentralAmericaBank(
+    code: 'PA_TOWERBANK',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Towerbank',
+    shortName: 'Towerbank',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'PA_BCT',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'BCT Bank International',
+    shortName: 'BCT',
+    iconAsset: null,
+  ),
+  CentralAmericaBank(
+    code: 'PA_INDUSTRIAL',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Banco Industrial Panamá',
+    shortName: 'Banco Industrial',
+    iconAsset: '${_banksAssetPrefix}bi.png',
+  ),
+  CentralAmericaBank(
+    code: 'PA_PROMERICA',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Banco Promerica Panamá',
+    shortName: 'Promerica',
+    iconAsset: '${_banksAssetPrefix}promerica.png',
+  ),
+  CentralAmericaBank(
+    code: 'PA_ATLANTIDA',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Banco Atlántida Panamá',
+    shortName: 'Banco Atlántida',
+    iconAsset: '${_banksAssetPrefix}atlantida.png',
+  ),
+  CentralAmericaBank(
+    code: 'PA_DAVIVIENDA',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Banco Davivienda Panamá',
+    shortName: 'Davivienda',
+    iconAsset: '${_banksAssetPrefix}davivienda.png',
+  ),
+  CentralAmericaBank(
+    code: 'PA_GYT',
+    countryCode: 'PA',
+    countryName: 'Panamá',
+    name: 'Banco G&T Continental Panamá',
+    shortName: 'G&T Continental',
+    iconAsset: '${_banksAssetPrefix}gt_continental.png',
+  ),
+
+  // Genérico / Personalizado (OTHER)
+  otherCentralAmericaBank,
+];
+
+/// Busca un banco por su código exacto (insensible a mayúsculas/minúsculas).
+CentralAmericaBank? findBankByCode(String code) {
+  final normalized = code.trim().toUpperCase();
+  if (normalized.isEmpty) return null;
+  for (final bank in centralAmericaBanks) {
+    if (bank.code == normalized) return bank;
+  }
+  return null;
+}
+
+/// Retorna los bancos filtrados por [countryCode] (por ejemplo `'HN'`, `'SV'`).
+/// Si [countryCode] está vacío o es `'ALL'`, retorna todo el catálogo (sin `OTHER` si [includeOther] es `false`).
+List<CentralAmericaBank> banksByCountry(
+  String countryCode, {
+  bool includeOther = false,
+}) {
+  final normalized = countryCode.trim().toUpperCase();
+  if (normalized.isEmpty || normalized == 'ALL') {
+    return centralAmericaBanks
+        .where((b) => includeOther || b.code != otherCentralAmericaBank.code)
+        .toList(growable: false);
+  }
+  final filtered = centralAmericaBanks
+      .where((b) => b.countryCode == normalized)
+      .toList(growable: false);
+  if (includeOther) {
+    return [...filtered, otherCentralAmericaBank];
+  }
+  return filtered;
+}
+
+/// Códigos de bancos incluidos en el preset rápido por país.
+const Map<String, List<String>> countryBankPresets = {
+  'GT': [
+    'GT_INDUSTRIAL',
+    'GT_BANRURAL',
+    'GT_GYT',
+    'GT_BAM',
+    'GT_BAC',
+    'GT_BANTRAB',
+    'GT_PROMERICA',
+    'GT_FICOHSA',
+    'GT_LAFISE',
+    'GT_CUSCATLAN',
+    'GT_ATLANTIDA',
+  ],
+  'SV': [
+    'SV_AGRICOLA',
+    'SV_CUSCATLAN',
+    'SV_BAC',
+    'SV_DAVIVIENDA',
+    'SV_PROMERICA',
+    'SV_HIPOTECARIO',
+    'SV_INDUSTRIAL',
+    'SV_ATLANTIDA',
+    'SV_AZUL',
+    'SV_GYT',
+  ],
+  'HN': [
+    'HN_ATLANTIDA',
+    'HN_BAC',
+    'HN_FICOHSA',
+    'HN_OCCIDENTE',
+    'HN_BANPAIS',
+    'HN_DAVIVIENDA',
+    'HN_LAFISE',
+    'HN_PROMERICA',
+    'HN_BANRURAL',
+    'HN_BANTRAB',
+    'HN_POPULAR',
+    'HN_CUSCATLAN',
+    'HN_INDUSTRIAL',
+  ],
+  'NI': [
+    'NI_LAFISE',
+    'NI_BAC',
+    'NI_BANPRO',
+    'NI_BDF',
+    'NI_FICOHSA',
+    'NI_AVANZ',
+    'NI_ATLANTIDA',
+    'NI_PROMERICA',
+  ],
+  'CR': [
+    'CR_BNCR',
+    'CR_BCR',
+    'CR_POPULAR',
+    'CR_BAC',
+    'CR_DAVIVIENDA',
+    'CR_PROMERICA',
+    'CR_LAFISE',
+    'CR_GENERAL',
+    'CR_GYT',
+  ],
+  'PA': [
+    'PA_GENERAL',
+    'PA_BANISTMO',
+    'PA_BAC',
+    'PA_LAFISE',
+    'PA_FICOHSA',
+    'PA_INDUSTRIAL',
+    'PA_PROMERICA',
+    'PA_ATLANTIDA',
+    'PA_DAVIVIENDA',
+    'PA_GYT',
+  ],
+};
+
+/// Retorna la lista de bancos del preset para [countryCode] (`GT`, `SV`, `HN`, `NI`, `CR`, `PA`).
+List<CentralAmericaBank> presetBanksByCountry(String countryCode) {
+  final normalized = countryCode.trim().toUpperCase();
+  final codes = countryBankPresets[normalized];
+  if (codes == null) return const [];
+  return [
+    for (final code in codes) ?findBankByCode(code),
+  ];
+}

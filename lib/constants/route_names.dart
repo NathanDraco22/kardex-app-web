@@ -119,6 +119,7 @@ class RouteNames {
   static const imports = 'imports';
   static const apiKeys = 'api_keys';
   static const appSettings = 'app-settings';
+  static const bankAccounts = 'bank-accounts';
 
   static const expenses = 'expenses';
   static const operativeExpenses = 'operative-expenses';

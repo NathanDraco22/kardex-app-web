@@ -338,6 +338,7 @@ class _SendButton extends StatelessWidget {
             newInvoice = newInvoice.copyWithPaymentMethod(
               paymentResult.method,
               paymentResult.reference,
+              bankAccountId: paymentResult.bankAccountId,
               paymentDetail: paymentResult.paymentDetail,
             );
             if (!context.mounted) return;

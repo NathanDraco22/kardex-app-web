@@ -7,6 +7,7 @@ export 'admin_panel_repository.dart';
 export 'api_keys_repository.dart';
 export 'app_settings_repository.dart';
 export 'auth_repository.dart';
+export 'bank_accounts_repository.dart';
 export 'branch_repository.dart';
 export 'client_group_repository.dart';
 export 'client_repository.dart';

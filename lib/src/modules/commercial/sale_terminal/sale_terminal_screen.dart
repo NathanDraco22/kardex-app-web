@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
+import 'package:kardex_app_front/src/cubits/bank_account_cubit/read_bank_account_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/sale_terminal/cubit/read_terminal_product_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/sale_terminal/cubit/write_terminal_invoice_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/sale_terminal/mobile/sale_terminal_screen_mobile.dart';
@@ -26,6 +30,20 @@ class _SaleTerminalScreenState extends State<SaleTerminalScreen> {
   void initState() {
     super.initState();
     viewController = SaleTerminalViewController();
+    _preloadBankAccountsIfEnabled();
+  }
+
+  void _preloadBankAccountsIfEnabled() {
+    final useBankAccounts = getIt.isRegistered<AppSettingsCubit>() &&
+        getIt<AppSettingsCubit>().policy.useBankAccounts;
+    if (useBankAccounts && getIt.isRegistered<ReadBankAccountCubit>()) {
+      final bankCubit = getIt<ReadBankAccountCubit>();
+      if (bankCubit.state is ReadBankAccountSuccess) {
+        unawaited(bankCubit.refresh());
+      } else {
+        unawaited(bankCubit.loadAll(onlyActive: false));
+      }
+    }
   }
 
   @override

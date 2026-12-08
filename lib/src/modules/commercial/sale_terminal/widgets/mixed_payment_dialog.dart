@@ -1,7 +1,11 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/src/modules/commercial/sale_terminal/widgets/terminal_payment_confirmation_dialog.dart';
 import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/widgets/bank_chips_selector.dart';
+import 'package:kardex_app_front/widgets/dropdown/bank_account_selector_dropdown.dart';
 import 'package:kardex_app_front/widgets/payment_currency_selector.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,6 +53,8 @@ class _MixedPaymentDialogState extends State<_MixedPaymentDialog> {
   bool _useSecondaryCurrency = false;
   String? _cardBank;
   String? _transferBank;
+  String? _cardBankAccountId;
+  String? _transferBankAccountId;
 
   @override
   void dispose() {
@@ -89,6 +95,7 @@ class _MixedPaymentDialogState extends State<_MixedPaymentDialog> {
             bank: _cardBank,
             reference: _cardRefController.text.trim(),
           ),
+          bankAccountId: _cardBankAccountId,
         ),
       );
     }
@@ -101,6 +108,7 @@ class _MixedPaymentDialogState extends State<_MixedPaymentDialog> {
             bank: _transferBank,
             reference: _transferRefController.text.trim(),
           ),
+          bankAccountId: _transferBankAccountId,
         ),
       );
     }
@@ -149,9 +157,34 @@ class _MixedPaymentDialogState extends State<_MixedPaymentDialog> {
     return true;
   }
 
+  bool _useBankAccounts(BuildContext context) {
+    try {
+      return context.watch<AppSettingsCubit>().policy.useBankAccounts;
+    } catch (_) {
+      if (getIt.isRegistered<AppSettingsCubit>()) {
+        return getIt<AppSettingsCubit>().policy.useBankAccounts;
+      }
+      return false;
+    }
+  }
+
+  bool _bankAccountsValid(bool useBankAccounts) {
+    if (!useBankAccounts) return true;
+    if (_cardCents > 0 &&
+        (_cardBankAccountId == null || _cardBankAccountId!.isEmpty)) {
+      return false;
+    }
+    if (_transferCents > 0 &&
+        (_transferBankAccountId == null || _transferBankAccountId!.isEmpty)) {
+      return false;
+    }
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = PaymentCurrencySettings.fromContext(context);
+    final useBankAccounts = _useBankAccounts(context);
     final parts = _buildParts(settings);
     final decision = MixedPaymentPolicy.evaluate(
       total: widget.total,
@@ -159,7 +192,9 @@ class _MixedPaymentDialogState extends State<_MixedPaymentDialog> {
     );
     final cashInvalidRate =
         _cashInputCents > 0 && _useSecondaryCurrency && !settings.hasValidExchangeRate;
-    final canConfirm = decision.allowed && _referencesValid() && !cashInvalidRate;
+    final bankAccountsOk = _bankAccountsValid(useBankAccounts);
+    final canConfirm =
+        decision.allowed && _referencesValid() && bankAccountsOk && !cashInvalidRate;
 
     return AlertDialog(
       title: const Text('Pago Combinado', textAlign: TextAlign.center),
@@ -219,6 +254,10 @@ class _MixedPaymentDialogState extends State<_MixedPaymentDialog> {
                 onAmountChanged: (cents) => setState(() => _cardCents = cents),
                 extra: _cardCents > 0
                     ? _BankReferenceFields(
+                        useBankAccounts: useBankAccounts,
+                        selectedBankAccountId: _cardBankAccountId,
+                        onBankAccountChanged: (acc) =>
+                            setState(() => _cardBankAccountId = acc?.id),
                         selectedBank: _cardBank,
                         onBankChanged: (b) => setState(() => _cardBank = b),
                         refController: _cardRefController,
@@ -236,6 +275,10 @@ class _MixedPaymentDialogState extends State<_MixedPaymentDialog> {
                 onAmountChanged: (cents) => setState(() => _transferCents = cents),
                 extra: _transferCents > 0
                     ? _BankReferenceFields(
+                        useBankAccounts: useBankAccounts,
+                        selectedBankAccountId: _transferBankAccountId,
+                        onBankAccountChanged: (acc) =>
+                            setState(() => _transferBankAccountId = acc?.id),
                         selectedBank: _transferBank,
                         onBankChanged: (b) => setState(() => _transferBank = b),
                         refController: _transferRefController,
@@ -262,6 +305,12 @@ class _MixedPaymentDialogState extends State<_MixedPaymentDialog> {
                 const SizedBox(height: 8),
                 Text(
                   'Ingresa el número de referencia para tarjeta o transferencia.',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ] else if (decision.allowed && !bankAccountsOk) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Selecciona una cuenta bancaria para cada pago con tarjeta o transferencia.',
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ],
@@ -307,6 +356,7 @@ class _MixedPaymentDialogState extends State<_MixedPaymentDialog> {
           method: onlyPart.method,
           amountReceived: onlyPart.amount,
           reference: onlyPart.bankReference.isEmpty ? null : onlyPart.bankReference,
+          bankAccountId: onlyPart.bankAccountId,
           observations: obsOrNull,
           paymentDetail: onlyPart.method == PaymentType.cash ? cashDetail : null,
         ),
@@ -489,12 +539,18 @@ class _MethodSection extends StatelessWidget {
 }
 
 class _BankReferenceFields extends StatelessWidget {
+  final bool useBankAccounts;
+  final String? selectedBankAccountId;
+  final ValueChanged<BankAccountModel?> onBankAccountChanged;
   final String? selectedBank;
   final ValueChanged<String?> onBankChanged;
   final TextEditingController refController;
   final VoidCallback onRefChanged;
 
   const _BankReferenceFields({
+    required this.useBankAccounts,
+    required this.selectedBankAccountId,
+    required this.onBankAccountChanged,
     required this.selectedBank,
     required this.onBankChanged,
     required this.refController,
@@ -506,10 +562,17 @@ class _BankReferenceFields extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        BankChipsSelector(
-          selectedBank: selectedBank,
-          onChanged: onBankChanged,
-        ),
+        if (useBankAccounts)
+          BankAccountSelectorDropdown(
+            isCompact: true,
+            selectedBankAccountId: selectedBankAccountId,
+            onChanged: onBankAccountChanged,
+          )
+        else
+          BankChipsSelector(
+            selectedBank: selectedBank,
+            onChanged: onBankChanged,
+          ),
         const SizedBox(height: 8),
         TextField(
           controller: refController,

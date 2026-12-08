@@ -1,3 +1,4 @@
+import 'package:kardex_business/src/domain/models/bank_account/bank_account_model.dart';
 import 'package:kardex_business/src/domain/models/common/client_info.dart';
 import 'package:kardex_business/src/domain/models/common/discount_type.dart';
 import 'package:kardex_business/src/domain/models/common/fiscal_models.dart';
@@ -52,6 +53,8 @@ class BaseInvoice {
   final InvoiceStatus status;
   final PaymentType paymentType;
   final String bankReference;
+  final String? bankAccountId;
+  final BankAccountSnapshot? bankAccountSnapshot;
   final PaymentDetail? paymentDetail;
   final List<MixedPaymentPart> mixedPayments;
   final DiscountType? discountType;
@@ -83,6 +86,8 @@ class BaseInvoice {
     required this.status,
     required this.paymentType,
     required this.bankReference,
+    this.bankAccountId,
+    this.bankAccountSnapshot,
     this.paymentDetail,
     this.mixedPayments = const [],
     this.discountType,
@@ -141,6 +146,12 @@ class BaseInvoice {
     status: InvoiceStatus.values.byName(json['status'].toString().toLowerCase()),
     paymentType: PaymentType.tryFromApi(json['paymentType']),
     bankReference: json['bankReference'] ?? "",
+    bankAccountId: json['bankAccountId'] as String?,
+    bankAccountSnapshot: json['bankAccountSnapshot'] is Map
+        ? BankAccountSnapshot.fromJson(
+            Map<String, dynamic>.from(json['bankAccountSnapshot'] as Map),
+          )
+        : null,
     paymentDetail: json['paymentDetail'] != null
         ? PaymentDetail.fromJson(Map<String, dynamic>.from(json['paymentDetail']))
         : null,
@@ -189,6 +200,10 @@ class BaseInvoice {
     'status': status.name,
     'paymentType': paymentType.name,
     'bankReference': bankReference,
+    if (bankAccountId != null && bankAccountId!.isNotEmpty)
+      'bankAccountId': bankAccountId,
+    if (bankAccountSnapshot != null)
+      'bankAccountSnapshot': bankAccountSnapshot!.toJson(),
     if (paymentDetail != null) 'paymentDetail': paymentDetail!.toJson(),
     if (mixedPayments.isNotEmpty)
       'mixedPayments': mixedPayments.map((e) => e.toJson()).toList(),
@@ -224,6 +239,8 @@ class CreateInvoice extends BaseInvoice {
     required super.status,
     required super.paymentType,
     required super.bankReference,
+    super.bankAccountId,
+    super.bankAccountSnapshot,
     super.paymentDetail,
     super.mixedPayments = const [],
     super.discountType,
@@ -255,6 +272,12 @@ class CreateInvoice extends BaseInvoice {
     status: InvoiceStatus.values.byName(json['status'].toString().toLowerCase()),
     paymentType: PaymentType.tryFromApi(json['paymentType']),
     bankReference: json['bankReference'] ?? "",
+    bankAccountId: json['bankAccountId'] as String?,
+    bankAccountSnapshot: json['bankAccountSnapshot'] is Map
+        ? BankAccountSnapshot.fromJson(
+            Map<String, dynamic>.from(json['bankAccountSnapshot'] as Map),
+          )
+        : null,
     paymentDetail: json['paymentDetail'] != null
         ? PaymentDetail.fromJson(Map<String, dynamic>.from(json['paymentDetail']))
         : null,
@@ -292,6 +315,8 @@ class CreateInvoice extends BaseInvoice {
   CreateInvoice copyWithPaymentMethod(
     PaymentType paymentType,
     String? bankReference, {
+    String? bankAccountId,
+    BankAccountSnapshot? bankAccountSnapshot,
     PaymentDetail? paymentDetail,
     List<MixedPaymentPart>? mixedPayments,
   }) {
@@ -308,6 +333,8 @@ class CreateInvoice extends BaseInvoice {
       status: status,
       paymentType: paymentType,
       bankReference: bankReference ?? "",
+      bankAccountId: bankAccountId,
+      bankAccountSnapshot: bankAccountSnapshot,
       paymentDetail: paymentDetail ?? this.paymentDetail,
       mixedPayments: mixedPayments ?? this.mixedPayments,
       discountType: discountType,
@@ -340,6 +367,8 @@ class CreateInvoice extends BaseInvoice {
       status: status,
       paymentType: paymentType,
       bankReference: bankReference,
+      bankAccountId: bankAccountId,
+      bankAccountSnapshot: bankAccountSnapshot,
       paymentDetail: paymentDetail,
       mixedPayments: mixedPayments,
       discountType: discountType,
@@ -428,6 +457,8 @@ class InvoiceInDb extends BaseInvoice {
     required super.status,
     required super.paymentType,
     required super.bankReference,
+    super.bankAccountId,
+    super.bankAccountSnapshot,
     super.paymentDetail,
     super.mixedPayments = const [],
     super.discountType,
@@ -463,6 +494,12 @@ class InvoiceInDb extends BaseInvoice {
     status: InvoiceStatus.values.byName(json['status'].toString().toLowerCase()),
     paymentType: PaymentType.tryFromApi(json['paymentType']),
     bankReference: json['bankReference'] ?? "",
+    bankAccountId: json['bankAccountId'] as String?,
+    bankAccountSnapshot: json['bankAccountSnapshot'] is Map
+        ? BankAccountSnapshot.fromJson(
+            Map<String, dynamic>.from(json['bankAccountSnapshot'] as Map),
+          )
+        : null,
     paymentDetail: json['paymentDetail'] != null
         ? PaymentDetail.fromJson(Map<String, dynamic>.from(json['paymentDetail']))
         : null,

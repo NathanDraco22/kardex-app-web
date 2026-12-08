@@ -20,4 +20,16 @@ void initServices() {
       ),
     );
   }
+  if (!getIt.isRegistered<BankAccountsDataSource>()) {
+    getIt.registerLazySingleton<BankAccountsDataSource>(
+      () => BankAccountsDataSource(),
+    );
+  }
+  if (!getIt.isRegistered<BankAccountsRepository>()) {
+    getIt.registerLazySingleton<BankAccountsRepository>(
+      () => BankAccountsRepository(
+        getIt<BankAccountsDataSource>(),
+      ),
+    );
+  }
 }

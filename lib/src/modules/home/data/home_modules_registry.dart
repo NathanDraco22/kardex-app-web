@@ -1115,6 +1115,13 @@ List<HomeModuleCategory> getHomeModuleCategories(
           accentColor: Color(0xFF7C3AED),
           routeName: "app-settings",
         ),
+        const HomeSubmoduleItem(
+          title: "Cuentas Bancarias",
+          subtitle: "Administra cuentas bancarias para pagos con tarjeta y transferencia",
+          icon: Icons.account_balance_rounded,
+          accentColor: Color(0xFF4F46E5),
+          routeName: "bank-accounts",
+        ),
         // HomeSubmoduleItem(
         //   title: "Reiniciar Inventario a 0",
         //   subtitle: "Zona de Peligro: Vacía las existencias físicas de la sucursal activa o seleccionada",

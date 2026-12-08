@@ -1,4 +1,7 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/src/tools/bank_breakdown_helper.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'bank_breakdown_sublist.dart';
@@ -10,36 +13,77 @@ class BranchCashFlowTotalsCard extends StatelessWidget {
 
   const BranchCashFlowTotalsCard({super.key, required this.result});
 
+  bool _resolveUseBankAccounts(BuildContext context) {
+    try {
+      return context.read<AppSettingsCubit>().policy.useBankAccounts;
+    } catch (_) {
+      if (getIt.isRegistered<AppSettingsCubit>()) {
+        return getIt<AppSettingsCubit>().policy.useBankAccounts;
+      }
+      return false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final useBankAccounts = _resolveUseBankAccounts(context);
+    final activeInvoices =
+        result.detailInvoices.where((inv) => !inv.isCancelled).toList();
+    final activeReceipts =
+        result.detailReceipts.where((rec) => !rec.isCancelled).toList();
+
     // 1. Tarjetas
-    final cardInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.card);
-    final cardReceipts = result.detailReceipts.where((rec) => rec.paymentMethod == PaymentMethod.card);
+    final cardInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.card);
+    final cardReceipts = activeReceipts.where((rec) => rec.paymentMethod == PaymentMethod.card);
     final totalTarjetas =
         cardInvoices.fold<int>(0, (prev, inv) => prev + inv.total) +
         cardReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
     final countTarjetas = cardInvoices.length + cardReceipts.length;
 
     // 2. Transferencias
-    final transferInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.transfer);
-    final transferReceipts = result.detailReceipts.where((rec) => rec.paymentMethod == PaymentMethod.transfer);
+    final transferInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.transfer);
+    final transferReceipts = activeReceipts.where((rec) => rec.paymentMethod == PaymentMethod.transfer);
     final totalTransferencias =
         transferInvoices.fold<int>(0, (prev, inv) => prev + inv.total) +
         transferReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
     final countTransferencias = transferInvoices.length + transferReceipts.length;
 
-    final cardByBank = groupReferencesByBank([
-      ...cardInvoices.map((inv) => (bankReference: inv.bankReference, amount: inv.total)),
-      ...cardReceipts.map((rec) => (bankReference: rec.bankReference, amount: rec.total)),
-    ]);
-    final transferByBank = groupReferencesByBank([
-      ...transferInvoices.map((inv) => (bankReference: inv.bankReference, amount: inv.total)),
-      ...transferReceipts.map((rec) => (bankReference: rec.bankReference, amount: rec.total)),
-    ]);
+    final cardByBank = groupBankPayments([
+      ...cardInvoices.map(
+        (inv) => (
+          bankAccountSnapshot: inv.bankAccountSnapshot,
+          bankReference: inv.bankReference,
+          amount: inv.total,
+        ),
+      ),
+      ...cardReceipts.map(
+        (rec) => (
+          bankAccountSnapshot: rec.bankAccountSnapshot,
+          bankReference: rec.bankReference,
+          amount: rec.total,
+        ),
+      ),
+    ], useBankAccounts: useBankAccounts);
+    final transferByBank = groupBankPayments([
+      ...transferInvoices.map(
+        (inv) => (
+          bankAccountSnapshot: inv.bankAccountSnapshot,
+          bankReference: inv.bankReference,
+          amount: inv.total,
+        ),
+      ),
+      ...transferReceipts.map(
+        (rec) => (
+          bankAccountSnapshot: rec.bankAccountSnapshot,
+          bankReference: rec.bankReference,
+          amount: rec.total,
+        ),
+      ),
+    ], useBankAccounts: useBankAccounts);
 
     // 3. Efectivo (Facturas Contado Efectivo + Abonos Efectivo)
-    final cashInvoices = result.detailInvoices.where((inv) => inv.paymentType == PaymentType.cash);
-    final cashReceipts = result.detailReceipts.where((rec) => rec.paymentMethod == PaymentMethod.cash);
+    final cashInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.cash);
+    final cashReceipts = activeReceipts.where((rec) => rec.paymentMethod == PaymentMethod.cash);
     final totalEfectivo =
         cashInvoices.fold<int>(0, (prev, inv) => prev + inv.total) +
         cashReceipts.fold<int>(0, (prev, rec) => prev + rec.total);

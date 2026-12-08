@@ -1,3 +1,4 @@
+import 'package:kardex_business/src/domain/models/bank_account/bank_account_model.dart';
 import 'package:kardex_business/src/domain/models/common/client_info.dart';
 import 'package:kardex_business/src/domain/models/common/payment_detail.dart';
 import 'package:kardex_business/src/domain/models/common/user_info.dart';
@@ -108,6 +109,8 @@ class BaseReceipt {
   final List<AppliedCreditNote> appliedCreditNotes;
   final PaymentMethod paymentMethod;
   final String bankReference;
+  final String? bankAccountId;
+  final BankAccountSnapshot? bankAccountSnapshot;
   final PaymentDetail? paymentDetail;
   final int total;
   final UserInfo createdBy;
@@ -124,6 +127,8 @@ class BaseReceipt {
     this.appliedCreditNotes = const [],
     required this.paymentMethod,
     this.bankReference = "",
+    this.bankAccountId,
+    this.bankAccountSnapshot,
     this.paymentDetail,
     required this.total,
     required this.createdBy,
@@ -143,6 +148,12 @@ class BaseReceipt {
         : const [],
     paymentMethod: PaymentMethod.values.byName(json['paymentMethod']),
     bankReference: json['bankReference'] ?? "",
+    bankAccountId: json['bankAccountId'] as String?,
+    bankAccountSnapshot: json['bankAccountSnapshot'] is Map
+        ? BankAccountSnapshot.fromJson(
+            Map<String, dynamic>.from(json['bankAccountSnapshot'] as Map),
+          )
+        : null,
     paymentDetail: json['paymentDetail'] != null
         ? PaymentDetail.fromJson(Map<String, dynamic>.from(json['paymentDetail']))
         : null,
@@ -162,6 +173,10 @@ class BaseReceipt {
     'appliedCreditNotes': appliedCreditNotes.map((e) => e.toJson()).toList(),
     'paymentMethod': paymentMethod.name,
     'bankReference': bankReference,
+    if (bankAccountId != null && bankAccountId!.isNotEmpty)
+      'bankAccountId': bankAccountId,
+    if (bankAccountSnapshot != null)
+      'bankAccountSnapshot': bankAccountSnapshot!.toJson(),
     if (paymentDetail != null) 'paymentDetail': paymentDetail!.toJson(),
     'total': total,
     'createdBy': createdBy.toJson(),
@@ -181,6 +196,8 @@ class CreateReceipt extends BaseReceipt {
     super.appliedCreditNotes = const [],
     required super.paymentMethod,
     super.bankReference,
+    super.bankAccountId,
+    super.bankAccountSnapshot,
     super.paymentDetail,
     required super.total,
     required super.createdBy,
@@ -200,6 +217,12 @@ class CreateReceipt extends BaseReceipt {
         : const [],
     paymentMethod: PaymentMethod.values.byName(json['paymentMethod']),
     bankReference: json['bankReference'] ?? "",
+    bankAccountId: json['bankAccountId'] as String?,
+    bankAccountSnapshot: json['bankAccountSnapshot'] is Map
+        ? BankAccountSnapshot.fromJson(
+            Map<String, dynamic>.from(json['bankAccountSnapshot'] as Map),
+          )
+        : null,
     paymentDetail: json['paymentDetail'] != null
         ? PaymentDetail.fromJson(Map<String, dynamic>.from(json['paymentDetail']))
         : null,
@@ -236,6 +259,8 @@ class ReceiptInDb extends BaseReceipt {
     super.appliedCreditNotes = const [],
     required super.paymentMethod,
     super.bankReference,
+    super.bankAccountId,
+    super.bankAccountSnapshot,
     super.paymentDetail,
     required super.total,
     required this.createdAt,
@@ -266,6 +291,12 @@ class ReceiptInDb extends BaseReceipt {
         : const [],
     paymentMethod: PaymentMethod.values.byName(json['paymentMethod']),
     bankReference: json['bankReference'] ?? "",
+    bankAccountId: json['bankAccountId'] as String?,
+    bankAccountSnapshot: json['bankAccountSnapshot'] is Map
+        ? BankAccountSnapshot.fromJson(
+            Map<String, dynamic>.from(json['bankAccountSnapshot'] as Map),
+          )
+        : null,
     paymentDetail: json['paymentDetail'] != null
         ? PaymentDetail.fromJson(Map<String, dynamic>.from(json['paymentDetail']))
         : null,

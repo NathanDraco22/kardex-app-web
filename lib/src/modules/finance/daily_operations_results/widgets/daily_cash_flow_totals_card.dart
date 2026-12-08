@@ -1,4 +1,7 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/src/modules/finance/range_finance_report/widgets/bank_breakdown_sublist.dart';
 import 'package:kardex_app_front/src/modules/finance/range_finance_report/widgets/section_card.dart';
 import 'package:kardex_app_front/src/modules/finance/range_finance_report/widgets/summary_row_item.dart';
@@ -10,8 +13,20 @@ class DailyCashFlowTotalsCard extends StatelessWidget {
 
   const DailyCashFlowTotalsCard({super.key, required this.result});
 
+  bool _resolveUseBankAccounts(BuildContext context) {
+    try {
+      return context.read<AppSettingsCubit>().policy.useBankAccounts;
+    } catch (_) {
+      if (getIt.isRegistered<AppSettingsCubit>()) {
+        return getIt<AppSettingsCubit>().policy.useBankAccounts;
+      }
+      return false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final useBankAccounts = _resolveUseBankAccounts(context);
     final activeInvoices = result.detailInvoices.where((inv) => !inv.isCancelled);
     final activeReceipts = result.detailReceipts.where((rec) => !rec.isCancelled);
 
@@ -29,14 +44,38 @@ class DailyCashFlowTotalsCard extends StatelessWidget {
         transferReceipts.fold<int>(0, (prev, rec) => prev + rec.total);
     final countTransferencias = transferInvoices.length + transferReceipts.length;
 
-    final cardByBank = groupReferencesByBank([
-      ...cardInvoices.map((inv) => (bankReference: inv.bankReference, amount: inv.total)),
-      ...cardReceipts.map((rec) => (bankReference: rec.bankReference, amount: rec.total)),
-    ]);
-    final transferByBank = groupReferencesByBank([
-      ...transferInvoices.map((inv) => (bankReference: inv.bankReference, amount: inv.total)),
-      ...transferReceipts.map((rec) => (bankReference: rec.bankReference, amount: rec.total)),
-    ]);
+    final cardByBank = groupBankPayments([
+      ...cardInvoices.map(
+        (inv) => (
+          bankAccountSnapshot: inv.bankAccountSnapshot,
+          bankReference: inv.bankReference,
+          amount: inv.total,
+        ),
+      ),
+      ...cardReceipts.map(
+        (rec) => (
+          bankAccountSnapshot: rec.bankAccountSnapshot,
+          bankReference: rec.bankReference,
+          amount: rec.total,
+        ),
+      ),
+    ], useBankAccounts: useBankAccounts);
+    final transferByBank = groupBankPayments([
+      ...transferInvoices.map(
+        (inv) => (
+          bankAccountSnapshot: inv.bankAccountSnapshot,
+          bankReference: inv.bankReference,
+          amount: inv.total,
+        ),
+      ),
+      ...transferReceipts.map(
+        (rec) => (
+          bankAccountSnapshot: rec.bankAccountSnapshot,
+          bankReference: rec.bankReference,
+          amount: rec.total,
+        ),
+      ),
+    ], useBankAccounts: useBankAccounts);
 
     // 3. Facturas Contado (Efectivo)
     final cashInvoices = activeInvoices.where((inv) => inv.paymentType == PaymentType.cash);

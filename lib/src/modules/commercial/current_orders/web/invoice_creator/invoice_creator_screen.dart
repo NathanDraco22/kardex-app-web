@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kardex_app_front/src/cubits/bank_account_cubit/read_bank_account_cubit.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/src/modules/commercial/current_orders/cubit/read_order_cubit.dart';
@@ -61,16 +64,40 @@ class InvoiceCreateMediator extends InheritedWidget {
   }
 }
 
-class InvoiceCreatorScreen extends StatelessWidget {
+class InvoiceCreatorScreen extends StatefulWidget {
   const InvoiceCreatorScreen({super.key, required this.order});
 
   final OrderInDb order;
 
   @override
+  State<InvoiceCreatorScreen> createState() => _InvoiceCreatorScreenState();
+}
+
+class _InvoiceCreatorScreenState extends State<InvoiceCreatorScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _preloadBankAccountsIfEnabled();
+  }
+
+  void _preloadBankAccountsIfEnabled() {
+    final useBankAccounts = getIt.isRegistered<AppSettingsCubit>() &&
+        getIt<AppSettingsCubit>().policy.useBankAccounts;
+    if (useBankAccounts && getIt.isRegistered<ReadBankAccountCubit>()) {
+      final bankCubit = getIt<ReadBankAccountCubit>();
+      if (bankCubit.state is ReadBankAccountSuccess) {
+        unawaited(bankCubit.refresh());
+      } else {
+        unawaited(bankCubit.loadAll(onlyActive: false));
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final orderRepo = context.read<OrdersRepository>();
     return InvoiceCreateMediator(
-      orderContainer: OrderContainer(order: order),
+      orderContainer: OrderContainer(order: widget.order),
       child: BlocProvider(
         create: (context) => WriteOrderCubit(
           ordersRepository: orderRepo,
@@ -256,6 +283,7 @@ class _RootScaffold extends StatelessWidget {
 
                             PaymentType? selectedPaymentType;
                             String? bankReference;
+                            String? bankAccountId;
                             PaymentDetail? paymentDetail;
 
                             final invoiceTotal =
@@ -286,6 +314,7 @@ class _RootScaffold extends StatelessWidget {
                               if (paymentResult == null || !context.mounted) return;
                               selectedPaymentType = paymentResult.method;
                               bankReference = paymentResult.reference;
+                              bankAccountId = paymentResult.bankAccountId;
                               paymentDetail = paymentResult.paymentDetail;
                             }
 
@@ -330,6 +359,7 @@ class _RootScaffold extends StatelessWidget {
                               shiftId: shiftId,
                               paymentType: selectedPaymentType,
                               bankReference: bankReference,
+                              bankAccountId: bankAccountId,
                               paymentDetail: paymentDetail,
                               fiscalData: fiscalData,
                               clientInfo: clientInfo,

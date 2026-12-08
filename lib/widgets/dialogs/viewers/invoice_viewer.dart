@@ -639,6 +639,42 @@ class InvoiceViewerContent extends StatelessWidget {
                 return label;
               },
             ),
+            if (invoice.bankAccountSnapshot != null)
+              Builder(
+                builder: (context) {
+                  final snap = invoice.bankAccountSnapshot!;
+                  final details = <String>[
+                    if (snap.holderName.trim().isNotEmpty)
+                      'Titular: ${snap.holderName}',
+                    if (snap.accountNumber.trim().isNotEmpty)
+                      BankAccountPolicy.maskAccountNumber(snap.accountNumber),
+                  ].join(' • ');
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 2),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Cuenta bancaria: ${snap.bankName} — ${snap.accountName}',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey.shade800,
+                          ),
+                        ),
+                        if (details.isNotEmpty)
+                          Text(
+                            details,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
 
             Builder(
               builder: (context) {

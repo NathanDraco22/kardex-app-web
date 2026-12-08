@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:go_router/go_router.dart';
+import 'package:kardex_app_front/constants/route_names.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/widgets/dialogs/selectors/branch_selection_dialog.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
@@ -76,6 +78,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   bool _allowSecondaryCurrencyPayment = false;
   bool _useAbonoReceivedAmount = false;
   bool _useMixedPayments = false;
+  bool _useBankAccounts = false;
   bool _confirmPaymentOnOrderConversion = true;
   bool _showInvoiceItemsSummary = false;
   bool _showInvoiceOrderCreator = false;
@@ -139,6 +142,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       _allowSecondaryCurrencyPayment = settings.allowSecondaryCurrencyPayment;
       _useAbonoReceivedAmount = settings.useAbonoReceivedAmount;
       _useMixedPayments = settings.useMixedPayments;
+      _useBankAccounts = settings.useBankAccounts;
       _confirmPaymentOnOrderConversion = settings.confirmPaymentOnOrderConversion;
       _showInvoiceItemsSummary = settings.showInvoiceItemsSummary;
       _showInvoiceOrderCreator = settings.showInvoiceOrderCreator;
@@ -212,6 +216,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
         _allowSecondaryCurrencyPayment != settings.allowSecondaryCurrencyPayment ||
         _useAbonoReceivedAmount != settings.useAbonoReceivedAmount ||
         _useMixedPayments != settings.useMixedPayments ||
+        _useBankAccounts != settings.useBankAccounts ||
         _confirmPaymentOnOrderConversion != settings.confirmPaymentOnOrderConversion ||
         _showInvoiceItemsSummary != settings.showInvoiceItemsSummary ||
         _showInvoiceOrderCreator != settings.showInvoiceOrderCreator ||
@@ -331,6 +336,10 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       useMixedPayments: changed(
         _useMixedPayments,
         settings.useMixedPayments,
+      ),
+      useBankAccounts: changed(
+        _useBankAccounts,
+        settings.useBankAccounts,
       ),
       confirmPaymentOnOrderConversion: changed(
         _confirmPaymentOnOrderConversion,
@@ -2180,6 +2189,46 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                           value: _useMixedPayments,
                           onChanged: isSaving ? null : (val) => setState(() => _useMixedPayments = val),
                         ),
+                        const Divider(height: 1),
+                        SwitchListTile(
+                          secondary: const Icon(
+                            Icons.account_balance_outlined,
+                            color: Colors.teal,
+                          ),
+                          title: const Text(
+                            "Usar cuentas bancarias",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: const Text(
+                            "Permite asociar pagos con tarjeta y transferencia a una cuenta bancaria específica del negocio.",
+                            style: TextStyle(fontSize: 13, color: Colors.black54),
+                          ),
+                          value: _useBankAccounts,
+                          onChanged: isSaving
+                              ? null
+                              : (val) => setState(() => _useBankAccounts = val),
+                        ),
+                        if (_useBankAccounts || appSettingsCubit.policy.useBankAccounts) ...[
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(
+                              Icons.account_balance_wallet_outlined,
+                              color: Colors.teal,
+                            ),
+                            title: const Text(
+                              "Gestionar Cuentas Bancarias",
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: const Text(
+                              "Crea, edita o desactiva las cuentas bancarias disponibles en caja",
+                              style: TextStyle(fontSize: 13, color: Colors.black54),
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: isSaving
+                                ? null
+                                : () => context.pushNamed(RouteNames.bankAccounts),
+                          ),
+                        ],
                         const Divider(height: 1),
                         SwitchListTile(
                           secondary: const Icon(

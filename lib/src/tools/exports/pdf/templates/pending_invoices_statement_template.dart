@@ -74,6 +74,8 @@ class PendingInvoicesStatementPdfTemplate implements PdfTemplate {
             totalCreditNotes: totalCreditNotes,
             netTotal: netTotal,
           ),
+          pw.SizedBox(height: 28),
+          _buildSignatureBlock(),
         ],
       ),
     );
@@ -172,6 +174,11 @@ class PendingInvoicesStatementPdfTemplate implements PdfTemplate {
               'Fecha: ${DateTimeTool.formatddMMyyEs(generatedAt)} ${DateTimeTool.formatHHmm(generatedAt)}',
               style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
             ),
+            pw.SizedBox(height: 2),
+            pw.Text(
+              'Moneda: ${NumberFormatter.currency.displayName} (${NumberFormatter.currency.code})',
+              style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
+            ),
           ],
         ),
       ],
@@ -218,6 +225,13 @@ class PendingInvoicesStatementPdfTemplate implements PdfTemplate {
                     style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.grey800),
                   ),
                 ],
+                if (client.creditLimit > 0) ...[
+                  pw.SizedBox(height: 2),
+                  pw.Text(
+                    'Límite de Crédito: ${NumberFormatter.convertToMoneyLike(client.creditLimit)}',
+                    style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.grey800),
+                  ),
+                ],
               ],
             ),
           ),
@@ -228,7 +242,7 @@ class PendingInvoicesStatementPdfTemplate implements PdfTemplate {
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Text(
-                  'CONTACTO Y DIRECCIÓN',
+                  'CONTACTO Y CRÉDITO',
                   style: const pw.TextStyle(
                     fontSize: 8.5,
                     fontWeight: pw.FontWeight.bold,
@@ -244,6 +258,11 @@ class PendingInvoicesStatementPdfTemplate implements PdfTemplate {
                 if (client.location != null && client.location!.isNotEmpty)
                   pw.Text(
                     client.location!,
+                    style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.grey800),
+                  ),
+                if (client.lastReceiptDate != null)
+                  pw.Text(
+                    'Último Abono: ${DateTimeTool.formatddMMyyEs(client.lastReceiptDate!)}',
                     style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.grey800),
                   ),
               ],
@@ -262,17 +281,84 @@ class PendingInvoicesStatementPdfTemplate implements PdfTemplate {
       'Abonos',
       'A Favor (NC/Dev)',
       'Saldo Pendiente',
+      'Acumulado',
     ];
+
+    int runningBalance = 0;
+    int sumOriginal = 0;
+    int sumPaid = 0;
+    int sumDiscounts = 0;
+    int sumRemaining = 0;
+
+    final rows = List<pw.TableRow>.generate(invoices.length, (index) {
+      final inv = invoices[index];
+      final targetDev = devolutions.where(
+        (d) =>
+            d.originalInvoiceId == inv.id &&
+            d.status == DevolutionStatus.confirmed,
+      );
+      final targetCn = creditNotes.where(
+        (cn) =>
+            cn.invoiceId == inv.id ||
+            (cn.invoiceDocNumber.isNotEmpty &&
+                cn.invoiceDocNumber == inv.docNumber),
+      );
+
+      final devTotal = targetDev.fold(0, (sum, d) => sum + d.total);
+      final cnTotal = targetCn.fold(0, (sum, c) => sum + c.total);
+      final discounts = devTotal + cnTotal;
+      final remaining = inv.totalRemaining - discounts;
+      runningBalance += remaining;
+
+      sumOriginal += inv.total;
+      sumPaid += inv.amountPaid;
+      sumDiscounts += discounts;
+      sumRemaining += remaining;
+
+      return pw.TableRow(
+        decoration: pw.BoxDecoration(
+          color: index.isOdd ? PdfColors.grey50 : PdfColors.white,
+        ),
+        children: [
+          _tableCell('#${inv.docNumber}', bold: true),
+          _tableCell(DateTimeTool.formatddMMyyEs(inv.createdAt)),
+          _tableCell(NumberFormatter.convertToMoneyLike(inv.total), alignRight: true),
+          _tableCell(
+            NumberFormatter.convertToMoneyLike(inv.amountPaid),
+            alignRight: true,
+            color: PdfColors.teal700,
+          ),
+          _tableCell(
+            discounts > 0 ? '-${NumberFormatter.convertToMoneyLike(discounts)}' : '0.00',
+            alignRight: true,
+            color: discounts > 0 ? PdfColors.purple700 : PdfColors.grey600,
+          ),
+          _tableCell(
+            NumberFormatter.convertToMoneyLike(remaining),
+            alignRight: true,
+            bold: true,
+            color: PdfColors.indigo800,
+          ),
+          _tableCell(
+            NumberFormatter.convertToMoneyLike(runningBalance),
+            alignRight: true,
+            bold: true,
+            color: PdfColors.blueGrey900,
+          ),
+        ],
+      );
+    });
 
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.7),
       columnWidths: const {
-        0: pw.FlexColumnWidth(1.4),
-        1: pw.FlexColumnWidth(1.5),
-        2: pw.FlexColumnWidth(1.8),
-        3: pw.FlexColumnWidth(1.6),
-        4: pw.FlexColumnWidth(1.9),
-        5: pw.FlexColumnWidth(1.9),
+        0: pw.FlexColumnWidth(1.3),
+        1: pw.FlexColumnWidth(1.3),
+        2: pw.FlexColumnWidth(1.7),
+        3: pw.FlexColumnWidth(1.5),
+        4: pw.FlexColumnWidth(1.7),
+        5: pw.FlexColumnWidth(1.7),
+        6: pw.FlexColumnWidth(1.7),
       },
       children: [
         pw.TableRow(
@@ -281,12 +367,12 @@ class PendingInvoicesStatementPdfTemplate implements PdfTemplate {
           children: List.generate(headers.length, (index) {
             final isRight = index >= 2;
             return pw.Padding(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+              padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 7),
               child: pw.Text(
                 headers[index],
                 textAlign: isRight ? pw.TextAlign.right : pw.TextAlign.left,
                 style: const pw.TextStyle(
-                  fontSize: 9,
+                  fontSize: 8.5,
                   fontWeight: pw.FontWeight.bold,
                   color: PdfColors.blueGrey800,
                 ),
@@ -294,49 +380,45 @@ class PendingInvoicesStatementPdfTemplate implements PdfTemplate {
             );
           }),
         ),
-        ...List.generate(invoices.length, (index) {
-          final inv = invoices[index];
-          final targetDev = devolutions.where(
-            (d) =>
-                d.originalInvoiceId == inv.id &&
-                d.status == DevolutionStatus.confirmed,
-          );
-          final targetCn = creditNotes.where(
-            (cn) => cn.invoiceId == inv.id || (cn.invoiceDocNumber.isNotEmpty && cn.invoiceDocNumber == inv.docNumber),
-          );
-
-          final devTotal = targetDev.fold(0, (sum, d) => sum + d.total);
-          final cnTotal = targetCn.fold(0, (sum, c) => sum + c.total);
-          final discounts = devTotal + cnTotal;
-          final remaining = inv.totalRemaining - discounts;
-
-          return pw.TableRow(
-            decoration: pw.BoxDecoration(
-              color: index.isOdd ? PdfColors.grey50 : PdfColors.white,
+        ...rows,
+        pw.TableRow(
+          decoration: const pw.BoxDecoration(color: PdfColors.blueGrey50),
+          children: [
+            _tableCell('TOTALES', bold: true),
+            _tableCell('${invoices.length} doc.', color: PdfColors.grey700),
+            _tableCell(
+              NumberFormatter.convertToMoneyLike(sumOriginal),
+              alignRight: true,
+              bold: true,
             ),
-            children: [
-              _tableCell('#${inv.docNumber}', bold: true),
-              _tableCell(DateTimeTool.formatddMMyyEs(inv.createdAt)),
-              _tableCell(NumberFormatter.convertToMoneyLike(inv.total), alignRight: true),
-              _tableCell(
-                NumberFormatter.convertToMoneyLike(inv.amountPaid),
-                alignRight: true,
-                color: PdfColors.teal700,
-              ),
-              _tableCell(
-                discounts > 0 ? '-${NumberFormatter.convertToMoneyLike(discounts)}' : '0.00',
-                alignRight: true,
-                color: discounts > 0 ? PdfColors.purple700 : PdfColors.grey600,
-              ),
-              _tableCell(
-                NumberFormatter.convertToMoneyLike(remaining),
-                alignRight: true,
-                bold: true,
-                color: PdfColors.indigo800,
-              ),
-            ],
-          );
-        }),
+            _tableCell(
+              NumberFormatter.convertToMoneyLike(sumPaid),
+              alignRight: true,
+              bold: true,
+              color: PdfColors.teal700,
+            ),
+            _tableCell(
+              sumDiscounts > 0
+                  ? '-${NumberFormatter.convertToMoneyLike(sumDiscounts)}'
+                  : '0.00',
+              alignRight: true,
+              bold: true,
+              color: sumDiscounts > 0 ? PdfColors.purple700 : PdfColors.grey600,
+            ),
+            _tableCell(
+              NumberFormatter.convertToMoneyLike(sumRemaining),
+              alignRight: true,
+              bold: true,
+              color: PdfColors.indigo800,
+            ),
+            _tableCell(
+              NumberFormatter.convertToMoneyLike(runningBalance),
+              alignRight: true,
+              bold: true,
+              color: PdfColors.blueGrey900,
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -461,6 +543,55 @@ class PendingInvoicesStatementPdfTemplate implements PdfTemplate {
           ),
         ],
       ),
+    );
+  }
+
+  pw.Widget _buildSignatureBlock() {
+    return pw.Row(
+      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+      children: [
+        pw.Expanded(
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Container(
+                width: 210,
+                decoration: const pw.BoxDecoration(
+                  border: pw.Border(
+                    bottom: pw.BorderSide(color: PdfColors.grey500, width: 0.8),
+                  ),
+                ),
+                height: 22,
+              ),
+              pw.SizedBox(height: 4),
+              pw.Text(
+                'Recibido conforme (Firma)',
+                style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
+              ),
+            ],
+          ),
+        ),
+        pw.SizedBox(width: 24),
+        pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Container(
+              width: 140,
+              decoration: const pw.BoxDecoration(
+                border: pw.Border(
+                  bottom: pw.BorderSide(color: PdfColors.grey500, width: 0.8),
+                ),
+              ),
+              height: 22,
+            ),
+            pw.SizedBox(height: 4),
+            pw.Text(
+              'Fecha de recibido',
+              style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
+            ),
+          ],
+        ),
+      ],
     );
   }
 

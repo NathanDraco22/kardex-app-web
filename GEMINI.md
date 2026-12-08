@@ -1,3 +1,17 @@
+## Reporte de Ventas y Flujos Multisucursal en Panel Administrativo (2026-12-08)
+
+- **Objetivo:** Incorporar la versión multisucursal de **Reporte de Ventas y Flujos** en **Reportes del Panel Administrativo**, junto a **Reporte Financiero por Rango**, con un selector múltiple reutilizable de sucursales y desglose por sucursal.
+- **Paquete `kardex_business`:**
+  - `TotalsQueryParams` agrega `branchIds: List<String>?` e `includeBranchBreakdown: bool`.
+  - Nuevo `BranchTotalsSummary` (`reports/branch_totals_summary.dart`) y `TotalsResult` actualizado (`branchId` nullable + `branchBreakdown`).
+- **Componentes reutilizables (`lib/widgets/`):**
+  - `MultiBranchFilterDialog` / `showMultiBranchFilterDialog` (`dialogs/selectors/multi_branch_selection_dialog.dart`) y `MultiBranchSelectorButton` (`buttons/multi_branch_selector_button.dart`), siguiendo el patrón de `MultiUserSelectionDialog`.
+- **Módulo Administrativo (`lib/admin_panel/admin_modules/admin_reports/range_sales_flow_report/`):**
+  - `ReadAdminRangeSalesFlowCubit`, `AdminRangeSalesFlowFilterBar`, `BranchBreakdownSectionCard` y vistas responsive (`AdminRangeSalesFlowReportScreen` para Desktop/Tablet/Mobile) reutilizando las 5 tarjetas de `range_finance_report` más el desglose por sucursal cuando hay más de una sucursal.
+  - Registrada la ruta `range-sales-flow` (`admin-range-sales-flow-report`) en `app_router.dart` y agregada en `AdminReportsMenuScreen` junto a *Reporte Financiero por Rango*.
+- **Verificación:** `dart analyze packages/kardex_business` (`No issues found!`), `flutter analyze --no-pub` (`No issues found!`), `flutter test --no-pub test/multi_branch_selection_dialog_test.dart test/admin_range_sales_flow_report_test.dart` (`2 passed`).
+- **Regla `main`/`lite`:** implementado únicamente en `main` por indicación explícita del usuario (pendiente sincronizar a `lite` si se requiere posteriormente).
+
 ## Discord en Integraciones con webhooks por canal (2026-12-07)
 
 - **Objetivo:** agregar Discord como tercer proveedor de notificaciones en la pantalla de Integraciones, configurado con dos webhooks (reportes y ajustes) capturados desde la UI, sin variables de entorno, sin alterar Telegram ni Mattermost.

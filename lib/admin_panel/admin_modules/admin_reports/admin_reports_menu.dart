@@ -50,6 +50,12 @@ class _Body extends StatelessWidget {
             title: const Text("Reporte Financiero por Rango"),
             onTap: () => context.pushNamed("admin-range-finance-report"),
           ),
+          ListTile(
+            leading: const Icon(Icons.point_of_sale_rounded, color: Colors.indigo),
+            trailing: const Icon(Icons.arrow_forward_ios_rounded),
+            title: const Text("Reporte de Ventas y Flujos"),
+            onTap: () => context.pushNamed("admin-range-sales-flow-report"),
+          ),
         ],
       ),
     );

@@ -241,6 +241,7 @@ class MenuActions extends StatelessWidget {
                         final updatedInvoice = newInvoice.copyWithPaymentMethod(
                           paymentResult.method,
                           paymentResult.reference,
+                          bankAccountId: paymentResult.bankAccountId,
                           paymentDetail: paymentResult.paymentDetail,
                         );
 

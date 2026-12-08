@@ -1,21 +1,27 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/widgets/bank_chips_selector.dart';
 import 'package:kardex_app_front/widgets/custom_slider.dart';
+import 'package:kardex_app_front/widgets/dropdown/bank_account_selector_dropdown.dart';
 import 'package:kardex_app_front/widgets/payment_currency_selector.dart';
 
 class PaymentResult {
   final PaymentType method;
   final int amountReceived;
   final String? reference;
+  final String? bankAccountId;
   final PaymentDetail? paymentDetail;
 
   PaymentResult({
     required this.method,
     required this.amountReceived,
     this.reference,
+    this.bankAccountId,
     this.paymentDetail,
   });
 
@@ -79,6 +85,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
   int _receivedAmount = 0;
   bool _useSecondaryCurrency = false;
   String? _selectedBank;
+  String? _selectedBankAccountId;
 
   @override
   void initState() {
@@ -102,7 +109,21 @@ class _PaymentDialogState extends State<_PaymentDialog> {
     return change > 0 ? change : 0;
   }
 
-  bool _canConfirmFor(PaymentCurrencySettings settings) {
+  bool _useBankAccounts(BuildContext context) {
+    try {
+      return context.watch<AppSettingsCubit>().policy.useBankAccounts;
+    } catch (_) {
+      if (getIt.isRegistered<AppSettingsCubit>()) {
+        return getIt<AppSettingsCubit>().policy.useBankAccounts;
+      }
+      return false;
+    }
+  }
+
+  bool _canConfirmFor(
+    PaymentCurrencySettings settings, {
+    required bool useBankAccounts,
+  }) {
     if (_selectedMethod == PaymentType.cash) {
       if (_useSecondaryCurrency && !settings.hasValidExchangeRate) {
         return false;
@@ -112,13 +133,24 @@ class _PaymentDialogState extends State<_PaymentDialog> {
     if (_selectedMethod == PaymentType.credit) {
       return true;
     }
+    if (BankAccountPolicy.requiresBankAccount(
+          useBankAccounts: useBankAccounts,
+          paymentMethod: _selectedMethod.name,
+        ) &&
+        (_selectedBankAccountId == null || _selectedBankAccountId!.isEmpty)) {
+      return false;
+    }
     return _refController.text.isNotEmpty;
   }
 
   @override
   Widget build(context) {
     final currencySettings = PaymentCurrencySettings.fromContext(context);
-    final canConfirm = _canConfirmFor(currencySettings);
+    final useBankAccounts = _useBankAccounts(context);
+    final canConfirm = _canConfirmFor(
+      currencySettings,
+      useBankAccounts: useBankAccounts,
+    );
     final change = _changeFor(currencySettings);
     final effectivePrimary = _effectivePrimaryCents(currencySettings);
 
@@ -177,6 +209,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                     _selectedMethod = newSelection.first;
                     if (_selectedMethod == PaymentType.cash || _selectedMethod == PaymentType.credit) {
                       _selectedBank = null;
+                      _selectedBankAccountId = null;
                     }
                   });
                 },
@@ -229,10 +262,17 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                 ),
               ] else ...[
                 if (_selectedMethod == PaymentType.card || _selectedMethod == PaymentType.transfer) ...[
-                  BankChipsSelector(
-                    selectedBank: _selectedBank,
-                    onChanged: (bank) => setState(() => _selectedBank = bank),
-                  ),
+                  if (useBankAccounts)
+                    BankAccountSelectorDropdown(
+                      selectedBankAccountId: _selectedBankAccountId,
+                      onChanged: (account) =>
+                          setState(() => _selectedBankAccountId = account?.id),
+                    )
+                  else
+                    BankChipsSelector(
+                      selectedBank: _selectedBank,
+                      onChanged: (bank) => setState(() => _selectedBank = bank),
+                    ),
                   const SizedBox(height: 12),
                 ],
                 TextField(
@@ -316,6 +356,10 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                                       bank: _selectedBank,
                                       reference: _refController.text,
                                     ),
+                              bankAccountId: (_selectedMethod == PaymentType.cash ||
+                                      _selectedMethod == PaymentType.credit)
+                                  ? null
+                                  : _selectedBankAccountId,
                               paymentDetail: detail,
                             ),
                           );

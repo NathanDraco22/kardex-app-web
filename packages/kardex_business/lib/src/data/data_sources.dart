@@ -7,6 +7,7 @@ export 'admin_panel_data_source.dart';
 export 'api_keys_data_source.dart';
 export 'app_settings_data_source.dart';
 export 'auth_data_source.dart';
+export 'bank_accounts_data_source.dart';
 export 'branche_data_source.dart';
 export 'client_data_source.dart';
 export 'client_group_data_source.dart';
