@@ -11,6 +11,8 @@ Future<bool> printInvoice(
   PaperSize paperSize = PaperSize.mm80,
   InvoiceDisplayConfig? displayConfig,
   FiscalPolicy? fiscalPolicy,
+  List<DevolutionInDb> devolutions = const [],
+  List<CreditNoteInDb> creditNotes = const [],
 }) async {
   final bytes = await generateTicketPdfFromInvoice(
     invoice,
@@ -18,6 +20,8 @@ Future<bool> printInvoice(
     paperSize: paperSize,
     displayConfig: displayConfig,
     fiscalPolicy: fiscalPolicy,
+    devolutions: devolutions,
+    creditNotes: creditNotes,
   );
   return await PrintManager.printPdf(
     bytes,
@@ -32,6 +36,8 @@ Future<bool> shareInvoice(
   PaperSize paperSize = PaperSize.mm80,
   InvoiceDisplayConfig? displayConfig,
   FiscalPolicy? fiscalPolicy,
+  List<DevolutionInDb> devolutions = const [],
+  List<CreditNoteInDb> creditNotes = const [],
 }) async {
   final bytes = await generateTicketPdfFromInvoice(
     invoice,
@@ -39,6 +45,8 @@ Future<bool> shareInvoice(
     paperSize: paperSize,
     displayConfig: displayConfig,
     fiscalPolicy: fiscalPolicy,
+    devolutions: devolutions,
+    creditNotes: creditNotes,
   );
   return await Printing.sharePdf(
     bytes: bytes,
@@ -53,6 +61,8 @@ Future<Uint8List> generateTicketPdfFromInvoice(
   double? extraRightMarginMm,
   InvoiceDisplayConfig? displayConfig,
   FiscalPolicy? fiscalPolicy,
+  List<DevolutionInDb> devolutions = const [],
+  List<CreditNoteInDb> creditNotes = const [],
 }) {
   return InvoiceTicketTemplateFactory.generate(
     invoice,
@@ -61,5 +71,7 @@ Future<Uint8List> generateTicketPdfFromInvoice(
     extraRightMarginMm: extraRightMarginMm,
     displayConfig: displayConfig,
     fiscalPolicy: fiscalPolicy,
+    devolutions: devolutions,
+    creditNotes: creditNotes,
   );
 }

@@ -16,6 +16,7 @@ class InvoiceDisplayConfig {
   const InvoiceDisplayConfig({
     this.showItemsSummary = false,
     this.showOrderCreator = false,
+    this.showReturns = false,
     this.showExpirationAndBatch = false,
     this.showUniqueId = false,
     this.saleUniqueIdLabel = 'UID',
@@ -23,6 +24,7 @@ class InvoiceDisplayConfig {
 
   final bool showItemsSummary;
   final bool showOrderCreator;
+  final bool showReturns;
   final bool showExpirationAndBatch;
   final bool showUniqueId;
   final String saleUniqueIdLabel;

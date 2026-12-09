@@ -14,6 +14,8 @@ class InvoiceTicketTemplateFactory {
     double? extraRightMarginMm,
     InvoiceDisplayConfig? displayConfig,
     FiscalPolicy? fiscalPolicy,
+    List<DevolutionInDb> devolutions = const [],
+    List<CreditNoteInDb> creditNotes = const [],
     bool isPreview = false,
   }) {
     final decision = FiscalInvoiceTemplatePolicy(
@@ -28,6 +30,8 @@ class InvoiceTicketTemplateFactory {
           paperSize: paperSize,
           extraRightMarginMm: extraRightMarginMm,
           displayConfig: displayConfig,
+          devolutions: devolutions,
+          creditNotes: creditNotes,
         );
       case InvoiceTemplateKind.hondurasSar:
         return generateHondurasSarInvoiceTicketPdf(

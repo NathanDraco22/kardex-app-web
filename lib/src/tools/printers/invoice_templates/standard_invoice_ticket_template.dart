@@ -13,8 +13,22 @@ Future<Uint8List> generateStandardInvoiceTicketPdf(
   PaperSize paperSize = PaperSize.mm80,
   double? extraRightMarginMm,
   InvoiceDisplayConfig? displayConfig,
+  List<DevolutionInDb> devolutions = const [],
+  List<CreditNoteInDb> creditNotes = const [],
 }) async {
   final effectiveDisplayConfig = displayConfig ?? BaseInvoice.displayConfig;
+  final returnsSummary = InvoiceReturnsSummaryPolicy.compute(
+    invoiceTotal: invoice.total,
+    devolutions: devolutions,
+    creditNotes: creditNotes,
+  );
+  final itemReturnStatuses = effectiveDisplayConfig.showReturns
+      ? InvoiceReturnsSummaryPolicy.computeItemStatuses(
+          saleItems: invoice.saleItems,
+          confirmedDevolutions: devolutions,
+          approvedCreditNotes: creditNotes,
+        )
+      : const <InvoiceItemReturnStatus>[];
   final pdf = pw.Document();
   final NumberFormat currencyFormat = NumberFormatter.currencyFormat;
 
@@ -325,7 +339,17 @@ Future<Uint8List> generateStandardInvoiceTicketPdf(
             pw.Divider(color: PdfColors.grey800),
 
             pw.Column(
-              children: invoice.saleItems.map((item) {
+              children: List.generate(invoice.saleItems.length, (index) {
+                final item = invoice.saleItems[index];
+                final returnStatus = index < itemReturnStatuses.length
+                    ? itemReturnStatuses[index]
+                    : InvoiceItemReturnStatus.none;
+                final isFullyReturned = returnStatus.isFullyReturned;
+                final contentStyle = pw.TextStyle(
+                  fontSize: TicketSettings.contentFontSize(paperSize),
+                  decoration:
+                      isFullyReturned ? pw.TextDecoration.lineThrough : null,
+                );
                 return pw.Padding(
                   padding: const pw.EdgeInsets.symmetric(vertical: 2),
                   child: pw.Row(
@@ -339,16 +363,25 @@ Future<Uint8List> generateStandardInvoiceTicketPdf(
                               item.product.name,
                               maxLines: 3,
                               overflow: pw.TextOverflow.clip,
-                              style: pw.TextStyle(
-                                fontSize: TicketSettings.contentFontSize(paperSize),
-                              ),
+                              style: contentStyle,
                             ),
                             pw.Text(
                               item.displayUnitName,
-                              style: pw.TextStyle(
-                                fontSize: TicketSettings.contentFontSize(paperSize),
-                              ),
+                              style: contentStyle,
                             ),
+                            if (returnStatus.hasReturned)
+                              pw.Text(
+                                isFullyReturned
+                                    ? '[DEVUELTO]'
+                                    : '[DEV. PARCIAL: ${returnStatus.formattedReturnedQuantity}]',
+                                style: pw.TextStyle(
+                                  fontWeight: pw.FontWeight.bold,
+                                  fontSize:
+                                      (TicketSettings.contentFontSize(paperSize) -
+                                              1)
+                                          .clamp(6.0, 12.0),
+                                ),
+                              ),
                             ...item
                                 .trackingDetailLines(
                                   uniqueIdLabel:
@@ -379,9 +412,7 @@ Future<Uint8List> generateStandardInvoiceTicketPdf(
                             pw.Text(
                               item.formattedDisplayQuantity,
                               textAlign: pw.TextAlign.center,
-                              style: pw.TextStyle(
-                                fontSize: TicketSettings.contentFontSize(paperSize),
-                              ),
+                              style: contentStyle,
                             ),
                             if (item.bonQuantity > 0)
                               pw.Text(
@@ -389,6 +420,9 @@ Future<Uint8List> generateStandardInvoiceTicketPdf(
                                 textAlign: pw.TextAlign.center,
                                 style: pw.TextStyle(
                                   fontSize: TicketSettings.contentFontSize(paperSize) - 1,
+                                  decoration: isFullyReturned
+                                      ? pw.TextDecoration.lineThrough
+                                      : null,
                                 ),
                               ),
                           ],
@@ -400,9 +434,7 @@ Future<Uint8List> generateStandardInvoiceTicketPdf(
                           child: pw.Text(
                             NumberFormatter.convertFromCentsToDouble(item.displayUnitPrice).toString(),
                             textAlign: pw.TextAlign.right,
-                            style: pw.TextStyle(
-                              fontSize: TicketSettings.contentFontSize(paperSize),
-                            ),
+                            style: contentStyle,
                           ),
                         ),
                       pw.Expanded(
@@ -410,15 +442,13 @@ Future<Uint8List> generateStandardInvoiceTicketPdf(
                         child: pw.Text(
                           NumberFormatter.convertFromCentsToDouble(item.subTotal).toString(),
                           textAlign: pw.TextAlign.right,
-                          style: pw.TextStyle(
-                            fontSize: TicketSettings.contentFontSize(paperSize),
-                          ),
+                          style: contentStyle,
                         ),
                       ),
                     ],
                   ),
                 );
-              }).toList(),
+              }),
             ),
             pw.Divider(color: PdfColors.grey800),
 
@@ -623,6 +653,124 @@ Future<Uint8List> generateStandardInvoiceTicketPdf(
                   ),
                 ],
               ),
+            if (effectiveDisplayConfig.showReturns &&
+                returnsSummary.hasConfirmedReturns) ...[
+              pw.SizedBox(height: 3),
+              if (returnsSummary.confirmedDevolutions.isNotEmpty)
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.end,
+                  children: [
+                    pw.SizedBox(
+                      width: 75,
+                      child: pw.Text(
+                        'DEVOL.: ',
+                        style: pw.TextStyle(
+                          fontWeight: pw.FontWeight.bold,
+                          fontSize: TicketSettings.contentFontSize(paperSize),
+                        ),
+                        textAlign: pw.TextAlign.right,
+                      ),
+                    ),
+                    pw.SizedBox(
+                      width: 60,
+                      child: pw.Text(
+                        '-${currencyFormat.format(returnsSummary.confirmedDevolutionsTotal / 100)}',
+                        style: pw.TextStyle(
+                          fontWeight: pw.FontWeight.bold,
+                          fontSize: TicketSettings.contentFontSize(paperSize),
+                        ),
+                        textAlign: pw.TextAlign.right,
+                      ),
+                    ),
+                  ],
+                ),
+              if (returnsSummary.approvedCreditNotes.isNotEmpty)
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.end,
+                  children: [
+                    pw.SizedBox(
+                      width: 75,
+                      child: pw.Text(
+                        'N.CRED: ',
+                        style: pw.TextStyle(
+                          fontWeight: pw.FontWeight.bold,
+                          fontSize: TicketSettings.contentFontSize(paperSize),
+                        ),
+                        textAlign: pw.TextAlign.right,
+                      ),
+                    ),
+                    pw.SizedBox(
+                      width: 60,
+                      child: pw.Text(
+                        '-${currencyFormat.format(returnsSummary.creditNotesTotal / 100)}',
+                        style: pw.TextStyle(
+                          fontWeight: pw.FontWeight.bold,
+                          fontSize: TicketSettings.contentFontSize(paperSize),
+                        ),
+                        textAlign: pw.TextAlign.right,
+                      ),
+                    ),
+                  ],
+                ),
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.end,
+                children: [
+                  pw.SizedBox(
+                    width: 75,
+                    child: pw.Text(
+                      'TOTAL NETO: ',
+                      style: pw.TextStyle(
+                        fontWeight: pw.FontWeight.bold,
+                        fontSize: TicketSettings.contentFontSize(paperSize),
+                      ),
+                      textAlign: pw.TextAlign.right,
+                    ),
+                  ),
+                  pw.SizedBox(
+                    width: 60,
+                    child: pw.Text(
+                      currencyFormat.format(returnsSummary.netInvoiceTotal / 100),
+                      style: pw.TextStyle(
+                        fontWeight: pw.FontWeight.bold,
+                        fontSize: TicketSettings.contentFontSize(paperSize),
+                      ),
+                      textAlign: pw.TextAlign.right,
+                    ),
+                  ),
+                ],
+              ),
+              if (secondaryTotal != null && secondaryCurrency != null)
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.end,
+                  children: [
+                    pw.SizedBox(
+                      width: 75,
+                      child: pw.Text(
+                        'Neto(${secondaryCurrency.code}): ',
+                        style: pw.TextStyle(
+                          fontWeight: pw.FontWeight.bold,
+                          fontSize: TicketSettings.contentFontSize(paperSize),
+                        ),
+                        textAlign: pw.TextAlign.right,
+                      ),
+                    ),
+                    pw.SizedBox(
+                      width: 60,
+                      child: pw.Text(
+                        NumberFormatter.convertInvoiceTotalToSecondaryMoney(
+                              returnsSummary.netInvoiceTotal,
+                            ) ??
+                            '',
+                        style: pw.TextStyle(
+                          fontWeight: pw.FontWeight.bold,
+                          fontSize: TicketSettings.contentFontSize(paperSize),
+                        ),
+                        textAlign: pw.TextAlign.right,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
             if (invoice.paymentDetail != null) ...[
               pw.SizedBox(height: 2),
               pw.Row(

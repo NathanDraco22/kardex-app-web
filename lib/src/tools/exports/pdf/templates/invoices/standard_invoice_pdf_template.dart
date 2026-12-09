@@ -8,11 +8,15 @@ class StandardInvoicePdfTemplate implements PdfTemplate {
   final InvoiceInDb invoice;
   final BranchInDb branch;
   final InvoiceDisplayConfig? displayConfig;
+  final List<DevolutionInDb> devolutions;
+  final List<CreditNoteInDb> creditNotes;
 
   StandardInvoicePdfTemplate({
     required this.invoice,
     required this.branch,
     this.displayConfig,
+    this.devolutions = const [],
+    this.creditNotes = const [],
   });
 
   InvoiceDisplayConfig get _effectiveDisplayConfig =>
@@ -249,6 +253,14 @@ class StandardInvoicePdfTemplate implements PdfTemplate {
   }
 
   pw.Widget _buildTableSection() {
+    final itemReturnStatuses = _effectiveDisplayConfig.showReturns
+        ? InvoiceReturnsSummaryPolicy.computeItemStatuses(
+            saleItems: invoice.saleItems,
+            confirmedDevolutions: devolutions,
+            approvedCreditNotes: creditNotes,
+          )
+        : const <InvoiceItemReturnStatus>[];
+
     return pw.Column(
       children: [
         pw.Container(
@@ -288,6 +300,16 @@ class StandardInvoicePdfTemplate implements PdfTemplate {
         ),
         ...List.generate(invoice.saleItems.length, (index) {
           final saleItem = invoice.saleItems[index];
+          final returnStatus = index < itemReturnStatuses.length
+              ? itemReturnStatuses[index]
+              : InvoiceItemReturnStatus.none;
+          final isFullyReturned = returnStatus.isFullyReturned;
+          final returnedTextStyle = pw.TextStyle(
+            fontSize: 12,
+            color: isFullyReturned ? PdfColors.grey600 : null,
+            decoration:
+                isFullyReturned ? pw.TextDecoration.lineThrough : null,
+          );
           final isOdd = index % 2 != 0;
           return pw.Container(
             padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 2),
@@ -299,12 +321,29 @@ class StandardInvoicePdfTemplate implements PdfTemplate {
                   child: pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
-                      pw.Text(saleItem.product.name, style: const pw.TextStyle(fontSize: 12)),
+                      pw.Text(saleItem.product.name, style: returnedTextStyle),
                       pw.SizedBox(height: 2),
                       pw.Text(
                         saleItem.displayUnitName,
-                        style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey600),
+                        style: pw.TextStyle(
+                          fontSize: 10,
+                          color: PdfColors.grey600,
+                          decoration: isFullyReturned
+                              ? pw.TextDecoration.lineThrough
+                              : null,
+                        ),
                       ),
+                      if (returnStatus.hasReturned)
+                        pw.Text(
+                          isFullyReturned
+                              ? "Devuelto"
+                              : "Devuelto parcial: ${returnStatus.formattedReturnedQuantity} ${saleItem.displayUnitName}",
+                          style: const pw.TextStyle(
+                            fontSize: 8.5,
+                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColors.deepOrange800,
+                          ),
+                        ),
                       ...saleItem
                           .trackingDetailLines(
                             uniqueIdLabel: _effectiveDisplayConfig.saleUniqueIdLabel,
@@ -332,13 +371,19 @@ class StandardInvoicePdfTemplate implements PdfTemplate {
                       pw.Text(
                         saleItem.formattedDisplayQuantity,
                         textAlign: pw.TextAlign.center,
-                        style: const pw.TextStyle(fontSize: 12),
+                        style: returnedTextStyle,
                       ),
                       if (saleItem.bonQuantity > 0)
                         pw.Text(
                           "+ ${saleItem.formattedDisplayBonQuantity} bonif.",
                           textAlign: pw.TextAlign.center,
-                          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+                          style: pw.TextStyle(
+                            fontSize: 9,
+                            color: PdfColors.grey600,
+                            decoration: isFullyReturned
+                                ? pw.TextDecoration.lineThrough
+                                : null,
+                          ),
                         ),
                     ],
                   ),
@@ -348,7 +393,7 @@ class StandardInvoicePdfTemplate implements PdfTemplate {
                   child: pw.Text(
                     NumberFormatter.convertFromCentsToDouble(saleItem.displayUnitPrice).toString(),
                     textAlign: pw.TextAlign.center,
-                    style: const pw.TextStyle(fontSize: 12),
+                    style: returnedTextStyle,
                   ),
                 ),
                 pw.Expanded(
@@ -356,7 +401,7 @@ class StandardInvoicePdfTemplate implements PdfTemplate {
                   child: pw.Text(
                     NumberFormatter.convertFromCentsToDouble(saleItem.subTotal).toString(),
                     textAlign: pw.TextAlign.center,
-                    style: const pw.TextStyle(fontSize: 12),
+                    style: returnedTextStyle,
                   ),
                 ),
               ],
@@ -544,6 +589,7 @@ class StandardInvoicePdfTemplate implements PdfTemplate {
               ],
             ),
           ],
+          ..._buildReturnsTotalsSection(secondaryCurrency?.code),
           if (invoice.paymentDetail != null) ...[
             pw.SizedBox(height: 4),
             pw.Text(
@@ -558,6 +604,122 @@ class StandardInvoicePdfTemplate implements PdfTemplate {
           ],
         ],
       ),
+    );
+  }
+
+  List<pw.Widget> _buildReturnsTotalsSection(String? secondaryCurrencyCode) {
+    if (!_effectiveDisplayConfig.showReturns) return const [];
+
+    final summary = InvoiceReturnsSummaryPolicy.compute(
+      invoiceTotal: invoice.total,
+      devolutions: devolutions,
+      creditNotes: creditNotes,
+    );
+    if (!summary.hasConfirmedReturns) return const [];
+
+    final netSecondary = NumberFormatter.convertInvoiceTotalToSecondaryMoney(
+      summary.netInvoiceTotal,
+    );
+
+    return [
+      pw.SizedBox(height: 6),
+      if (summary.confirmedDevolutions.isNotEmpty)
+        _buildReturnSubtotalRow(
+          "DEVOL.:",
+          summary.confirmedDevolutionsTotal,
+          PdfColors.deepOrange800,
+        ),
+      if (summary.approvedCreditNotes.isNotEmpty)
+        _buildReturnSubtotalRow(
+          "Notas de Crédito:",
+          summary.creditNotesTotal,
+          PdfColors.indigo800,
+        ),
+      pw.SizedBox(height: 4),
+      pw.Container(
+        padding: const pw.EdgeInsets.all(4),
+        decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+        child: pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.end,
+          mainAxisSize: pw.MainAxisSize.min,
+          children: [
+            pw.Text(
+              "Total Neto:",
+              style: const pw.TextStyle(
+                fontWeight: pw.FontWeight.bold,
+                fontSize: 12,
+              ),
+            ),
+            pw.SizedBox(
+              width: 110,
+              child: pw.Text(
+                NumberFormatter.convertToMoneyLike(summary.netInvoiceTotal),
+                style: const pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  fontSize: 14,
+                ),
+                textAlign: pw.TextAlign.right,
+              ),
+            ),
+          ],
+        ),
+      ),
+      if (netSecondary != null && secondaryCurrencyCode != null) ...[
+        pw.SizedBox(height: 4),
+        pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.end,
+          children: [
+            pw.Text(
+              "Total Neto($secondaryCurrencyCode):",
+              style: const pw.TextStyle(
+                fontWeight: pw.FontWeight.bold,
+                fontSize: 11,
+                color: PdfColors.blueGrey700,
+              ),
+            ),
+            pw.SizedBox(
+              width: 110,
+              child: pw.Text(
+                netSecondary,
+                style: const pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  fontSize: 12,
+                  color: PdfColors.blueGrey800,
+                ),
+                textAlign: pw.TextAlign.right,
+              ),
+            ),
+          ],
+        ),
+      ],
+    ];
+  }
+
+  pw.Widget _buildReturnSubtotalRow(String label, int amount, PdfColor color) {
+    return pw.Row(
+      mainAxisAlignment: pw.MainAxisAlignment.end,
+      children: [
+        pw.Text(
+          label,
+          style: pw.TextStyle(
+            fontWeight: pw.FontWeight.bold,
+            fontSize: 11,
+            color: color,
+          ),
+        ),
+        pw.SizedBox(
+          width: 110,
+          child: pw.Text(
+            "- ${NumberFormatter.convertToMoneyLike(amount)}",
+            style: pw.TextStyle(
+              fontWeight: pw.FontWeight.bold,
+              fontSize: 11,
+              color: color,
+            ),
+            textAlign: pw.TextAlign.right,
+          ),
+        ),
+      ],
     );
   }
 }

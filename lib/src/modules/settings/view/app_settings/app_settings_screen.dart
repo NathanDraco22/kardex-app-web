@@ -82,6 +82,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   bool _confirmPaymentOnOrderConversion = true;
   bool _showInvoiceItemsSummary = false;
   bool _showInvoiceOrderCreator = false;
+  bool _showInvoiceReturns = false;
   String _taxIdLabel = 'RUC';
   String _taxName = 'IVA';
   double _taxRate = 15.0;
@@ -146,6 +147,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       _confirmPaymentOnOrderConversion = settings.confirmPaymentOnOrderConversion;
       _showInvoiceItemsSummary = settings.showInvoiceItemsSummary;
       _showInvoiceOrderCreator = settings.showInvoiceOrderCreator;
+      _showInvoiceReturns = settings.showInvoiceReturns;
       _invoiceExpirationAndBatchMode = settings.invoiceExpirationAndBatchMode;
       _saleUniqueIdMode = settings.saleUniqueIdMode;
       _saleUniqueIdLabelController.text = settings.saleUniqueIdLabel;
@@ -352,6 +354,10 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       showInvoiceOrderCreator: changed(
         _showInvoiceOrderCreator,
         settings.showInvoiceOrderCreator,
+      ),
+      showInvoiceReturns: changed(
+        _showInvoiceReturns,
+        settings.showInvoiceReturns,
       ),
       invoiceExpirationAndBatchMode: changed(
         _invoiceExpirationAndBatchMode,
@@ -1262,6 +1268,29 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                     : (value) {
                         setState(() {
                           _showInvoiceOrderCreator = value;
+                        });
+                      },
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                title: const Text(
+                  "Mostrar devoluciones y notas de crédito en factura",
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: const Text(
+                  "Incluye devoluciones confirmadas, notas de crédito aprobadas y el total neto en el PDF y ticket térmico de facturas estándar.",
+                  style: TextStyle(fontSize: 13, color: Colors.black54),
+                ),
+                value: _showInvoiceReturns,
+                onChanged: isSaving
+                    ? null
+                    : (value) {
+                        setState(() {
+                          _showInvoiceReturns = value;
                         });
                       },
               ),

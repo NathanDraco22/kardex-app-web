@@ -53,6 +53,7 @@ class AppSettingModel {
   final bool confirmPaymentOnOrderConversion;
   final bool showInvoiceItemsSummary;
   final bool showInvoiceOrderCreator;
+  final bool showInvoiceReturns;
   final String? companyLogoUrl;
   final String taxIdLabel;
   final String taxName;
@@ -104,6 +105,7 @@ class AppSettingModel {
     this.confirmPaymentOnOrderConversion = true,
     this.showInvoiceItemsSummary = false,
     this.showInvoiceOrderCreator = false,
+    this.showInvoiceReturns = false,
     this.companyLogoUrl,
     this.taxIdLabel = 'RUC',
     this.taxName = 'IVA',
@@ -179,6 +181,7 @@ class AppSettingModel {
           json['showInvoiceItemsSummary'] as bool? ?? false,
       showInvoiceOrderCreator:
           json['showInvoiceOrderCreator'] as bool? ?? false,
+      showInvoiceReturns: json['showInvoiceReturns'] as bool? ?? false,
       companyLogoUrl: json['companyLogoUrl'] as String?,
       taxIdLabel: AppTaxIdLabel.normalize(json['taxIdLabel'] as String?),
       taxName: AppTaxLabel.normalizeName(json['taxName'] as String?),
@@ -248,6 +251,7 @@ class AppSettingModel {
       'confirmPaymentOnOrderConversion': confirmPaymentOnOrderConversion,
       'showInvoiceItemsSummary': showInvoiceItemsSummary,
       'showInvoiceOrderCreator': showInvoiceOrderCreator,
+      'showInvoiceReturns': showInvoiceReturns,
       'companyLogoUrl': companyLogoUrl,
       'taxIdLabel': taxIdLabel,
       'taxName': taxName,
@@ -301,6 +305,7 @@ class AppSettingModel {
     bool? confirmPaymentOnOrderConversion,
     bool? showInvoiceItemsSummary,
     bool? showInvoiceOrderCreator,
+    bool? showInvoiceReturns,
     String? companyLogoUrl,
     String? taxIdLabel,
     String? taxName,
@@ -373,6 +378,7 @@ class AppSettingModel {
           showInvoiceItemsSummary ?? this.showInvoiceItemsSummary,
       showInvoiceOrderCreator:
           showInvoiceOrderCreator ?? this.showInvoiceOrderCreator,
+      showInvoiceReturns: showInvoiceReturns ?? this.showInvoiceReturns,
       companyLogoUrl: companyLogoUrl ?? this.companyLogoUrl,
       taxIdLabel: taxIdLabel ?? this.taxIdLabel,
       taxName: taxName ?? this.taxName,
@@ -442,6 +448,7 @@ class UpdateAppSetting {
   final bool? confirmPaymentOnOrderConversion;
   final bool? showInvoiceItemsSummary;
   final bool? showInvoiceOrderCreator;
+  final bool? showInvoiceReturns;
   final String? companyLogoUrl;
   final String? taxIdLabel;
   final String? taxName;
@@ -490,6 +497,7 @@ class UpdateAppSetting {
     this.confirmPaymentOnOrderConversion,
     this.showInvoiceItemsSummary,
     this.showInvoiceOrderCreator,
+    this.showInvoiceReturns,
     this.companyLogoUrl,
     this.taxIdLabel,
     this.taxName,
@@ -615,6 +623,9 @@ class UpdateAppSetting {
     }
     if (showInvoiceOrderCreator != null) {
       data['showInvoiceOrderCreator'] = showInvoiceOrderCreator;
+    }
+    if (showInvoiceReturns != null) {
+      data['showInvoiceReturns'] = showInvoiceReturns;
     }
     if (companyLogoUrl != null) {
       data['companyLogoUrl'] = companyLogoUrl;

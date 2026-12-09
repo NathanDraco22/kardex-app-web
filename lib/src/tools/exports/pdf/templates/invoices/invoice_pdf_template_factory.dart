@@ -11,6 +11,8 @@ class InvoicePdfTemplateFactory {
     required BranchInDb branch,
     InvoiceDisplayConfig? displayConfig,
     FiscalPolicy? fiscalPolicy,
+    List<DevolutionInDb> devolutions = const [],
+    List<CreditNoteInDb> creditNotes = const [],
     bool isPreview = false,
   }) {
     final decision = FiscalInvoiceTemplatePolicy(
@@ -23,6 +25,8 @@ class InvoicePdfTemplateFactory {
           invoice: invoice,
           branch: branch,
           displayConfig: displayConfig,
+          devolutions: devolutions,
+          creditNotes: creditNotes,
         );
       case InvoiceTemplateKind.hondurasSar:
         return HondurasSarInvoicePdfTemplate(

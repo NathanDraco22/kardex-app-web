@@ -121,6 +121,7 @@ final class AppSettingsPolicy {
   double get defaultProfitMargin => settings.defaultProfitMargin;
   bool get showInvoiceItemsSummary => settings.showInvoiceItemsSummary;
   bool get showInvoiceOrderCreator => settings.showInvoiceOrderCreator;
+  bool get showInvoiceReturns => settings.showInvoiceReturns;
   bool get showInvoiceTotalInSecondaryCurrency =>
       settings.showInvoiceTotalInSecondaryCurrency;
   bool get allowSecondaryCurrencyPayment =>
@@ -304,6 +305,7 @@ final class AppSettingsPolicy {
   InvoiceDisplayConfig get invoiceDisplayConfig => InvoiceDisplayConfig(
     showItemsSummary: showInvoiceItemsSummary,
     showOrderCreator: showInvoiceOrderCreator,
+    showReturns: showInvoiceReturns,
     showExpirationAndBatch:
         invoiceExpirationAndBatchMode != ProductFeatureScope.none,
     showUniqueId: saleUniqueIdMode != ProductFeatureScope.none,

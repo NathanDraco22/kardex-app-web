@@ -75,6 +75,8 @@ class _InvoiceAcreditViewer extends StatelessWidget {
                 invoice: invoice,
                 branch: branch,
                 fiscalPolicy: fiscalPolicy,
+                devolutions: devolutions,
+                creditNotes: creditNotes,
               );
               await PdfExportTool.export(template, fileName: "factura_${invoice.docNumber}.pdf");
             },
@@ -88,6 +90,8 @@ class _InvoiceAcreditViewer extends StatelessWidget {
                 branch,
                 paperSize: paperSize,
                 fiscalPolicy: fiscalPolicy,
+                devolutions: devolutions,
+                creditNotes: creditNotes,
               );
             },
             icon: const Icon(Icons.share),
@@ -100,6 +104,8 @@ class _InvoiceAcreditViewer extends StatelessWidget {
                 branch,
                 paperSize: paperSize,
                 fiscalPolicy: fiscalPolicy,
+                devolutions: devolutions,
+                creditNotes: creditNotes,
               );
             },
             icon: const Icon(Icons.print),
