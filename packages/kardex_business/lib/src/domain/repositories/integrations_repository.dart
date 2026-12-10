@@ -49,4 +49,12 @@ class IntegrationsRepository {
   Future<void> sendTelegramTestNotification() async {
     await integrationsDataSource.sendTelegramTestNotification();
   }
+
+  Future<void> sendMattermostTestNotification() async {
+    await integrationsDataSource.sendMattermostTestNotification();
+  }
+
+  Future<void> sendDiscordTestNotification() async {
+    await integrationsDataSource.sendDiscordTestNotification();
+  }
 }

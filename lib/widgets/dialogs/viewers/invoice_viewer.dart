@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/src/tools/printers/invoice_printer.dart';
+import 'package:kardex_app_front/src/tools/printers/paper_settings.dart';
 import 'package:kardex_app_front/src/tools/printers/print_manager.dart';
 import 'package:kardex_app_front/src/tools/exports/pdf/templates/single_invoice_template.dart';
 import 'package:kardex_app_front/src/tools/exports/pdf_export_tool.dart';
@@ -16,6 +18,9 @@ import 'package:kardex_app_front/widgets/gates/gates.dart';
 
 Future<void> showInvoiceViewerDialog(BuildContext context, InvoiceInDb invoice) async {
   final currentBranch = (getIt<AuthCubit>().state as Authenticated).branch;
+  final fiscalPolicy = getIt.isRegistered<AppSettingsCubit>()
+      ? getIt<AppSettingsCubit>().policy.fiscalPolicy
+      : null;
   final paperSize = await PrintManager.getLocalPaperSize();
   if (!context.mounted) return;
   await showAdaptiveViewer(
@@ -24,12 +29,8 @@ Future<void> showInvoiceViewerDialog(BuildContext context, InvoiceInDb invoice) 
       return _InvoiceViewer(
         invoice: invoice,
         branch: currentBranch,
-        onShare: () => shareInvoice(invoice, currentBranch, paperSize: paperSize),
-        onPrint: () => printInvoice(invoice, currentBranch, paperSize: paperSize),
-        onExportPdf: () async {
-          final template = SingleInvoiceTemplate(invoice: invoice, branch: currentBranch);
-          await PdfExportTool.export(template, fileName: "factura_${invoice.docNumber}.pdf");
-        },
+        paperSize: paperSize,
+        fiscalPolicy: fiscalPolicy,
       );
     },
   );
@@ -37,6 +38,9 @@ Future<void> showInvoiceViewerDialog(BuildContext context, InvoiceInDb invoice) 
 
 Future<void> showInvoiceViewerDialogFromDocNumber(BuildContext context, String docNumber) async {
   final currentBranch = (getIt<AuthCubit>().state as Authenticated).branch;
+  final fiscalPolicy = getIt.isRegistered<AppSettingsCubit>()
+      ? getIt<AppSettingsCubit>().policy.fiscalPolicy
+      : null;
   final paperSize = await PrintManager.getLocalPaperSize();
   if (!context.mounted) return;
 
@@ -69,12 +73,8 @@ Future<void> showInvoiceViewerDialogFromDocNumber(BuildContext context, String d
           return _InvoiceViewer(
             invoice: invoice,
             branch: currentBranch,
-            onShare: () => shareInvoice(invoice, currentBranch, paperSize: paperSize),
-            onPrint: () => printInvoice(invoice, currentBranch, paperSize: paperSize),
-            onExportPdf: () async {
-              final template = SingleInvoiceTemplate(invoice: invoice, branch: currentBranch);
-              await PdfExportTool.export(template, fileName: "factura_${invoice.docNumber}.pdf");
-            },
+            paperSize: paperSize,
+            fiscalPolicy: fiscalPolicy,
           );
         },
       );
@@ -84,6 +84,9 @@ Future<void> showInvoiceViewerDialogFromDocNumber(BuildContext context, String d
 
 Future<void> showInvoiceViewerDialogFromId(BuildContext context, String id) async {
   final currentBranch = (getIt<AuthCubit>().state as Authenticated).branch;
+  final fiscalPolicy = getIt.isRegistered<AppSettingsCubit>()
+      ? getIt<AppSettingsCubit>().policy.fiscalPolicy
+      : null;
   final paperSize = await PrintManager.getLocalPaperSize();
   if (!context.mounted) return;
 
@@ -116,12 +119,8 @@ Future<void> showInvoiceViewerDialogFromId(BuildContext context, String id) asyn
           return _InvoiceViewer(
             invoice: invoice,
             branch: currentBranch,
-            onShare: () => shareInvoice(invoice, currentBranch, paperSize: paperSize),
-            onPrint: () => printInvoice(invoice, currentBranch, paperSize: paperSize),
-            onExportPdf: () async {
-              final template = SingleInvoiceTemplate(invoice: invoice, branch: currentBranch);
-              await PdfExportTool.export(template, fileName: "factura_${invoice.docNumber}.pdf");
-            },
+            paperSize: paperSize,
+            fiscalPolicy: fiscalPolicy,
           );
         },
       );
@@ -133,16 +132,14 @@ class _InvoiceViewer extends StatelessWidget {
   const _InvoiceViewer({
     required this.invoice,
     required this.branch,
-    this.onShare,
-    this.onPrint,
-    this.onExportPdf,
+    required this.paperSize,
+    this.fiscalPolicy,
   });
 
   final InvoiceInDb invoice;
   final BranchInDb branch;
-  final VoidCallback? onShare;
-  final VoidCallback? onPrint;
-  final VoidCallback? onExportPdf;
+  final PaperSize paperSize;
+  final FiscalPolicy? fiscalPolicy;
 
   Future<(List<CreditNoteInDb>, List<DevolutionInDb>)> _loadRelatedReturns(
     BuildContext context,
@@ -204,17 +201,43 @@ class _InvoiceViewer extends StatelessWidget {
                 ),
               IconButton(
                 tooltip: "Exportar PDF (A4)",
-                onPressed: onExportPdf,
+                onPressed: () async {
+                  final template = SingleInvoiceTemplate(
+                    invoice: invoice,
+                    branch: branch,
+                    fiscalPolicy: fiscalPolicy,
+                    devolutions: devolutions,
+                    creditNotes: creditNotes,
+                  );
+                  await PdfExportTool.export(
+                    template,
+                    fileName: "factura_${invoice.docNumber}.pdf",
+                  );
+                },
                 icon: const Icon(Icons.picture_as_pdf),
               ),
               IconButton(
                 tooltip: "Compartir Factura",
-                onPressed: onShare,
+                onPressed: () => shareInvoice(
+                  invoice,
+                  branch,
+                  paperSize: paperSize,
+                  fiscalPolicy: fiscalPolicy,
+                  devolutions: devolutions,
+                  creditNotes: creditNotes,
+                ),
                 icon: const Icon(Icons.share),
               ),
               IconButton(
                 tooltip: "Imprimir Factura",
-                onPressed: onPrint,
+                onPressed: () => printInvoice(
+                  invoice,
+                  branch,
+                  paperSize: paperSize,
+                  fiscalPolicy: fiscalPolicy,
+                  devolutions: devolutions,
+                  creditNotes: creditNotes,
+                ),
                 icon: const Icon(Icons.print),
               ),
             ],
@@ -413,28 +436,23 @@ class InvoiceViewerContent extends StatelessWidget {
     final secondaryTotal = NumberFormatter.convertInvoiceTotalToSecondaryMoney(invoice.total);
     final secondaryCurrency = NumberFormatter.secondaryCurrency;
 
-    final visibleCreditNotes = creditNotes.where((cn) =>
-      cn.status != CreditNoteStatus.rejected && cn.status != CreditNoteStatus.cancelled
-    ).toList();
-
-    final approvedCreditNotes = visibleCreditNotes.where((cn) =>
-      cn.status == CreditNoteStatus.approved || cn.status == CreditNoteStatus.confirmed
-    ).toList();
-    final int creditNotesTotal = approvedCreditNotes.fold(0, (sum, cn) => sum + cn.total);
-
-    final pendingApprovalCreditNotes = visibleCreditNotes.where((cn) =>
-      cn.status == CreditNoteStatus.emitted || cn.status == CreditNoteStatus.open
-    ).toList();
-
-    final confirmedDevolutions = devolutions.where((d) =>
-      d.status == DevolutionStatus.confirmed || d.status == DevolutionStatus.applied
-    ).toList();
-    final int confirmedDevolutionsTotal = confirmedDevolutions.fold(0, (sum, d) => sum + d.total);
-    final pendingDevolutions = devolutions.where((d) => d.status == DevolutionStatus.open).toList();
-
-    final netInvoiceTotal = (invoice.total - confirmedDevolutionsTotal - creditNotesTotal) > 0
-        ? (invoice.total - confirmedDevolutionsTotal - creditNotesTotal)
-        : 0;
+    final returnsSummary = InvoiceReturnsSummaryPolicy.compute(
+      invoiceTotal: invoice.total,
+      devolutions: devolutions,
+      creditNotes: creditNotes,
+    );
+    final approvedCreditNotes = returnsSummary.approvedCreditNotes;
+    final int creditNotesTotal = returnsSummary.creditNotesTotal;
+    final pendingApprovalCreditNotes = returnsSummary.pendingApprovalCreditNotes;
+    final confirmedDevolutions = returnsSummary.confirmedDevolutions;
+    final int confirmedDevolutionsTotal = returnsSummary.confirmedDevolutionsTotal;
+    final pendingDevolutions = returnsSummary.pendingDevolutions;
+    final netInvoiceTotal = returnsSummary.netInvoiceTotal;
+    final itemReturnStatuses = InvoiceReturnsSummaryPolicy.computeItemStatuses(
+      saleItems: invoice.saleItems,
+      confirmedDevolutions: confirmedDevolutions,
+      approvedCreditNotes: approvedCreditNotes,
+    );
     return Column(
       children: [
         if (invoice.isCancelled)
@@ -537,6 +555,27 @@ class InvoiceViewerContent extends StatelessWidget {
                 branch.formattedRuc!,
                 style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
               ),
+            if (invoice.fiscalData != null && invoice.fiscalData!.fiscalNumber.isNotEmpty) ...[
+              Text(
+                "N.º Fiscal: ${invoice.fiscalData!.fiscalNumber}",
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey.shade800,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (invoice.fiscalData!.regime == 'hondurasSar')
+                Builder(
+                  builder: (context) {
+                    final cai = HondurasSarProps.fromMap(invoice.fiscalData!.props).cai;
+                    if (cai.isEmpty) return const SizedBox.shrink();
+                    return Text(
+                      "CAI: $cai",
+                      style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                    );
+                  },
+                ),
+            ],
             Builder(
               builder: (context) {
                 final label = Text(
@@ -566,6 +605,42 @@ class InvoiceViewerContent extends StatelessWidget {
                 return label;
               },
             ),
+            if (invoice.bankAccountSnapshot != null)
+              Builder(
+                builder: (context) {
+                  final snap = invoice.bankAccountSnapshot!;
+                  final details = <String>[
+                    if (snap.holderName.trim().isNotEmpty)
+                      'Titular: ${snap.holderName}',
+                    if (snap.accountNumber.trim().isNotEmpty)
+                      BankAccountPolicy.maskAccountNumber(snap.accountNumber),
+                  ].join(' • ');
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 2),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Cuenta bancaria: ${snap.bankName} — ${snap.accountName}',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey.shade800,
+                          ),
+                        ),
+                        if (details.isNotEmpty)
+                          Text(
+                            details,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
 
             Builder(
               builder: (context) {
@@ -686,6 +761,16 @@ class InvoiceViewerContent extends StatelessWidget {
                   itemCount: invoice.saleItems.length,
                   itemBuilder: (context, index) {
                     final saleItem = invoice.saleItems[index];
+                    final returnStatus = index < itemReturnStatuses.length
+                        ? itemReturnStatuses[index]
+                        : InvoiceItemReturnStatus.none;
+                    final isFullyReturned = returnStatus.isFullyReturned;
+                    final returnedStyle = isFullyReturned
+                        ? TextStyle(
+                            decoration: TextDecoration.lineThrough,
+                            color: Colors.grey.shade600,
+                          )
+                        : null;
                     final rowColor = RowColorTool.getRowColor(index);
                     return Container(
                       padding: const EdgeInsets.all(4),
@@ -707,15 +792,53 @@ class InvoiceViewerContent extends StatelessWidget {
                                     ),
                                     Text(
                                       saleItem.product.code ?? "",
-                                      style: const TextStyle(color: Colors.grey),
+                                      style: TextStyle(
+                                        color: Colors.grey,
+                                        decoration: isFullyReturned
+                                            ? TextDecoration.lineThrough
+                                            : null,
+                                      ),
                                     ),
                                   ],
                                 ),
-                                Text(saleItem.product.name),
+                                Text(saleItem.product.name, style: returnedStyle),
                                 Text(
                                   saleItem.displayUnitName,
-                                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                                  style: TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 12,
+                                    decoration: isFullyReturned
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                  ),
                                 ),
+                                if (returnStatus.hasReturned)
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.orange.shade50,
+                                        borderRadius: BorderRadius.circular(4),
+                                        border: Border.all(
+                                          color: Colors.orange.shade300,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        isFullyReturned
+                                            ? "Devuelto"
+                                            : "Devuelto parcial: ${returnStatus.formattedReturnedQuantity} ${saleItem.displayUnitName}",
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.deepOrange.shade800,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ...saleItem
                                     .trackingDetailLines(
                                       uniqueIdLabel:
@@ -743,12 +866,19 @@ class InvoiceViewerContent extends StatelessWidget {
                                 Text(
                                   saleItem.formattedDisplayQuantity,
                                   textAlign: TextAlign.center,
+                                  style: returnedStyle,
                                 ),
                                 if (saleItem.bonQuantity > 0)
                                   Text(
                                     "+ ${saleItem.formattedDisplayBonQuantity} bonif.",
                                     textAlign: TextAlign.center,
-                                    style: const TextStyle(color: Colors.grey, fontSize: 11),
+                                    style: TextStyle(
+                                      color: Colors.grey,
+                                      fontSize: 11,
+                                      decoration: isFullyReturned
+                                          ? TextDecoration.lineThrough
+                                          : null,
+                                    ),
                                   ),
                               ],
                             ),
@@ -760,6 +890,7 @@ class InvoiceViewerContent extends StatelessWidget {
                                 saleItem.displayUnitPrice,
                               ).toString(),
                               textAlign: TextAlign.center,
+                              style: returnedStyle,
                             ),
                           ),
                           Expanded(
@@ -767,6 +898,7 @@ class InvoiceViewerContent extends StatelessWidget {
                             child: Text(
                               NumberFormatter.convertFromCentsToDouble(saleItem.subTotal).toString(),
                               textAlign: TextAlign.center,
+                              style: returnedStyle,
                             ),
                           ),
                         ],

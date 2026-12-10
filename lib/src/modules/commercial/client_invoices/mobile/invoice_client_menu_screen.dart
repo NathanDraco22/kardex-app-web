@@ -11,6 +11,7 @@ import 'package:kardex_app_front/src/modules/commercial/client_invoices/view_con
 import 'package:kardex_app_front/widgets/buttons/primary_menu_button.dart';
 import 'package:kardex_app_front/widgets/client_selector_card.dart';
 import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
+import 'package:kardex_app_front/widgets/dialogs/fiscal/honduras_sar_buyer_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/viewers/invoice_viewer.dart';
 import 'package:kardex_app_front/widgets/text_field_date_selector.dart';
 import 'package:kardex_app_front/widgets/title_texfield.dart';
@@ -298,20 +299,32 @@ class _SendButton extends StatelessWidget {
                   if (createInvoice == null) return;
 
                   if (!cubit.isOrder && viewController.selectedPaymentType == PaymentType.cash) {
+                    final totalToPay = projectFiscalTotalIfNeeded(
+                      items: createInvoice.saleItems,
+                      fallbackTotal: createInvoice.total,
+                      invoiceDiscount: createInvoice.invoiceDiscount,
+                    );
                     final paymentResult = await showPaymentConfirmationDialog(
                       context,
-                      createInvoice.total,
+                      totalToPay,
                     );
                     if (paymentResult == null) return;
                     final updatedInvoice = createInvoice.copyWithPaymentMethod(
                       paymentResult.method,
                       paymentResult.reference,
+                      bankAccountId: paymentResult.bankAccountId,
                       paymentDetail: paymentResult.paymentDetail,
                     );
 
                     if (!context.mounted) return;
-                    context.read<WriteInvoiceCubit>().createNewInvoice(
+                    final fiscalInvoice =
+                        await applyHondurasSarBuyerCaptureIfNeeded(
+                      context,
                       updatedInvoice,
+                    );
+                    if (fiscalInvoice == null || !context.mounted) return;
+                    context.read<WriteInvoiceCubit>().createNewInvoice(
+                      fiscalInvoice,
                       viewController.selectedClient!,
                     );
                   } else {
@@ -379,8 +392,15 @@ class _SendButton extends StatelessWidget {
 
                     if (res != true) return;
                     if (!context.mounted) return;
+                    final invoiceToSend = cubit.isOrder
+                        ? createInvoice
+                        : await applyHondurasSarBuyerCaptureIfNeeded(
+                            context,
+                            createInvoice,
+                          );
+                    if (invoiceToSend == null || !context.mounted) return;
                     context.read<WriteInvoiceCubit>().createNewInvoice(
-                      createInvoice,
+                      invoiceToSend,
                       viewController.selectedClient!,
                     );
                   }

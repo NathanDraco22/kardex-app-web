@@ -1,3 +1,51 @@
+## Reporte de Ventas y Flujos Multisucursal en Panel Administrativo (2026-12-08)
+
+- **Objetivo:** Incorporar la versión multisucursal de **Reporte de Ventas y Flujos** en **Reportes del Panel Administrativo**, junto a **Reporte Financiero por Rango**, con un selector múltiple reutilizable de sucursales y desglose por sucursal.
+- **Paquete `kardex_business`:**
+  - `TotalsQueryParams` agrega `branchIds: List<String>?` e `includeBranchBreakdown: bool`.
+  - Nuevo `BranchTotalsSummary` (`reports/branch_totals_summary.dart`) y `TotalsResult` actualizado (`branchId` nullable + `branchBreakdown`).
+- **Componentes reutilizables (`lib/widgets/`):**
+  - `MultiBranchFilterDialog` / `showMultiBranchFilterDialog` (`dialogs/selectors/multi_branch_selection_dialog.dart`) y `MultiBranchSelectorButton` (`buttons/multi_branch_selector_button.dart`), siguiendo el patrón de `MultiUserSelectionDialog`.
+- **Módulo Administrativo (`lib/admin_panel/admin_modules/admin_reports/range_sales_flow_report/`):**
+  - `ReadAdminRangeSalesFlowCubit`, `AdminRangeSalesFlowFilterBar`, `BranchBreakdownSectionCard` y vistas responsive (`AdminRangeSalesFlowReportScreen` para Desktop/Tablet/Mobile) reutilizando las 5 tarjetas de `range_finance_report` más el desglose por sucursal cuando hay más de una sucursal.
+  - Registrada la ruta `range-sales-flow` (`admin-range-sales-flow-report`) en `app_router.dart` y agregada en `AdminReportsMenuScreen` junto a *Reporte Financiero por Rango*.
+- **Verificación:** `dart analyze packages/kardex_business` (`No issues found!`), `flutter analyze --no-pub` (`No issues found!`), `flutter test --no-pub test/multi_branch_selection_dialog_test.dart test/admin_range_sales_flow_report_test.dart` (`2 passed`).
+- **Regla `main`/`lite`:** implementado únicamente en `main` por indicación explícita del usuario (pendiente sincronizar a `lite` si se requiere posteriormente).
+
+## Discord en Integraciones con webhooks por canal (2026-12-07)
+
+- **Objetivo:** agregar Discord como tercer proveedor de notificaciones en la pantalla de Integraciones, configurado con dos webhooks (reportes y ajustes) capturados desde la UI, sin variables de entorno, sin alterar Telegram ni Mattermost.
+- **Contrato backend:** `discord: { isActive, reportWebhookUrl, adjustmentWebhookUrl }`. `GET /integrations` devuelve el subdocumento; `PATCH /integrations/{id}` acepta `{ "discord": {...} }` con el subdocumento completo; prueba en `POST /integrations/discord/test` (requiere acceso a Configuraciones). Si un webhook está vacío, ese tipo de notificación no se envía.
+- **Paquete `kardex_business`:**
+  - Nuevo `DiscordIntegration` (`integration/discord_integration.dart`) con `isActive`, `reportWebhookUrl` y `adjustmentWebhookUrl`, constructor `const`, `fromJson` tolerante, `toJson` y `copyWith`; exportado en `models.dart`.
+  - `IntegrationModel` incorpora `discord` con default `const DiscordIntegration()` (parámetro opcional, sin romper llamadas existentes) y lo serializa en `toJson`. `UpdateIntegration` agrega `DiscordIntegration? discord` y solo lo incluye si no es `null`.
+  - `IntegrationsDataSource.sendDiscordTestNotification()` y `IntegrationsRepository.sendDiscordTestNotification()`.
+- **UI (`lib/src/modules/settings/view/integrations/`):**
+  - `integrations_screen.dart` agrega una tercera `IntegrationCard` "Discord" con Estado, **Webhook reportes** y **Webhook ajustes** enmascarados (`https://discord.com/api/webhooks/••••/` + últimos 4 del token) y botón **Enviar Prueba** que llama solo a `sendDiscordTestNotification`.
+  - `EditIntegrationDialog` ahora recibe `IntegrationProvider { telegram, mattermost, discord }`; título "Editar Discord" y campos "Webhook reportes" / "Webhook ajustes" con `TextInputType.url`, precargados con los valores completos para editar.
+  - **Validación:** con Discord activo se exige al menos un webhook no vacío (error bajo ambos campos); cada webhook no vacío debe ser una URI `https` con host oficial de Discord (`discord.com`, `discordapp.com` o subdominios) y ruta que contenga `/api/webhooks/`. Los errores se limpian al editar el campo o cambiar el switch. Al guardar envía `UpdateIntegration(discord: ...)` con `copyWith` de todos los campos.
+  - Telegram y Mattermost conservan su comportamiento y validaciones previas.
+- **Verificación:** `dart analyze packages/kardex_business` y `flutter analyze --no-pub` sin issues. Tests a cargo del agente QA (no se ejecutaron ni escribieron).
+- **Documentación:** `wiki/modules/settings.md` §2.4, tabla de repositorios y descripción de la ruta `/settings/integrations` actualizadas.
+- **Regla `main`/`lite`:** el cambio es código compartido (`kardex_business` + UI de settings) e entra por `main`; **sincronización `main` → `lite` pendiente** con `git merge main`. No se implementó en `lite` en esta sesión.
+
+## Mattermost en Integraciones con credenciales editables desde la UI (2026-12-07)
+
+- **Objetivo:** agregar Mattermost a la pantalla de Integraciones como proveedor independiente de Telegram, con URL del servidor y bot token editables desde la UI y persistidos en el backend (no son variables de entorno).
+- **Contrato backend:** `mattermost: { isActive, url, botToken, reportId, adjustmentId }`. `GET /integrations` devuelve el subdocumento completo; `PATCH /integrations/{id}` acepta `{ "mattermost": {...} }` con el subdocumento completo; prueba en `POST /integrations/mattermost/test` (Telegram sigue en `POST /integrations/telegram/test`).
+- **Paquete `kardex_business`:**
+  - Nuevo `MattermostIntegration` (`integration/mattermost_integration.dart`) con `isActive`, `url`, `botToken`, `reportId`, `adjustmentId`, constructor `const`, `fromJson` tolerante, `toJson` y `copyWith`; exportado en `models.dart`.
+  - `IntegrationModel` incorpora `mattermost` con default `const MattermostIntegration()` (parámetro opcional, sin romper llamadas existentes) y lo serializa en `toJson`. `UpdateIntegration` agrega `MattermostIntegration? mattermost` y solo lo incluye si no es `null`.
+  - `IntegrationsDataSource.sendMattermostTestNotification()` y `IntegrationsRepository.sendMattermostTestNotification()`.
+- **UI (`lib/src/modules/settings/view/integrations/`):**
+  - Nuevo widget reutilizable `IntegrationCard` (`widgets/integration_card.dart`): título, icono, estado activo/inactivo, filas de información, botón editar y botón **Enviar Prueba** con callback `Future<void> Function()` y estado de carga propio.
+  - `integrations_screen.dart` renderiza dos tarjetas independientes (Telegram y Mattermost), cada una con su `isActive`/`reportId`/`adjustmentId`. La tarjeta de Mattermost muestra Estado, URL, Token enmascarado (`••••••` + últimos 4), Report channel ID y Adjustment channel ID.
+  - `EditIntegrationDialog` ahora recibe `IntegrationProvider { telegram, mattermost }`; título "Editar Telegram" / "Editar Mattermost" y campos de URL y bot token con `obscureText` + toggle mostrar/ocultar para Mattermost. Al guardar construye `UpdateIntegration(telegram: ...)` o `UpdateIntegration(mattermost: ...)` con `copyWith` de todos los campos.
+  - **Validación:** con Mattermost activo se exige URL no vacía con esquema `http://`/`https://` y bot token no vacío (error bajo el campo); los channel IDs pueden quedar vacíos. Telegram conserva su comportamiento previo.
+- **Verificación:** `dart analyze packages/kardex_business` y `flutter analyze --no-pub` sin issues. Tests a cargo del agente QA.
+- **Documentación:** `wiki/modules/settings.md` §2.4, tabla de repositorios y descripción de la ruta `/settings/integrations` actualizadas.
+- **Regla `main`/`lite`:** el cambio es código compartido (`kardex_business` + UI de settings) e entra por `main`; queda pendiente evaluarlo y aplicarlo en `lite` con `git merge main`. No se implementó en `lite` en esta sesión.
+
 ## Indicador de margen en el formulario de producto de compra (2026-12-04)
 
 - **Cambio:** en `purchase_product_form.dart` (`_buildSalePrice`) el texto pasó de "Margen sobre costo" a "Margen (unidad): monto (porcentaje)" y el tamaño subió de 11.5 a 13.

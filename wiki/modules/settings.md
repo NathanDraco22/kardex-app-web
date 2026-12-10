@@ -45,14 +45,22 @@ lib/src/modules/settings/
 - **Vistas:** `ApiKeysScreen`.
 
 ### 2.4. Integraciones y Periféricos (`integrations`)
-- **Propósito:** Configuración de periféricos locales:
+- **Propósito:** Configuración de periféricos locales y de los proveedores de notificaciones.
+- **Periféricos locales:**
   - Impresoras de tickets térmicos (ancho 58mm / 80mm, USB o Bluetooth) con soporte de impresión directa nativa ESC/POS en 1 clic y fallback automático al diálogo del sistema.
   - Ver guía técnica completa, arquitectura y post-mortems en [Sistema de Impresión Térmica Directa](../sistema_impresion_termica.md).
   - Diálogo de configuración local interactivo: `LocalPrinterSettingsDialog` (`lib/src/modules/settings/view/local_printer_settings_dialog.dart`), accesible desde el menú de Ajustes en móvil y escritorio para vincular impresoras, calibrar papel, invertir polaridad, tramado halftone y pruebas de impresión.
   - El mismo diálogo se abre desde el **drawer del usuario → Impresora de este equipo**, disponible para cualquier usuario autenticado sin exigir el permiso `Modules.settings`. La configuración se guarda en Hive por equipo y se comparte entre usuarios.
   - Lectores de códigos de barras (modo emulación teclado o serial).
   - Balanzas electrónicas y cajones portamonedas.
-- **Vistas:** `IntegrationsScreen`, `LocalPrinterSettingsDialog`.
+- **Notificaciones (`Telegram` / `Mattermost` / `Discord`):**
+  - `IntegrationsScreen` renderiza tres tarjetas independientes usando el widget reutilizable `IntegrationCard` (`lib/src/modules/settings/view/integrations/widgets/integration_card.dart`). Cada proveedor conserva su propio `isActive` y sus canales/webhooks; no se comparten estados.
+  - **Telegram:** canal de reportes y canal de ajustes. El bot token vive en el backend como variable de entorno y no es editable desde la app. El botón **Enviar Prueba** llama a `POST /integrations/telegram/test`.
+  - **Mattermost:** URL del servidor, bot token, canal de reportes y canal de ajustes. **Toda la configuración se captura al 100% desde la UI** y se persiste en el backend dentro del subdocumento `mattermost` (`url` y `botToken` incluidos); **no usa variables de entorno**. El botón **Enviar Prueba** llama a `POST /integrations/mattermost/test`.
+  - **Discord:** dos webhooks por canal, uno de reportes y uno de ajustes. **Toda la configuración se captura desde la UI** y se persiste en el backend dentro del subdocumento `discord` (`reportWebhookUrl` y `adjustmentWebhookUrl`); **no usa variables de entorno**. Si un webhook queda vacío, ese tipo de notificación no se envía. El botón **Enviar Prueba** llama a `POST /integrations/discord/test`.
+  - En la tarjeta, el bot token de Mattermost se muestra enmascarado (`••••••` + últimos 4 caracteres) y los webhooks de Discord se muestran enmascarados (`https://discord.com/api/webhooks/••••/` + últimos 4 del token); los valores completos solo aparecen en el diálogo de edición.
+  - `EditIntegrationDialog` recibe `IntegrationProvider { telegram, mattermost, discord }`. Al guardar envía `UpdateIntegration(telegram: ...)`, `UpdateIntegration(mattermost: ...)` o `UpdateIntegration(discord: ...)` con el subdocumento completo vía `PATCH /integrations/{id}`. Si Mattermost está activo, exige URL con esquema `http://` o `https://` y bot token no vacío; los channel IDs pueden quedar vacíos. Si Discord está activo, exige al menos un webhook configurado; cada webhook no vacío debe ser `https`, usar un host oficial de Discord (`discord.com`, `discordapp.com` o sus subdominios) y una ruta que contenga `/api/webhooks/`. Telegram conserva su comportamiento previo.
+- **Vistas:** `IntegrationsScreen`, `LocalPrinterSettingsDialog`, `EditIntegrationDialog`.
 
 ### 2.5. Matriz de Precios a Productos (`price_to_product`)
 - **Propósito:** Parametrizar y sincronizar márgenes de ganancia, precios mínimos y precios mayoristas entre diferentes sucursales.
@@ -207,7 +215,8 @@ Ver [`../policy_object.md`](../policy_object.md) para el patrón completo.
 | :--- | :--- | :--- |
 | Sucursales | `BranchesDataSource` | `BranchesRepository` |
 | Usuarios | `UsersDataSource` | `UsersRepository` |
-| Integraciones | Almacenamiento local / Preferencias | `SharedPreferences` / Hive |
+| Periféricos locales | Almacenamiento local / Preferencias | `SharedPreferences` / Hive |
+| Notificaciones (Telegram / Mattermost / Discord) | `IntegrationsDataSource` | `IntegrationsRepository` |
 | Configuraciones del Sistema | `AppSettingsDataSource` | `AppSettingsRepository` |
 
 ---
@@ -218,6 +227,6 @@ Ver [`../policy_object.md`](../policy_object.md) para el patrón completo.
 - `/settings/branches`: Listado y edición de sucursales.
 - `/settings/users`: Administración de usuarios y roles.
 - `/settings/api-keys`: Gestión de credenciales de API.
-- `/settings/integrations`: Integraciones de periféricos.
+- `/settings/integrations`: Integraciones de periféricos y notificaciones (Telegram / Mattermost / Discord).
 - `/settings/price-to-product`: Asignación de precios a productos.
 - `/settings/app-settings`: Parámetros y reglas globales del sistema.

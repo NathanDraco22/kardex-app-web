@@ -1,6 +1,7 @@
 import 'app_currency.dart';
 import 'app_tax_id_label.dart';
 import 'app_tax_label.dart';
+import 'fiscal_settings.dart';
 import 'price_labels_settings.dart';
 import 'product_feature_scope.dart';
 import 'purchase_entry_settings.dart';
@@ -48,9 +49,11 @@ class AppSettingModel {
   final bool allowSecondaryCurrencyPayment;
   final bool useAbonoReceivedAmount;
   final bool useMixedPayments;
+  final bool useBankAccounts;
   final bool confirmPaymentOnOrderConversion;
   final bool showInvoiceItemsSummary;
   final bool showInvoiceOrderCreator;
+  final bool showInvoiceReturns;
   final String? companyLogoUrl;
   final String taxIdLabel;
   final String taxName;
@@ -59,6 +62,7 @@ class AppSettingModel {
   final ProductFeatureScope saleUniqueIdMode;
   final String saleUniqueIdLabel;
   final PurchaseEntrySettings purchaseEntries;
+  final FiscalSettings fiscal;
   final int createdAt;
   final int? updatedAt;
 
@@ -97,9 +101,11 @@ class AppSettingModel {
     this.allowSecondaryCurrencyPayment = false,
     this.useAbonoReceivedAmount = false,
     this.useMixedPayments = false,
+    this.useBankAccounts = false,
     this.confirmPaymentOnOrderConversion = true,
     this.showInvoiceItemsSummary = false,
     this.showInvoiceOrderCreator = false,
+    this.showInvoiceReturns = false,
     this.companyLogoUrl,
     this.taxIdLabel = 'RUC',
     this.taxName = 'IVA',
@@ -108,6 +114,7 @@ class AppSettingModel {
     this.saleUniqueIdMode = ProductFeatureScope.none,
     this.saleUniqueIdLabel = 'UID',
     this.purchaseEntries = PurchaseEntrySettings.defaults,
+    this.fiscal = FiscalSettings.defaults,
     required this.createdAt,
     this.updatedAt,
   });
@@ -167,12 +174,14 @@ class AppSettingModel {
           json['allowSecondaryCurrencyPayment'] as bool? ?? false,
       useAbonoReceivedAmount: json['useAbonoReceivedAmount'] as bool? ?? false,
       useMixedPayments: json['useMixedPayments'] as bool? ?? false,
+      useBankAccounts: json['useBankAccounts'] as bool? ?? false,
       confirmPaymentOnOrderConversion:
           json['confirmPaymentOnOrderConversion'] as bool? ?? true,
       showInvoiceItemsSummary:
           json['showInvoiceItemsSummary'] as bool? ?? false,
       showInvoiceOrderCreator:
           json['showInvoiceOrderCreator'] as bool? ?? false,
+      showInvoiceReturns: json['showInvoiceReturns'] as bool? ?? false,
       companyLogoUrl: json['companyLogoUrl'] as String?,
       taxIdLabel: AppTaxIdLabel.normalize(json['taxIdLabel'] as String?),
       taxName: AppTaxLabel.normalizeName(json['taxName'] as String?),
@@ -191,6 +200,11 @@ class AppSettingModel {
               json['purchaseEntries'] as Map<String, dynamic>,
             )
           : PurchaseEntrySettings.defaults,
+      fiscal: json['fiscal'] is Map
+          ? FiscalSettings.fromJson(
+              Map<String, dynamic>.from(json['fiscal'] as Map),
+            )
+          : FiscalSettings.defaults,
       createdAt: json['createdAt'] as int? ?? 0,
       updatedAt: json['updatedAt'] as int?,
     );
@@ -233,9 +247,11 @@ class AppSettingModel {
       'allowSecondaryCurrencyPayment': allowSecondaryCurrencyPayment,
       'useAbonoReceivedAmount': useAbonoReceivedAmount,
       'useMixedPayments': useMixedPayments,
+      'useBankAccounts': useBankAccounts,
       'confirmPaymentOnOrderConversion': confirmPaymentOnOrderConversion,
       'showInvoiceItemsSummary': showInvoiceItemsSummary,
       'showInvoiceOrderCreator': showInvoiceOrderCreator,
+      'showInvoiceReturns': showInvoiceReturns,
       'companyLogoUrl': companyLogoUrl,
       'taxIdLabel': taxIdLabel,
       'taxName': taxName,
@@ -244,6 +260,7 @@ class AppSettingModel {
       'saleUniqueIdMode': saleUniqueIdMode.apiValue,
       'saleUniqueIdLabel': saleUniqueIdLabel,
       'purchaseEntries': purchaseEntries.toJson(),
+      'fiscal': fiscal.toJson(),
       'createdAt': createdAt,
       'updatedAt': updatedAt,
     };
@@ -284,9 +301,11 @@ class AppSettingModel {
     bool? allowSecondaryCurrencyPayment,
     bool? useAbonoReceivedAmount,
     bool? useMixedPayments,
+    bool? useBankAccounts,
     bool? confirmPaymentOnOrderConversion,
     bool? showInvoiceItemsSummary,
     bool? showInvoiceOrderCreator,
+    bool? showInvoiceReturns,
     String? companyLogoUrl,
     String? taxIdLabel,
     String? taxName,
@@ -295,6 +314,7 @@ class AppSettingModel {
     ProductFeatureScope? saleUniqueIdMode,
     String? saleUniqueIdLabel,
     PurchaseEntrySettings? purchaseEntries,
+    FiscalSettings? fiscal,
     int? createdAt,
     int? updatedAt,
   }) {
@@ -350,6 +370,7 @@ class AppSettingModel {
       useAbonoReceivedAmount:
           useAbonoReceivedAmount ?? this.useAbonoReceivedAmount,
       useMixedPayments: useMixedPayments ?? this.useMixedPayments,
+      useBankAccounts: useBankAccounts ?? this.useBankAccounts,
       confirmPaymentOnOrderConversion:
           confirmPaymentOnOrderConversion ??
           this.confirmPaymentOnOrderConversion,
@@ -357,6 +378,7 @@ class AppSettingModel {
           showInvoiceItemsSummary ?? this.showInvoiceItemsSummary,
       showInvoiceOrderCreator:
           showInvoiceOrderCreator ?? this.showInvoiceOrderCreator,
+      showInvoiceReturns: showInvoiceReturns ?? this.showInvoiceReturns,
       companyLogoUrl: companyLogoUrl ?? this.companyLogoUrl,
       taxIdLabel: taxIdLabel ?? this.taxIdLabel,
       taxName: taxName ?? this.taxName,
@@ -366,6 +388,7 @@ class AppSettingModel {
       saleUniqueIdMode: saleUniqueIdMode ?? this.saleUniqueIdMode,
       saleUniqueIdLabel: saleUniqueIdLabel ?? this.saleUniqueIdLabel,
       purchaseEntries: purchaseEntries ?? this.purchaseEntries,
+      fiscal: fiscal ?? this.fiscal,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -421,9 +444,11 @@ class UpdateAppSetting {
   final bool? allowSecondaryCurrencyPayment;
   final bool? useAbonoReceivedAmount;
   final bool? useMixedPayments;
+  final bool? useBankAccounts;
   final bool? confirmPaymentOnOrderConversion;
   final bool? showInvoiceItemsSummary;
   final bool? showInvoiceOrderCreator;
+  final bool? showInvoiceReturns;
   final String? companyLogoUrl;
   final String? taxIdLabel;
   final String? taxName;
@@ -432,6 +457,7 @@ class UpdateAppSetting {
   final ProductFeatureScope? saleUniqueIdMode;
   final String? saleUniqueIdLabel;
   final UpdatePurchaseEntrySettings? purchaseEntries;
+  final UpdateFiscalSettings? fiscal;
 
   const UpdateAppSetting({
     this.useDefaultProfitMargin,
@@ -467,9 +493,11 @@ class UpdateAppSetting {
     this.allowSecondaryCurrencyPayment,
     this.useAbonoReceivedAmount,
     this.useMixedPayments,
+    this.useBankAccounts,
     this.confirmPaymentOnOrderConversion,
     this.showInvoiceItemsSummary,
     this.showInvoiceOrderCreator,
+    this.showInvoiceReturns,
     this.companyLogoUrl,
     this.taxIdLabel,
     this.taxName,
@@ -478,6 +506,7 @@ class UpdateAppSetting {
     this.saleUniqueIdMode,
     this.saleUniqueIdLabel,
     this.purchaseEntries,
+    this.fiscal,
   });
 
   Map<String, dynamic> toJson() {
@@ -583,6 +612,9 @@ class UpdateAppSetting {
     if (useMixedPayments != null) {
       data['useMixedPayments'] = useMixedPayments;
     }
+    if (useBankAccounts != null) {
+      data['useBankAccounts'] = useBankAccounts;
+    }
     if (confirmPaymentOnOrderConversion != null) {
       data['confirmPaymentOnOrderConversion'] = confirmPaymentOnOrderConversion;
     }
@@ -591,6 +623,9 @@ class UpdateAppSetting {
     }
     if (showInvoiceOrderCreator != null) {
       data['showInvoiceOrderCreator'] = showInvoiceOrderCreator;
+    }
+    if (showInvoiceReturns != null) {
+      data['showInvoiceReturns'] = showInvoiceReturns;
     }
     if (companyLogoUrl != null) {
       data['companyLogoUrl'] = companyLogoUrl;
@@ -618,6 +653,12 @@ class UpdateAppSetting {
       final purchaseEntriesJson = purchaseEntries!.toJson();
       if (purchaseEntriesJson.isNotEmpty) {
         data['purchaseEntries'] = purchaseEntriesJson;
+      }
+    }
+    if (fiscal != null) {
+      final fiscalJson = fiscal!.toJson();
+      if (fiscalJson.isNotEmpty) {
+        data['fiscal'] = fiscalJson;
       }
     }
     return data;

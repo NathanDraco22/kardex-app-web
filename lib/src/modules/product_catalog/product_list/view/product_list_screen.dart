@@ -41,14 +41,16 @@ class _RootScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
+        if (notification.metrics.axis != Axis.vertical) return false;
         final maxScrollExtends = notification.metrics.maxScrollExtent;
+        if (maxScrollExtends <= 0) return false;
         final scrollOffset = notification.metrics.pixels;
 
         if (ScrollTools.calculateScrollPercent(maxScrollExtends, scrollOffset) > 70) {
           final cubit = context.read<ReadProductCubit>();
           cubit.getNextPagedProducts();
         }
-        return true;
+        return false;
       },
       child: Builder(
         builder: (context) {

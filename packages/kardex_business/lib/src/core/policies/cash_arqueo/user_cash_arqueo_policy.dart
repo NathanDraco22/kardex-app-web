@@ -1,5 +1,6 @@
 import 'package:kardex_business/src/core/policies/cash_movements/cash_movement_policy.dart';
 import 'package:kardex_business/src/domain/models/common/sale_item_model.dart';
+import 'package:kardex_business/src/domain/models/composite/users_cash_arqueo_composite.dart';
 import 'package:kardex_business/src/domain/models/receipt/receipt_model.dart';
 import 'package:kardex_business/src/domain/models/reports/totals_result.dart';
 import 'package:kardex_business/src/domain/models/shift_cash_movement_model/shift_cash_movement_model.dart';
@@ -30,6 +31,8 @@ class UserCashArqueoSummary {
     this.devolutionCount = 0,
     this.creditNoteTotal = 0,
     this.creditNoteCount = 0,
+    this.cardByBank = const [],
+    this.transferByBank = const [],
   });
 
   final int cashInvoicesTotal;
@@ -52,6 +55,8 @@ class UserCashArqueoSummary {
   final int devolutionCount;
   final int creditNoteTotal;
   final int creditNoteCount;
+  final List<BankBreakdownItemModel> cardByBank;
+  final List<BankBreakdownItemModel> transferByBank;
 
   /// Entradas de caja regulares: excluye el saldo inicial, que sí forma
   /// parte de [cashInMovementsTotal] por compatibilidad con el backend.
@@ -379,6 +384,45 @@ class UserCashArqueoPolicy {
       devolutionCount: devolutionCount,
       creditNoteTotal: creditNoteTotal,
       creditNoteCount: creditNoteCount,
+      cardByBank: _mergeBankBreakdowns(
+        summaries.expand((s) => s.cardByBank),
+      ),
+      transferByBank: _mergeBankBreakdowns(
+        summaries.expand((s) => s.transferByBank),
+      ),
     );
+  }
+
+  static List<BankBreakdownItemModel> _mergeBankBreakdowns(
+    Iterable<BankBreakdownItemModel> items,
+  ) {
+    final grouped = <String, BankBreakdownItemModel>{};
+    for (final item in items) {
+      final key = item.aggregationKey;
+      final existing = grouped[key];
+      if (existing == null) {
+        grouped[key] = item;
+      } else {
+        grouped[key] = BankBreakdownItemModel(
+          bankAccountId: existing.bankAccountId ?? item.bankAccountId,
+          bankCode: existing.bankCode ?? item.bankCode,
+          label: existing.label,
+          count: existing.count + item.count,
+          total: existing.total + item.total,
+        );
+      }
+    }
+
+    final result = grouped.values.toList();
+    result.sort((a, b) {
+      final aUnspec = a.label == 'Sin especificar';
+      final bUnspec = b.label == 'Sin especificar';
+      if (aUnspec && !bUnspec) return 1;
+      if (bUnspec && !aUnspec) return -1;
+      final byTotal = b.total.compareTo(a.total);
+      if (byTotal != 0) return byTotal;
+      return a.label.compareTo(b.label);
+    });
+    return List.unmodifiable(result);
   }
 }

@@ -228,20 +228,32 @@ class MenuActions extends StatelessWidget {
                       if (newInvoice == null) return;
 
                       if (!cubit.isOrder && viewController.selectedPaymentType == PaymentType.cash) {
+                        final totalToPay = projectFiscalTotalIfNeeded(
+                          items: newInvoice.saleItems,
+                          fallbackTotal: newInvoice.total,
+                          invoiceDiscount: newInvoice.invoiceDiscount,
+                        );
                         final paymentResult = await showPaymentConfirmationDialog(
                           context,
-                          newInvoice.total,
+                          totalToPay,
                         );
                         if (paymentResult == null) return;
                         final updatedInvoice = newInvoice.copyWithPaymentMethod(
                           paymentResult.method,
                           paymentResult.reference,
+                          bankAccountId: paymentResult.bankAccountId,
                           paymentDetail: paymentResult.paymentDetail,
                         );
 
                         if (!context.mounted) return;
-                        context.read<WriteInvoiceCubit>().createNewInvoice(
+                        final fiscalInvoice =
+                            await applyHondurasSarBuyerCaptureIfNeeded(
+                          context,
                           updatedInvoice,
+                        );
+                        if (fiscalInvoice == null || !context.mounted) return;
+                        context.read<WriteInvoiceCubit>().createNewInvoice(
+                          fiscalInvoice,
                           viewController.selectedClient!,
                         );
                       } else {
@@ -255,8 +267,15 @@ class MenuActions extends StatelessWidget {
                         if (res != true) return;
 
                         if (!context.mounted) return;
+                        final invoiceToSend = cubit.isOrder
+                            ? newInvoice
+                            : await applyHondurasSarBuyerCaptureIfNeeded(
+                                context,
+                                newInvoice,
+                              );
+                        if (invoiceToSend == null || !context.mounted) return;
                         context.read<WriteInvoiceCubit>().createNewInvoice(
-                          newInvoice,
+                          invoiceToSend,
                           viewController.selectedClient!,
                         );
                       }

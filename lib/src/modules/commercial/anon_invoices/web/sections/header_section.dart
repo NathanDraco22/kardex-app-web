@@ -191,9 +191,14 @@ Future<void> saveAnonInvoiceAction(
     context,
   );
 
+  final totalToPay = projectFiscalTotalIfNeeded(
+    items: newInvoice.saleItems,
+    fallbackTotal: newInvoice.total,
+    invoiceDiscount: newInvoice.invoiceDiscount,
+  );
   final paymentMethodSelected = await showPaymentConfirmationDialog(
     context,
-    newInvoice.total,
+    totalToPay,
   );
 
   if (paymentMethodSelected == null) return;
@@ -201,12 +206,18 @@ Future<void> saveAnonInvoiceAction(
   newInvoice = newInvoice.copyWithPaymentMethod(
     paymentMethodSelected.method,
     paymentMethodSelected.reference,
+    bankAccountId: paymentMethodSelected.bankAccountId,
     paymentDetail: paymentMethodSelected.paymentDetail,
   );
 
   if (!context.mounted) return;
-  context.read<WriteAnonInvoiceCubit>().createNewAnonInvoice(
+  final fiscalInvoice = await applyHondurasSarBuyerCaptureIfNeeded(
+    context,
     newInvoice,
+  );
+  if (fiscalInvoice == null || !context.mounted) return;
+  context.read<WriteAnonInvoiceCubit>().createNewAnonInvoice(
+    fiscalInvoice,
   );
 }
 

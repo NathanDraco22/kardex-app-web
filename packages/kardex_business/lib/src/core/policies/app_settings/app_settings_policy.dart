@@ -1,11 +1,13 @@
 import 'package:kardex_business/src/core/policies/clients/client_price_preference_policy.dart';
 import 'package:kardex_business/src/core/policies/commercial/price_condition_policy.dart';
 import 'package:kardex_business/src/core/policies/commercial/sale_price_resolver.dart';
+import 'package:kardex_business/src/core/policies/fiscal/fiscal_policy.dart';
 import 'package:kardex_business/src/core/policies/receipts/abono_payment_policy.dart';
 import 'package:kardex_business/src/domain/models/app_setting/app_currency.dart';
 import 'package:kardex_business/src/domain/models/app_setting/app_setting_model.dart';
 import 'package:kardex_business/src/domain/models/app_setting/app_tax_id_label.dart';
 import 'package:kardex_business/src/domain/models/app_setting/app_tax_label.dart';
+import 'package:kardex_business/src/domain/models/app_setting/fiscal_settings.dart';
 import 'package:kardex_business/src/domain/models/app_setting/price_labels_settings.dart';
 import 'package:kardex_business/src/domain/models/app_setting/product_feature_scope.dart';
 import 'package:kardex_business/src/domain/models/app_setting/purchase_entry_settings.dart';
@@ -87,7 +89,8 @@ final class AppSettingsPolicy {
   bool get allowCancellationsOutsideShift =>
       settings.allowCancellationsOutsideShift;
   bool get useDiscounts => settings.useDiscounts;
-  bool get roundUpInvoiceTotals => settings.roundUpInvoiceTotals;
+  bool get roundUpInvoiceTotals =>
+      useFiscal ? false : settings.roundUpInvoiceTotals;
   bool get useClientPreferredPrices => settings.useClientPreferredPrices;
   bool get usePriceConditions => settings.usePriceConditions;
   bool get useExtraPrices => settings.useExtraPrices;
@@ -118,12 +121,14 @@ final class AppSettingsPolicy {
   double get defaultProfitMargin => settings.defaultProfitMargin;
   bool get showInvoiceItemsSummary => settings.showInvoiceItemsSummary;
   bool get showInvoiceOrderCreator => settings.showInvoiceOrderCreator;
+  bool get showInvoiceReturns => settings.showInvoiceReturns;
   bool get showInvoiceTotalInSecondaryCurrency =>
       settings.showInvoiceTotalInSecondaryCurrency;
   bool get allowSecondaryCurrencyPayment =>
       settings.allowSecondaryCurrencyPayment;
   bool get useAbonoReceivedAmount => settings.useAbonoReceivedAmount;
   bool get useMixedPayments => settings.useMixedPayments;
+  bool get useBankAccounts => settings.useBankAccounts;
   bool get useCashDrawerButton => settings.useCashDrawerButton;
   bool get confirmPaymentOnOrderConversion =>
       settings.confirmPaymentOnOrderConversion;
@@ -135,6 +140,14 @@ final class AppSettingsPolicy {
   PurchaseEntrySettings get purchaseEntries => settings.purchaseEntries;
 
   bool get usePurchaseEntries => purchaseEntries.enabled;
+
+  // ── Configuración Fiscal ────────────────────────────────────────────────
+
+  FiscalSettings get fiscal => settings.fiscal;
+
+  FiscalPolicy get fiscalPolicy => FiscalPolicy(settings.fiscal);
+
+  bool get useFiscal => fiscalPolicy.isFiscalEnabled;
 
   /// Política de captura del abono rápido. La bandera decide si se usa el
   /// modo histórico de un monto o el modo de abono + dinero recibido.
@@ -292,6 +305,7 @@ final class AppSettingsPolicy {
   InvoiceDisplayConfig get invoiceDisplayConfig => InvoiceDisplayConfig(
     showItemsSummary: showInvoiceItemsSummary,
     showOrderCreator: showInvoiceOrderCreator,
+    showReturns: showInvoiceReturns,
     showExpirationAndBatch:
         invoiceExpirationAndBatchMode != ProductFeatureScope.none,
     showUniqueId: saleUniqueIdMode != ProductFeatureScope.none,

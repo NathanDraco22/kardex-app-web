@@ -34,3 +34,4 @@ export 'product_stats_data_source.dart';
 export 'client_group_data_source.dart';
 export 'reports_data_source.dart';
 export 'unit_scales_data_source.dart';
+export 'fiscal_authorizations_data_source.dart';

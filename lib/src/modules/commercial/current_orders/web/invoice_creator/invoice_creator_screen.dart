@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kardex_app_front/src/cubits/bank_account_cubit/read_bank_account_cubit.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/src/modules/commercial/current_orders/cubit/read_order_cubit.dart';
@@ -7,6 +10,7 @@ import 'package:kardex_app_front/src/modules/commercial/current_orders/cubit/wri
 import 'package:kardex_app_front/src/modules/commercial/current_orders/modals/cancel_order_invoice_modal.dart';
 import 'package:kardex_app_front/src/modules/commercial/current_orders/modals/confirm_order_invoice_modal.dart';
 import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
+import 'package:kardex_app_front/widgets/dialogs/fiscal/honduras_sar_buyer_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/viewers/invoice_viewer.dart';
 import 'package:kardex_app_front/widgets/row_widgets/sale_item_row.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
@@ -60,16 +64,40 @@ class InvoiceCreateMediator extends InheritedWidget {
   }
 }
 
-class InvoiceCreatorScreen extends StatelessWidget {
+class InvoiceCreatorScreen extends StatefulWidget {
   const InvoiceCreatorScreen({super.key, required this.order});
 
   final OrderInDb order;
 
   @override
+  State<InvoiceCreatorScreen> createState() => _InvoiceCreatorScreenState();
+}
+
+class _InvoiceCreatorScreenState extends State<InvoiceCreatorScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _preloadBankAccountsIfEnabled();
+  }
+
+  void _preloadBankAccountsIfEnabled() {
+    final useBankAccounts = getIt.isRegistered<AppSettingsCubit>() &&
+        getIt<AppSettingsCubit>().policy.useBankAccounts;
+    if (useBankAccounts && getIt.isRegistered<ReadBankAccountCubit>()) {
+      final bankCubit = getIt<ReadBankAccountCubit>();
+      if (bankCubit.state is ReadBankAccountSuccess) {
+        unawaited(bankCubit.refresh());
+      } else {
+        unawaited(bankCubit.loadAll(onlyActive: false));
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final orderRepo = context.read<OrdersRepository>();
     return InvoiceCreateMediator(
-      orderContainer: OrderContainer(order: order),
+      orderContainer: OrderContainer(order: widget.order),
       child: BlocProvider(
         create: (context) => WriteOrderCubit(
           ordersRepository: orderRepo,
@@ -255,17 +283,26 @@ class _RootScaffold extends StatelessWidget {
 
                             PaymentType? selectedPaymentType;
                             String? bankReference;
+                            String? bankAccountId;
                             PaymentDetail? paymentDetail;
+
+                            final invoiceTotal =
+                                (policy.fiscalPolicy.regime ==
+                                            FiscalRegime.hondurasSar &&
+                                        !policy.fiscalPolicy.pricesIncludeTax)
+                                    ? const HondurasSarTaxPolicy(
+                                        pricesIncludeTax: false,
+                                      ).projectTotalCents(order.saleItems)
+                                    : InvoiceRounding.projectedInvoiceTotal(
+                                        fallbackTotal: order.total,
+                                        items: order.saleItems,
+                                      );
 
                             if (order.paymentType == PaymentType.credit ||
                                 !policy.confirmPaymentOnOrderConversion) {
                               final res = await showConfirmOrderInvoiceModal(context, order);
                               if (res != true || !context.mounted) return;
                             } else {
-                              final invoiceTotal = InvoiceRounding.projectedInvoiceTotal(
-                                fallbackTotal: order.total,
-                                items: order.saleItems,
-                              );
                               final paymentResult = await showTerminalPaymentConfirmationDialog(
                                 context,
                                 invoiceTotal,
@@ -277,7 +314,35 @@ class _RootScaffold extends StatelessWidget {
                               if (paymentResult == null || !context.mounted) return;
                               selectedPaymentType = paymentResult.method;
                               bankReference = paymentResult.reference;
+                              bankAccountId = paymentResult.bankAccountId;
                               paymentDetail = paymentResult.paymentDetail;
+                            }
+
+                            InvoiceFiscalData? fiscalData;
+                            ClientInfo? clientInfo;
+                            if (policy.fiscalPolicy.regime ==
+                                FiscalRegime.hondurasSar) {
+                              final exoneratedTotalCents =
+                                  !policy.fiscalPolicy.pricesIncludeTax
+                                      ? const HondurasSarTaxPolicy(
+                                          pricesIncludeTax: false,
+                                        ).projectTotalCents(
+                                          order.saleItems,
+                                          isExonerated: true,
+                                        )
+                                      : null;
+                              final buyerResult =
+                                  await showHondurasSarBuyerDialog(
+                                context,
+                                totalCents: invoiceTotal,
+                                exoneratedTotalCents: exoneratedTotalCents,
+                                initialClientInfo: order.clientInfo,
+                              );
+                              if (buyerResult == null || !context.mounted) {
+                                return;
+                              }
+                              fiscalData = buyerResult.fiscalData;
+                              clientInfo = buyerResult.updatedClientInfo;
                             }
 
                             String? shiftId;
@@ -294,7 +359,10 @@ class _RootScaffold extends StatelessWidget {
                               shiftId: shiftId,
                               paymentType: selectedPaymentType,
                               bankReference: bankReference,
+                              bankAccountId: bankAccountId,
                               paymentDetail: paymentDetail,
+                              fiscalData: fiscalData,
+                              clientInfo: clientInfo,
                             );
                           },
                           icon: const Icon(Icons.check),

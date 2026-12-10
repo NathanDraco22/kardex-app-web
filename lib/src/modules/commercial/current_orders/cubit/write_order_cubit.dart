@@ -35,7 +35,10 @@ class WriteOrderCubit extends Cubit<WriteOrderState> {
     String? shiftId,
     PaymentType? paymentType,
     String? bankReference,
+    String? bankAccountId,
     PaymentDetail? paymentDetail,
+    InvoiceFiscalData? fiscalData,
+    ClientInfo? clientInfo,
   }) async {
     emit(WriteOrderInProgress());
     try {
@@ -44,7 +47,10 @@ class WriteOrderCubit extends Cubit<WriteOrderState> {
         shiftId: shiftId,
         paymentType: paymentType,
         bankReference: bankReference,
+        bankAccountId: bankAccountId,
         paymentDetail: paymentDetail,
+        fiscalData: fiscalData,
+        clientInfo: clientInfo,
       );
 
       if (res == null) {

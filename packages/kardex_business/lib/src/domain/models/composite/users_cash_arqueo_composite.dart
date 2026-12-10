@@ -29,6 +29,47 @@ class UsersCashArqueoComposite {
   }
 }
 
+class BankBreakdownItemModel {
+  const BankBreakdownItemModel({
+    this.bankAccountId,
+    this.bankCode,
+    required this.label,
+    required this.count,
+    required this.total,
+  });
+
+  final String? bankAccountId;
+  final String? bankCode;
+  final String label;
+  final int count;
+  final int total;
+
+  String get aggregationKey {
+    final id = bankAccountId?.trim() ?? '';
+    return id.isNotEmpty ? 'acc:$id' : 'lbl:$label';
+  }
+
+  factory BankBreakdownItemModel.fromJson(Map<String, dynamic> json) {
+    return BankBreakdownItemModel(
+      bankAccountId: json['bankAccountId'] as String?,
+      bankCode: json['bankCode'] as String?,
+      label: json['label'] as String? ?? 'Sin especificar',
+      count: (json['count'] as num?)?.toInt() ?? 0,
+      total: (json['total'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      if (bankAccountId != null) 'bankAccountId': bankAccountId,
+      if (bankCode != null) 'bankCode': bankCode,
+      'label': label,
+      'count': count,
+      'total': total,
+    };
+  }
+}
+
 class UserCashArqueoSummaryComposite {
   const UserCashArqueoSummaryComposite({
     required this.userId,
@@ -52,6 +93,8 @@ class UserCashArqueoSummaryComposite {
     this.devolutionCount = 0,
     this.creditNoteTotal = 0,
     this.creditNoteCount = 0,
+    this.cardByBank = const [],
+    this.transferByBank = const [],
   });
 
   final String userId;
@@ -75,9 +118,23 @@ class UserCashArqueoSummaryComposite {
   final int devolutionCount;
   final int creditNoteTotal;
   final int creditNoteCount;
+  final List<BankBreakdownItemModel> cardByBank;
+  final List<BankBreakdownItemModel> transferByBank;
 
   factory UserCashArqueoSummaryComposite.fromJson(Map<String, dynamic> json) {
     int asInt(String key) => (json[key] as num?)?.toInt() ?? 0;
+    List<BankBreakdownItemModel> parseBreakdown(String key) {
+      final raw = json[key];
+      if (raw is! List) return const [];
+      return raw
+          .whereType<Map>()
+          .map(
+            (e) => BankBreakdownItemModel.fromJson(
+              Map<String, dynamic>.from(e),
+            ),
+          )
+          .toList(growable: false);
+    }
 
     return UserCashArqueoSummaryComposite(
       userId: json['userId'] as String? ?? '',
@@ -101,6 +158,8 @@ class UserCashArqueoSummaryComposite {
       devolutionCount: asInt('devolutionCount'),
       creditNoteTotal: asInt('creditNoteTotal'),
       creditNoteCount: asInt('creditNoteCount'),
+      cardByBank: parseBreakdown('cardByBank'),
+      transferByBank: parseBreakdown('transferByBank'),
     );
   }
 
@@ -126,6 +185,8 @@ class UserCashArqueoSummaryComposite {
       devolutionCount: devolutionCount,
       creditNoteTotal: creditNoteTotal,
       creditNoteCount: creditNoteCount,
+      cardByBank: cardByBank,
+      transferByBank: transferByBank,
     );
   }
 
@@ -152,6 +213,8 @@ class UserCashArqueoSummaryComposite {
       'devolutionCount': devolutionCount,
       'creditNoteTotal': creditNoteTotal,
       'creditNoteCount': creditNoteCount,
+      'cardByBank': cardByBank.map((e) => e.toJson()).toList(),
+      'transferByBank': transferByBank.map((e) => e.toJson()).toList(),
     };
   }
 }

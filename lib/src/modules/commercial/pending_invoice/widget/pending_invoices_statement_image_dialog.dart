@@ -381,8 +381,49 @@ class _StatementVisualCard extends StatelessWidget {
         ? (totalInvoices - totalDevolutions - totalCreditNotes)
         : 0;
 
+    int runningBalance = 0;
+    int sumOriginal = 0;
+    int sumPaid = 0;
+    int sumDiscounts = 0;
+    int sumRemaining = 0;
+    final List<({InvoiceInDb invoice, int discounts, int remaining, int accumulated})>
+        computedRows = [];
+
+    for (final inv in invoices) {
+      final devTotal = devolutions
+          .where(
+            (d) =>
+                d.originalInvoiceId == inv.id &&
+                d.status == DevolutionStatus.confirmed,
+          )
+          .fold<int>(0, (sum, d) => sum + d.total);
+      final cnTotal = creditNotes
+          .where(
+            (cn) =>
+                cn.invoiceId == inv.id ||
+                (cn.invoiceDocNumber.isNotEmpty &&
+                    cn.invoiceDocNumber == inv.docNumber),
+          )
+          .fold<int>(0, (sum, c) => sum + c.total);
+      final discounts = devTotal + cnTotal;
+      final remaining = inv.totalRemaining - discounts;
+      runningBalance += remaining;
+
+      sumOriginal += inv.total;
+      sumPaid += inv.amountPaid;
+      sumDiscounts += discounts;
+      sumRemaining += remaining;
+
+      computedRows.add((
+        invoice: inv,
+        discounts: discounts,
+        remaining: remaining,
+        accumulated: runningBalance,
+      ));
+    }
+
     return Container(
-      width: 860,
+      width: 940,
       color: Colors.white,
       padding: const EdgeInsets.all(32),
       child: Column(
@@ -494,6 +535,15 @@ class _StatementVisualCard extends StatelessWidget {
                       color: Colors.grey.shade600,
                     ),
                   ),
+                  const SizedBox(height: 2),
+                  Text(
+                    "Moneda: ${NumberFormatter.currency.displayName} (${NumberFormatter.currency.code})",
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -544,6 +594,13 @@ class _StatementVisualCard extends StatelessWidget {
                           style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
                         ),
                       ],
+                      if (client.creditLimit > 0) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          "Límite de Crédito: ${NumberFormatter.convertToMoneyLike(client.creditLimit)}",
+                          style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -553,7 +610,7 @@ class _StatementVisualCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "CONTACTO Y DIRECCIÓN",
+                        "CONTACTO Y CRÉDITO",
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -573,6 +630,11 @@ class _StatementVisualCard extends StatelessWidget {
                           style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
+                        ),
+                      if (client.lastReceiptDate != null)
+                        Text(
+                          "Último Abono: ${DateTimeTool.formatddMMyyEs(client.lastReceiptDate!)}",
+                          style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
                         ),
                     ],
                   ),
@@ -691,6 +753,20 @@ class _StatementVisualCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          "Acumulado",
+                          maxLines: 1,
+                          softWrap: false,
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF334155),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -699,22 +775,13 @@ class _StatementVisualCard extends StatelessWidget {
                 ListView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  itemCount: invoices.length,
+                  itemCount: computedRows.length,
                   itemBuilder: (context, index) {
-                    final inv = invoices[index];
-                    final targetDev = devolutions
-                        .where(
-                          (d) =>
-                              d.originalInvoiceId == inv.id &&
-                              d.status == DevolutionStatus.confirmed,
-                        )
-                        .toList();
-                    final targetCn = creditNotes.where((cn) => cn.invoiceId == inv.id || (cn.invoiceDocNumber.isNotEmpty && cn.invoiceDocNumber == inv.docNumber)).toList();
-
-                    final devTotal = targetDev.fold(0, (sum, d) => sum + d.total);
-                    final cnTotal = targetCn.fold(0, (sum, c) => sum + c.total);
-                    final discounts = devTotal + cnTotal;
-                    final remaining = inv.totalRemaining - discounts;
+                    final row = computedRows[index];
+                    final inv = row.invoice;
+                    final discounts = row.discounts;
+                    final remaining = row.remaining;
+                    final accumulated = row.accumulated;
 
                     return Container(
                       color: RowColorTool.getRowColor(index),
@@ -818,10 +885,153 @@ class _StatementVisualCard extends StatelessWidget {
                               ),
                             ),
                           ),
+                          Expanded(
+                            flex: 3,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                NumberFormatter.convertToMoneyLike(accumulated),
+                                maxLines: 1,
+                                softWrap: false,
+                                textAlign: TextAlign.right,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     );
                   },
+                ),
+
+                // Fila de Totales al pie de la tabla
+                Container(
+                  color: const Color(0xFFF1F5F9),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        flex: 2,
+                        child: Text(
+                          "TOTALES",
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          "${invoices.length} doc.",
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            NumberFormatter.convertToMoneyLike(sumOriginal),
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            NumberFormatter.convertToMoneyLike(sumPaid),
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0D9488),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            sumDiscounts > 0 ? "-${NumberFormatter.convertToMoneyLike(sumDiscounts)}" : "0.00",
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                              color: sumDiscounts > 0 ? const Color(0xFF8B5CF6) : Colors.grey.shade600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            NumberFormatter.convertToMoneyLike(sumRemaining),
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF1E40AF),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            NumberFormatter.convertToMoneyLike(runningBalance),
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

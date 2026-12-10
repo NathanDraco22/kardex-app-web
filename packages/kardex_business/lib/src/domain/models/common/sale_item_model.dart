@@ -1,4 +1,5 @@
 import 'package:kardex_business/src/domain/models/common/discount_type.dart';
+import 'package:kardex_business/src/domain/models/common/fiscal_models.dart';
 import 'package:kardex_business/src/domain/models/product/product_type.dart';
 import 'package:kardex_business/src/tools/unit_conversion_tool.dart';
 import 'package:kardex_business/src/tools/unit_display_formatter.dart';
@@ -132,6 +133,10 @@ class SaleItem {
   /// Identificador único universal (UID, IMEI, serie, etc.) (opcional).
   final String uniqueId;
 
+  final TaxCategory taxCategory;
+  final double taxRate;
+  final Map<String, dynamic> fiscalProps;
+
   SaleItem({
     required this.product,
     required this.selectedPrice,
@@ -153,6 +158,9 @@ class SaleItem {
     this.expirationDate = '',
     this.batchCode = '',
     this.uniqueId = '',
+    this.taxCategory = TaxCategory.taxed,
+    this.taxRate = 0.0,
+    this.fiscalProps = const {},
   });
 
   double get displayQuantity =>
@@ -271,6 +279,13 @@ class SaleItem {
       expirationDate: json['expirationDate'] as String? ?? '',
       batchCode: json['batchCode'] as String? ?? '',
       uniqueId: json['uniqueId'] as String? ?? '',
+      taxCategory:
+          TaxCategory.tryFromApi(json['taxCategory'] as String?) ??
+          TaxCategory.taxed,
+      taxRate: (json['taxRate'] as num?)?.toDouble() ?? 0.0,
+      fiscalProps: json['fiscalProps'] is Map
+          ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
+          : const {},
     );
   }
 
@@ -305,6 +320,11 @@ class SaleItem {
     data['expirationDate'] = expirationDate;
     data['batchCode'] = batchCode;
     data['uniqueId'] = uniqueId;
+    data['taxCategory'] = taxCategory.apiValue;
+    data['taxRate'] = taxRate;
+    if (fiscalProps.isNotEmpty) {
+      data['fiscalProps'] = fiscalProps;
+    }
     return data;
   }
 
@@ -313,6 +333,9 @@ class SaleItem {
     String? expirationDate,
     String? batchCode,
     String? uniqueId,
+    TaxCategory? taxCategory,
+    double? taxRate,
+    Map<String, dynamic>? fiscalProps,
   }) {
     return SaleItem(
       product: product,
@@ -335,6 +358,9 @@ class SaleItem {
       expirationDate: expirationDate ?? this.expirationDate,
       batchCode: batchCode ?? this.batchCode,
       uniqueId: uniqueId ?? this.uniqueId,
+      taxCategory: taxCategory ?? this.taxCategory,
+      taxRate: taxRate ?? this.taxRate,
+      fiscalProps: fiscalProps ?? this.fiscalProps,
     );
   }
 }

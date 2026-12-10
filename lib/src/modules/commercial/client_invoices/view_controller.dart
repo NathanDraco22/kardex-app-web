@@ -341,6 +341,8 @@ class ClientInvoiceViewController extends ChangeNotifier {
         expirationDate: commercial.expirationDate,
         batchCode: commercial.batchCode,
         uniqueId: commercial.uniqueId,
+        taxCategory: product.taxCategory.toSaleTaxCategory(),
+        taxRate: product.customTaxRate ?? 0.0,
       );
     }).toList();
 

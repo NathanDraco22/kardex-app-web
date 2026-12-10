@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:go_router/go_router.dart';
+import 'package:kardex_app_front/constants/route_names.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/widgets/dialogs/selectors/branch_selection_dialog.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
@@ -15,6 +17,8 @@ import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/src/tools/uploaders/image_uploader.dart';
 import 'currency_settings_dialog.dart';
 import 'extra_prices_disable_confirmation_dialog.dart';
+import 'fiscal_settings_dialog.dart';
+import 'honduras_cai_authorizations_dialog.dart';
 import 'price_labels_settings_dialog.dart';
 import 'product_name2_label_settings_dialog.dart';
 import 'tax_id_label_settings_dialog.dart';
@@ -74,9 +78,11 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   bool _allowSecondaryCurrencyPayment = false;
   bool _useAbonoReceivedAmount = false;
   bool _useMixedPayments = false;
+  bool _useBankAccounts = false;
   bool _confirmPaymentOnOrderConversion = true;
   bool _showInvoiceItemsSummary = false;
   bool _showInvoiceOrderCreator = false;
+  bool _showInvoiceReturns = false;
   String _taxIdLabel = 'RUC';
   String _taxName = 'IVA';
   double _taxRate = 15.0;
@@ -137,9 +143,11 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       _allowSecondaryCurrencyPayment = settings.allowSecondaryCurrencyPayment;
       _useAbonoReceivedAmount = settings.useAbonoReceivedAmount;
       _useMixedPayments = settings.useMixedPayments;
+      _useBankAccounts = settings.useBankAccounts;
       _confirmPaymentOnOrderConversion = settings.confirmPaymentOnOrderConversion;
       _showInvoiceItemsSummary = settings.showInvoiceItemsSummary;
       _showInvoiceOrderCreator = settings.showInvoiceOrderCreator;
+      _showInvoiceReturns = settings.showInvoiceReturns;
       _invoiceExpirationAndBatchMode = settings.invoiceExpirationAndBatchMode;
       _saleUniqueIdMode = settings.saleUniqueIdMode;
       _saleUniqueIdLabelController.text = settings.saleUniqueIdLabel;
@@ -210,6 +218,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
         _allowSecondaryCurrencyPayment != settings.allowSecondaryCurrencyPayment ||
         _useAbonoReceivedAmount != settings.useAbonoReceivedAmount ||
         _useMixedPayments != settings.useMixedPayments ||
+        _useBankAccounts != settings.useBankAccounts ||
         _confirmPaymentOnOrderConversion != settings.confirmPaymentOnOrderConversion ||
         _showInvoiceItemsSummary != settings.showInvoiceItemsSummary ||
         _showInvoiceOrderCreator != settings.showInvoiceOrderCreator ||
@@ -330,6 +339,10 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
         _useMixedPayments,
         settings.useMixedPayments,
       ),
+      useBankAccounts: changed(
+        _useBankAccounts,
+        settings.useBankAccounts,
+      ),
       confirmPaymentOnOrderConversion: changed(
         _confirmPaymentOnOrderConversion,
         settings.confirmPaymentOnOrderConversion,
@@ -341,6 +354,10 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       showInvoiceOrderCreator: changed(
         _showInvoiceOrderCreator,
         settings.showInvoiceOrderCreator,
+      ),
+      showInvoiceReturns: changed(
+        _showInvoiceReturns,
+        settings.showInvoiceReturns,
       ),
       invoiceExpirationAndBatchMode: changed(
         _invoiceExpirationAndBatchMode,
@@ -516,6 +533,18 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
     if (saved == true && mounted) {
       _showSettingsSnackBar("Configuración de impuesto actualizada");
     }
+  }
+
+  Future<void> _openFiscalSettingsDialog(AppSettingModel settings) async {
+    final saved = await showFiscalSettingsDialog(context, settings);
+
+    if (saved == true && mounted) {
+      _showSettingsSnackBar("Configuración fiscal actualizada");
+    }
+  }
+
+  Future<void> _openHondurasCaiAuthorizationsDialog() async {
+    await showHondurasCaiAuthorizationsDialog(context);
   }
 
   void _showSettingsSnackBar(String message, {bool isError = false}) {
@@ -824,6 +853,152 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
     );
   }
 
+  Widget _buildFiscalSettingsSummaryTile({
+    required bool isSaving,
+    required AppSettingModel settings,
+    required AppSettingsPolicy policy,
+  }) {
+    final fiscalPolicy = policy.fiscalPolicy;
+    final regimeLabel = fiscalRegimeDisplayLabel(fiscalPolicy.regime);
+    final subtitle = fiscalPolicy.isFiscalEnabled
+        ? '$regimeLabel  ·  ${fiscalPolicy.pricesIncludeTax ? "Precios con impuesto incluido" : "Precios más impuesto"}'
+        : regimeLabel;
+
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: Colors.teal.shade100),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: isSaving ? null : () => _openFiscalSettingsDialog(settings),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.teal.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.account_balance_rounded,
+                  color: Colors.teal.shade700,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            "País Fiscal",
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.edit_outlined,
+                          size: 18,
+                          color: Colors.teal.shade700,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.teal.shade900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHondurasCaiAuthorizationsTile({required bool isSaving}) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: Colors.teal.shade100),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: isSaving ? null : _openHondurasCaiAuthorizationsDialog,
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.teal.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.confirmation_number_outlined,
+                  color: Colors.teal.shade700,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            "Rangos CAI (Honduras SAR)",
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.open_in_new_rounded,
+                          size: 18,
+                          color: Colors.teal.shade700,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      "Gestionar autorizaciones CAI, activación y conciliación por sucursal",
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.teal.shade900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildTaxIdLabelSummaryTile({required bool isSaving}) {
     final preset = AppTaxIdLabel.tryFromLabel(_taxIdLabel);
     final subtitle = preset != null ? '${preset.label}  ·  ${preset.countries}' : '$_taxIdLabel  ·  Personalizado';
@@ -1093,6 +1268,29 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                     : (value) {
                         setState(() {
                           _showInvoiceOrderCreator = value;
+                        });
+                      },
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                title: const Text(
+                  "Mostrar devoluciones y notas de crédito en factura",
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: const Text(
+                  "Incluye devoluciones confirmadas, notas de crédito aprobadas y el total neto en el PDF y ticket térmico de facturas estándar.",
+                  style: TextStyle(fontSize: 13, color: Colors.black54),
+                ),
+                value: _showInvoiceReturns,
+                onChanged: isSaving
+                    ? null
+                    : (value) {
+                        setState(() {
+                          _showInvoiceReturns = value;
                         });
                       },
               ),
@@ -1392,6 +1590,10 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
           }
 
           final isSaving = state is AppSettingsSaving || _isSavingCompanyLogo;
+          final cubit = getIt<AppSettingsCubit>();
+          final currentSettings =
+              cubit.currentSettings ?? AppSettingModel.defaults;
+          final policy = cubit.policy;
 
           return Center(
             child: ConstrainedBox(
@@ -1412,6 +1614,17 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                   _buildTaxIdLabelSummaryTile(isSaving: isSaving),
                   const SizedBox(height: 12),
                   _buildTaxSettingsSummaryTile(isSaving: isSaving),
+                  const SizedBox(height: 12),
+                  _buildFiscalSettingsSummaryTile(
+                    isSaving: isSaving,
+                    settings: currentSettings,
+                    policy: policy,
+                  ),
+                  if (policy.fiscalPolicy.regime ==
+                      FiscalRegime.hondurasSar) ...[
+                    const SizedBox(height: 12),
+                    _buildHondurasCaiAuthorizationsTile(isSaving: isSaving),
+                  ],
                   const SizedBox(height: 12),
                   _buildInvoiceSecondaryTotalSwitch(isSaving: isSaving),
                   const SizedBox(height: 12),
@@ -1854,12 +2067,16 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                             "Redondear a la Alta en Facturas",
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          subtitle: const Text(
-                            "Redondea el subtotal de cada línea hacia arriba y los descuentos hacia abajo para que subtotal y total queden en números enteros. Solo aplica a facturas nuevas; no modifica órdenes ni cotizaciones.",
-                            style: TextStyle(fontSize: 13, color: Colors.black54),
+                          subtitle: Text(
+                            policy.useFiscal
+                                ? "Desactivado automáticamente mientras haya un régimen fiscal activo."
+                                : "Redondea el subtotal de cada línea hacia arriba y los descuentos hacia abajo para que subtotal y total queden en números enteros. Solo aplica a facturas nuevas; no modifica órdenes ni cotizaciones.",
+                            style: const TextStyle(fontSize: 13, color: Colors.black54),
                           ),
-                          value: _roundUpInvoiceTotals,
-                          onChanged: isSaving ? null : (val) => setState(() => _roundUpInvoiceTotals = val),
+                          value: policy.useFiscal ? false : _roundUpInvoiceTotals,
+                          onChanged: (isSaving || policy.useFiscal)
+                              ? null
+                              : (val) => setState(() => _roundUpInvoiceTotals = val),
                         ),
                         const Divider(height: 1),
                         SwitchListTile(
@@ -2001,6 +2218,46 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                           value: _useMixedPayments,
                           onChanged: isSaving ? null : (val) => setState(() => _useMixedPayments = val),
                         ),
+                        const Divider(height: 1),
+                        SwitchListTile(
+                          secondary: const Icon(
+                            Icons.account_balance_outlined,
+                            color: Colors.teal,
+                          ),
+                          title: const Text(
+                            "Usar cuentas bancarias",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: const Text(
+                            "Permite asociar pagos con tarjeta y transferencia a una cuenta bancaria específica del negocio.",
+                            style: TextStyle(fontSize: 13, color: Colors.black54),
+                          ),
+                          value: _useBankAccounts,
+                          onChanged: isSaving
+                              ? null
+                              : (val) => setState(() => _useBankAccounts = val),
+                        ),
+                        if (_useBankAccounts || appSettingsCubit.policy.useBankAccounts) ...[
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(
+                              Icons.account_balance_wallet_outlined,
+                              color: Colors.teal,
+                            ),
+                            title: const Text(
+                              "Gestionar Cuentas Bancarias",
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: const Text(
+                              "Crea, edita o desactiva las cuentas bancarias disponibles en caja",
+                              style: TextStyle(fontSize: 13, color: Colors.black54),
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: isSaving
+                                ? null
+                                : () => context.pushNamed(RouteNames.bankAccounts),
+                          ),
+                        ],
                         const Divider(height: 1),
                         SwitchListTile(
                           secondary: const Icon(

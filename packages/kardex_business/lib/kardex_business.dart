@@ -49,6 +49,7 @@ export 'src/tools/unit_conversion_tool.dart';
 export 'src/tools/unit_display_formatter.dart';
 export 'src/tools/unit_scale_presets.dart';
 export 'src/tools/datetime_tool.dart';
+export 'src/tools/amount_to_words_es_hn.dart';
 export 'src/tools/reactive_repo/reactive_repository.dart';
 export 'src/tools/token_manager.dart';
 

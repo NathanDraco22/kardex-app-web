@@ -1,3 +1,5 @@
+import 'package:kardex_business/kardex_business.dart';
+
 /// Etiqueta usada cuando un pago por tarjeta o transferencia no incluye banco.
 const String kUnspecifiedBankLabel = 'Sin especificar';
 
@@ -9,16 +11,20 @@ const List<String> _knownBanks = [
   'BDF',
 ];
 
-/// Entrada agregada de pagos agrupados por banco.
+/// Entrada agregada de pagos agrupados por banco o cuenta bancaria.
 class BankBreakdownEntry {
   final String bankName;
   final int count;
   final int totalCents;
+  final String? bankAccountId;
+  final String? bankCode;
 
   const BankBreakdownEntry({
     required this.bankName,
     required this.count,
     required this.totalCents,
+    this.bankAccountId,
+    this.bankCode,
   });
 }
 
@@ -102,4 +108,113 @@ List<BankBreakdownEntry> groupReferencesByBank(
     bankReferenceOf: (d) => d.bankReference,
     amountOf: (d) => d.amount,
   );
+}
+
+String _formatSnapshotLabel(BankAccountSnapshot snapshot) {
+  final shortName = BankAccountPolicy.resolveShortBankName(
+    bankCode: snapshot.bankCode,
+    fallbackBankName: snapshot.bankName,
+  ).trim();
+  final accountName = snapshot.accountName.trim();
+  final baseName = shortName.isNotEmpty ? shortName : snapshot.bankName.trim();
+  if (accountName.isEmpty ||
+      accountName.toLowerCase() == baseName.toLowerCase()) {
+    return baseName.isNotEmpty ? baseName : kUnspecifiedBankLabel;
+  }
+  if (baseName.isEmpty) return accountName;
+  return '$baseName — $accountName';
+}
+
+/// Agrupa pagos usando `bankAccountSnapshot` cuando [useBankAccounts] es `true`
+/// y el snapshot existe; de lo contrario hace fallback a `bankReference`.
+List<BankBreakdownEntry> groupBankPayments(
+  Iterable<({
+    BankAccountSnapshot? bankAccountSnapshot,
+    String? bankReference,
+    int amount,
+  })> docs, {
+  required bool useBankAccounts,
+}) {
+  if (!useBankAccounts) {
+    return groupReferencesByBank(
+      docs.map((d) => (bankReference: d.bankReference, amount: d.amount)),
+    );
+  }
+
+  final grouped = <String, BankBreakdownEntry>{};
+  for (final doc in docs) {
+    final snapshot = doc.bankAccountSnapshot;
+    if (snapshot != null) {
+      final key = 'acc:${snapshot.id}';
+      final label = _formatSnapshotLabel(snapshot);
+      final existing = grouped[key];
+      if (existing == null) {
+        grouped[key] = BankBreakdownEntry(
+          bankName: label,
+          count: 1,
+          totalCents: doc.amount,
+          bankAccountId: snapshot.id,
+          bankCode: snapshot.bankCode,
+        );
+      } else {
+        grouped[key] = BankBreakdownEntry(
+          bankName: existing.bankName,
+          count: existing.count + 1,
+          totalCents: existing.totalCents + doc.amount,
+          bankAccountId: existing.bankAccountId,
+          bankCode: existing.bankCode,
+        );
+      }
+    } else {
+      final bank = extractBankFromReference(doc.bankReference);
+      final key = 'ref:$bank';
+      final existing = grouped[key];
+      if (existing == null) {
+        grouped[key] = BankBreakdownEntry(
+          bankName: bank,
+          count: 1,
+          totalCents: doc.amount,
+        );
+      } else {
+        grouped[key] = BankBreakdownEntry(
+          bankName: existing.bankName,
+          count: existing.count + 1,
+          totalCents: existing.totalCents + doc.amount,
+        );
+      }
+    }
+  }
+
+  final entries = grouped.values.toList();
+  entries.sort((a, b) {
+    if (a.bankName == kUnspecifiedBankLabel &&
+        b.bankName != kUnspecifiedBankLabel) {
+      return 1;
+    }
+    if (b.bankName == kUnspecifiedBankLabel &&
+        a.bankName != kUnspecifiedBankLabel) {
+      return -1;
+    }
+    final byAmount = b.totalCents.compareTo(a.totalCents);
+    if (byAmount != 0) return byAmount;
+    return a.bankName.compareTo(b.bankName);
+  });
+  return entries;
+}
+
+/// Convierte los ítems serializados del backend (`BankBreakdownItemModel`) a [BankBreakdownEntry].
+List<BankBreakdownEntry> entriesFromBankBreakdownItems(
+  Iterable<BankBreakdownItemModel> items,
+) {
+  return items
+      .map(
+        (item) => BankBreakdownEntry(
+          bankName: item.label,
+          count: item.count,
+          totalCents: item.total,
+          bankAccountId: item.bankAccountId,
+          bankCode: item.bankCode,
+        ),
+      )
+      .toList(growable: false);
 }
