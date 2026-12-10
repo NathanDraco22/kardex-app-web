@@ -36,10 +36,11 @@ Future<Uint8List> generateTicketPdfFromOrder(
 
   String paymentType = order.paymentType.typeLabel;
 
-  final totalDiscount = order.saleItems.fold(
+  final itemDiscounts = order.saleItems.fold(
     0,
     (previousValue, element) => previousValue + element.totalDiscount,
   );
+  final totalDiscount = itemDiscounts + order.invoiceDiscount;
 
   final orderSubTotal = order.saleItems.fold(
     0,

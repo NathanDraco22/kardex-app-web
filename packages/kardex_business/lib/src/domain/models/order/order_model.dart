@@ -1,4 +1,5 @@
 import 'package:kardex_business/src/domain/models/common/client_info.dart';
+import 'package:kardex_business/src/domain/models/common/discount_type.dart';
 import 'package:kardex_business/src/domain/models/common/sale_item_model.dart';
 import 'package:kardex_business/src/domain/models/common/user_info.dart';
 
@@ -23,6 +24,9 @@ class BaseOrder {
   final int amountPaid;
   final OrderStatus status;
   final PaymentType paymentType;
+  final DiscountType? discountType;
+  final int discountValue;
+  final int invoiceDiscount;
   final int totalCost;
   final int total;
   final UserInfo createdBy;
@@ -38,10 +42,15 @@ class BaseOrder {
     this.amountPaid = 0,
     required this.status,
     required this.paymentType,
+    this.discountType,
+    this.discountValue = 0,
+    this.invoiceDiscount = 0,
     required this.totalCost,
     required this.total,
     required this.createdBy,
   });
+
+  int get itemsNetTotal => saleItems.fold(0, (sum, item) => sum + item.total);
 
   factory BaseOrder.fromJson(Map<String, dynamic> json) => BaseOrder(
     branchId: json['branchId'],
@@ -54,6 +63,9 @@ class BaseOrder {
     amountPaid: json['amountPaid'] ?? 0,
     status: OrderStatus.values.byName(json['status']),
     paymentType: PaymentType.tryFromApi(json['paymentType']),
+    discountType: DiscountType.tryFromApi(json['discountType'] as String?),
+    discountValue: (json['discountValue'] as num?)?.toInt() ?? 0,
+    invoiceDiscount: (json['invoiceDiscount'] as num?)?.toInt() ?? 0,
     totalCost: json['totalCost'],
     total: json['total'],
     createdBy: UserInfo.fromJson(json['createdBy']),
@@ -69,6 +81,9 @@ class BaseOrder {
     'amountPaid': amountPaid,
     'status': status.name,
     'paymentType': paymentType.name,
+    if (discountType != null) 'discountType': discountType!.apiValue,
+    'discountValue': discountValue,
+    'invoiceDiscount': invoiceDiscount,
     'totalCost': totalCost,
     'total': total,
     'createdBy': createdBy.toJson(),
@@ -86,6 +101,9 @@ class CreateOrder extends BaseOrder {
     super.amountPaid,
     required super.status,
     required super.paymentType,
+    super.discountType,
+    super.discountValue,
+    super.invoiceDiscount,
     required super.totalCost,
     required super.total,
     required super.createdBy,
@@ -101,6 +119,9 @@ class CreateOrder extends BaseOrder {
     amountPaid: json['amountPaid'] ?? 0,
     status: OrderStatus.values.byName(json['status']),
     paymentType: PaymentType.tryFromApi(json['paymentType']),
+    discountType: DiscountType.tryFromApi(json['discountType'] as String?),
+    discountValue: (json['discountValue'] as num?)?.toInt() ?? 0,
+    invoiceDiscount: (json['invoiceDiscount'] as num?)?.toInt() ?? 0,
     totalCost: json['totalCost'],
     total: json['total'],
     createdBy: UserInfo.fromJson(json['createdBy']),
@@ -112,6 +133,9 @@ class UpdateOrder {
   final List<SaleItem>? saleItems;
   final String? description;
   final PaymentType? paymentType;
+  final DiscountType? discountType;
+  final int? discountValue;
+  final bool clearDiscount;
   final int? totalCost;
   final int? total;
 
@@ -120,20 +144,29 @@ class UpdateOrder {
     this.saleItems,
     this.description,
     this.paymentType,
+    this.discountType,
+    this.discountValue,
+    this.clearDiscount = false,
     this.totalCost,
     this.total,
   });
 
   Map<String, dynamic> toJson() {
-    final data = {
+    final data = <String, dynamic>{
       'status': status?.name,
       'saleItems': saleItems?.map((e) => e.toJson()).toList(),
       'description': description,
       'paymentType': paymentType?.name,
+      'discountType': discountType?.apiValue,
+      'discountValue': discountValue,
       'totalCost': totalCost,
       'total': total,
     };
     data.removeWhere((key, value) => value == null);
+    if (clearDiscount) {
+      data['discountType'] = null;
+      data['discountValue'] = 0;
+    }
     return data;
   }
 }
@@ -155,6 +188,9 @@ class OrderInDb extends BaseOrder {
     super.amountPaid,
     required super.status,
     required super.paymentType,
+    super.discountType,
+    super.discountValue,
+    super.invoiceDiscount,
     required super.totalCost,
     required super.total,
     required this.createdAt,
@@ -174,6 +210,9 @@ class OrderInDb extends BaseOrder {
     amountPaid: json['amountPaid'] ?? 0,
     status: OrderStatus.values.byName(json['status']),
     paymentType: PaymentType.tryFromApi(json['paymentType']),
+    discountType: DiscountType.tryFromApi(json['discountType'] as String?),
+    discountValue: (json['discountValue'] as num?)?.toInt() ?? 0,
+    invoiceDiscount: (json['invoiceDiscount'] as num?)?.toInt() ?? 0,
     totalCost: json['totalCost'],
     total: json['total'],
     createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt']),
@@ -193,6 +232,10 @@ class OrderInDb extends BaseOrder {
     int? amountPaid,
     OrderStatus? status,
     PaymentType? paymentType,
+    DiscountType? discountType,
+    bool clearDiscountType = false,
+    int? discountValue,
+    int? invoiceDiscount,
     int? totalCost,
     int? total,
     DateTime? createdAt,
@@ -211,6 +254,9 @@ class OrderInDb extends BaseOrder {
       amountPaid: amountPaid ?? this.amountPaid,
       status: status ?? this.status,
       paymentType: paymentType ?? this.paymentType,
+      discountType: clearDiscountType ? null : (discountType ?? this.discountType),
+      discountValue: discountValue ?? this.discountValue,
+      invoiceDiscount: invoiceDiscount ?? this.invoiceDiscount,
       totalCost: totalCost ?? this.totalCost,
       total: total ?? this.total,
       createdAt: createdAt ?? this.createdAt,

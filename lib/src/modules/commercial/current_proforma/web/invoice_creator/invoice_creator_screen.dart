@@ -21,6 +21,7 @@ import 'package:kardex_app_front/src/tools/printers/order_printer.dart';
 import 'package:kardex_app_front/src/tools/printers/print_manager.dart';
 import 'package:kardex_app_front/widgets/buttons/primary_menu_button.dart';
 import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
+import 'package:kardex_app_front/widgets/dialogs/discount_input_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/fiscal/honduras_sar_buyer_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/viewers/invoice_viewer.dart';
 import 'package:kardex_app_front/src/tools/exports/pdf/templates/single_order_template.dart';
@@ -309,10 +310,15 @@ class _RootScaffold extends StatelessWidget {
                                         !policy.fiscalPolicy.pricesIncludeTax)
                                     ? const HondurasSarTaxPolicy(
                                         pricesIncludeTax: false,
-                                      ).projectTotalCents(order.saleItems)
+                                      ).projectTotalCents(
+                                        order.saleItems,
+                                        invoiceDiscount: order.invoiceDiscount,
+                                      )
                                     : InvoiceRounding.projectedInvoiceTotal(
                                         fallbackTotal: order.total,
                                         items: order.saleItems,
+                                        discountType: order.discountType,
+                                        discountValue: order.discountValue,
                                       );
 
                             if (order.paymentType == PaymentType.credit ||
@@ -345,6 +351,7 @@ class _RootScaffold extends StatelessWidget {
                                           pricesIncludeTax: false,
                                         ).projectTotalCents(
                                           order.saleItems,
+                                          invoiceDiscount: order.invoiceDiscount,
                                           isExonerated: true,
                                         )
                                       : null;
@@ -441,9 +448,12 @@ class _BodyState extends State<_Body> {
 
     final order = _currentOrder!;
     final saleItems = order.saleItems;
+    final itemsNetTotal = order.itemsNetTotal;
     final invoiceTotal = InvoiceRounding.projectedInvoiceTotal(
       fallbackTotal: order.total,
       items: order.saleItems,
+      discountType: order.discountType,
+      discountValue: order.discountValue,
     );
     final totalFormatted = NumberFormatter.convertToMoneyLike(invoiceTotal);
 
@@ -642,14 +652,61 @@ class _BodyState extends State<_Body> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Text(
-                          "Total: $totalFormatted",
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.primary,
+                        if (order.invoiceDiscount > 0) ...[
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Text(
+                                "Descuento: -${NumberFormatter.convertToMoneyLike(order.invoiceDiscount)}",
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.red.shade700,
+                                ),
+                              ),
+                            ],
                           ),
-                          textAlign: TextAlign.end,
+                          const SizedBox(height: 4),
+                        ],
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            if (order.status == OrderStatus.draft)
+                              InvoiceDiscountActionChip(
+                                itemsNetTotal: itemsNetTotal,
+                                discountType: order.discountType,
+                                discountValue: order.discountValue,
+                                invoiceDiscountAmount: order.invoiceDiscount,
+                                onDiscountChanged: (type, value) {
+                                  context.read<WriteOrderCubit>().updateOrder(
+                                    order.id,
+                                    type == null
+                                        ? UpdateOrder(clearDiscount: true)
+                                        : UpdateOrder(
+                                            discountType: type,
+                                            discountValue: value,
+                                          ),
+                                  );
+                                },
+                                onClearDiscount: () {
+                                  context.read<WriteOrderCubit>().updateOrder(
+                                    order.id,
+                                    UpdateOrder(clearDiscount: true),
+                                  );
+                                },
+                              )
+                            else
+                              const SizedBox.shrink(),
+                            Text(
+                              "Total: $totalFormatted",
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              textAlign: TextAlign.end,
+                            ),
+                          ],
                         ),
                       ],
                     ),

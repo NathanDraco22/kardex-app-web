@@ -1,3 +1,16 @@
+## Descuento global de factura en Cotizaciones y Órdenes (2026-12-10)
+
+- **Objetivo:** Sincronizar `discountType`, `discountValue` e `invoiceDiscount` al crear cotizaciones/órdenes, permitir agregar, modificar o borrar el descuento global post-creación en `showProformaInvoiceCreatorDialog` (y al facturar en `current_orders`) cuando `useDiscounts` está activo, y reflejarlo en el modal de confirmación, PDF y ticket.
+- **Paquete `kardex_business`:**
+  - `BaseOrder`, `CreateOrder`, `UpdateOrder` (`clearDiscount`) y `OrderInDb` (`copyWith` con `clearDiscountType`, `itemsNetTotal`) actualizados en `order_model.dart`.
+  - `OrdersDataSource.convertOrderToInvoice` y `OrderRepository.convertOrderToInvoice` soportan `discountType`, `discountValue` y `overrideDiscount`.
+- **UI y Cubits (`main` únicamente):**
+  - `WriteInvoiceCubit` (`client_invoices`) propaga `discountType`, `discountValue` e `invoiceDiscount` hacia `CreateOrder`.
+  - `current_proforma/web/invoice_creator/invoice_creator_screen.dart` y `current_orders/web/invoice_creator/invoice_creator_screen.dart` integran `InvoiceDiscountActionChip` (protegido por `DiscountsGateFilter`) y proyectan `invoiceTotal` (estándar y Honduras SAR).
+  - `confirm_order_invoice_modal.dart` proyecta `invoiceTotal` considerando `discountType`, `discountValue`, `invoiceDiscount` y régimen Honduras SAR.
+  - `SingleOrderTemplate` y `order_printer.dart` suman `order.invoiceDiscount` al total de descuentos.
+- **Regla `main`/`lite`:** implementado únicamente en `main` por indicación del usuario (pendiente sincronizar a `lite` si se requiere posteriormente).
+
 ## Reporte de Ventas y Flujos Multisucursal en Panel Administrativo (2026-12-08)
 
 - **Objetivo:** Incorporar la versión multisucursal de **Reporte de Ventas y Flujos** en **Reportes del Panel Administrativo**, junto a **Reporte Financiero por Rango**, con un selector múltiple reutilizable de sucursales y desglose por sucursal.

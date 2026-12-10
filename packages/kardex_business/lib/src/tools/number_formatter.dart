@@ -61,6 +61,38 @@ class NumberFormatter {
     return formatMoney(valueInCents, currency);
   }
 
+  static String convertDecimalToMoneyLike(
+    double value, {
+    int minDecimals = 2,
+    int maxDecimals = 4,
+  }) {
+    final safeValue = value.isNaN || value.isInfinite ? 0.0 : value;
+    final formatter = NumberFormat.decimalPattern('en_US')
+      ..minimumFractionDigits = minDecimals
+      ..maximumFractionDigits = maxDecimals;
+    return currency.symbol + formatter.format(safeValue);
+  }
+
+  static String formatEditableDecimal(
+    double value, {
+    int minDecimals = 2,
+    int maxDecimals = 4,
+  }) {
+    final safeValue = value.isNaN || value.isInfinite ? 0.0 : value;
+    final fixed = safeValue.toStringAsFixed(maxDecimals);
+    if (!fixed.contains('.')) {
+      return minDecimals > 0 ? '$fixed.${'0' * minDecimals}' : fixed;
+    }
+    final parts = fixed.split('.');
+    final intPart = parts[0];
+    var decPart = parts[1];
+    while (decPart.length > minDecimals && decPart.endsWith('0')) {
+      decPart = decPart.substring(0, decPart.length - 1);
+    }
+    if (decPart.isEmpty) return intPart;
+    return '$intPart.$decPart';
+  }
+
   static String? convertInvoiceTotalToSecondaryMoney(int valueInCents) {
     final config = secondaryCurrencyConfig;
     if (config == null ||

@@ -146,7 +146,7 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
         return 'La bonificación no puede ser negativa.';
       }
     }
-    if (result.storedUnitCost <= 0) {
+    if (!result.hasValidCost) {
       return 'El costo en factura debe ser mayor a 0.';
     }
     if (result.discountType == PurchaseDiscountType.percentage &&
@@ -326,10 +326,9 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
   }
 
   Widget _buildCostAndDiscount() {
-    final costText = result.displayUnitCost <= 0
+    final costText = result.displayUnitCostDecimal <= 0
         ? ''
-        : NumberFormatter.convertFromCentsToDouble(result.displayUnitCost)
-            .toStringAsFixed(2);
+        : NumberFormatter.formatEditableDecimal(result.displayUnitCostDecimal);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -341,11 +340,10 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
             focusNode: _costFocusNode,
             initialValue: costText,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: const [DecimalTextInputFormatter()],
+            inputFormatters: const [DecimalTextInputFormatter(decimalDigits: 4)],
             onChanged: (value) {
-              result.displayUnitCost = NumberFormatter.convertFromDoubleToCents(
-                double.tryParse(value.replaceAll(',', '.')) ?? 0,
-              );
+              result.displayUnitCostDecimal =
+                  double.tryParse(value.replaceAll(',', '.')) ?? 0.0;
               setState(() {});
             },
           ),

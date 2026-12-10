@@ -82,6 +82,9 @@ class OrdersRepository with ReactiveRepository<OrderInDb> {
     PaymentDetail? paymentDetail,
     InvoiceFiscalData? fiscalData,
     ClientInfo? clientInfo,
+    DiscountType? discountType,
+    int? discountValue,
+    bool overrideDiscount = false,
   }) async {
     final result = await ordersDataSource.convertOrderToInvoice(
       orderId,
@@ -92,6 +95,9 @@ class OrdersRepository with ReactiveRepository<OrderInDb> {
       paymentDetail: paymentDetail?.toJson(),
       fiscalData: fiscalData?.toJson(),
       clientInfo: clientInfo?.toJson(),
+      discountType: discountType?.apiValue,
+      discountValue: discountValue,
+      overrideDiscount: overrideDiscount,
     );
     if (result == null) return null;
     final response = OrderToInvoiceResponse.fromJson(result);

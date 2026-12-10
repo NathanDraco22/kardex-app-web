@@ -10,6 +10,7 @@ import 'package:kardex_app_front/src/modules/commercial/current_orders/cubit/wri
 import 'package:kardex_app_front/src/modules/commercial/current_orders/modals/cancel_order_invoice_modal.dart';
 import 'package:kardex_app_front/src/modules/commercial/current_orders/modals/confirm_order_invoice_modal.dart';
 import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
+import 'package:kardex_app_front/widgets/dialogs/discount_input_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/fiscal/honduras_sar_buyer_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/viewers/invoice_viewer.dart';
 import 'package:kardex_app_front/widgets/row_widgets/sale_item_row.dart';
@@ -136,16 +137,21 @@ class _RootScaffold extends StatelessWidget {
         }
 
         if (state is WriteOrderSuccess) {
-          LoadingDialogManager.closeLoadingDialog(context);
-          final resultOrder = state.order;
-          String message = "Orden facturada con éxito";
-          if (resultOrder.status == OrderStatus.cancelled) message = "Orden cancelada con éxito";
-          await DialogManager.showInfoDialog(context, message);
+          orderContainer.updateOrder(state.order);
+          if (state.order.status == OrderStatus.cancelled) {
+            LoadingDialogManager.closeLoadingDialog(context);
+            await DialogManager.showInfoDialog(context, "Orden cancelada con éxito");
+            if (!context.mounted) return;
+            final readCubit = context.read<ReadOrderCubit>();
+            await readCubit.updateOrderCache(state.order);
+            if (!context.mounted) return;
+            Navigator.pop(context, state.order);
+            return;
+          }
           if (!context.mounted) return;
           final readCubit = context.read<ReadOrderCubit>();
           await readCubit.updateOrderCache(state.order);
-          if (!context.mounted) return;
-          Navigator.pop(context, state.order);
+          return;
         }
 
         if (state is WriteOrderToInvoiceSuccess) {
@@ -292,10 +298,15 @@ class _RootScaffold extends StatelessWidget {
                                         !policy.fiscalPolicy.pricesIncludeTax)
                                     ? const HondurasSarTaxPolicy(
                                         pricesIncludeTax: false,
-                                      ).projectTotalCents(order.saleItems)
+                                      ).projectTotalCents(
+                                        order.saleItems,
+                                        invoiceDiscount: order.invoiceDiscount,
+                                      )
                                     : InvoiceRounding.projectedInvoiceTotal(
                                         fallbackTotal: order.total,
                                         items: order.saleItems,
+                                        discountType: order.discountType,
+                                        discountValue: order.discountValue,
                                       );
 
                             if (order.paymentType == PaymentType.credit ||
@@ -328,6 +339,7 @@ class _RootScaffold extends StatelessWidget {
                                           pricesIncludeTax: false,
                                         ).projectTotalCents(
                                           order.saleItems,
+                                          invoiceDiscount: order.invoiceDiscount,
                                           isExonerated: true,
                                         )
                                       : null;
@@ -425,12 +437,24 @@ class _BodyState extends State<_Body> {
     if (_currentOrder == null) return const SizedBox.shrink();
     final order = _currentOrder!;
     final saleItems = order.saleItems;
+    final itemsNetTotal = order.itemsNetTotal;
     final invoiceTotal = InvoiceRounding.projectedInvoiceTotal(
       fallbackTotal: order.total,
       items: order.saleItems,
+      discountType: order.discountType,
+      discountValue: order.discountValue,
     );
     final totalFormatted = NumberFormatter.convertToMoneyLike(invoiceTotal);
-    return Center(
+    return BlocListener<WriteOrderCubit, WriteOrderState>(
+      listener: (context, state) {
+        if (state is WriteOrderSuccess) {
+          setState(() {
+            _currentOrder = state.order;
+          });
+          LoadingDialogManager.closeLoadingDialog(context);
+        }
+      },
+      child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 600),
         child: Padding(
@@ -501,14 +525,62 @@ class _BodyState extends State<_Body> {
 
                       const SizedBox(height: 12),
 
-                      Text(
-                        "Total: $totalFormatted",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.primary,
+                      if (order.invoiceDiscount > 0) ...[
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Text(
+                              "Descuento: -${NumberFormatter.convertToMoneyLike(order.invoiceDiscount)}",
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.red.shade700,
+                              ),
+                            ),
+                          ],
                         ),
-                        textAlign: TextAlign.end,
+                        const SizedBox(height: 4),
+                      ],
+
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          if (order.status == OrderStatus.open)
+                            InvoiceDiscountActionChip(
+                              itemsNetTotal: itemsNetTotal,
+                              discountType: order.discountType,
+                              discountValue: order.discountValue,
+                              invoiceDiscountAmount: order.invoiceDiscount,
+                              onDiscountChanged: (type, value) {
+                                context.read<WriteOrderCubit>().updateOrder(
+                                  order.id,
+                                  type == null
+                                      ? UpdateOrder(clearDiscount: true)
+                                      : UpdateOrder(
+                                          discountType: type,
+                                          discountValue: value,
+                                        ),
+                                );
+                              },
+                              onClearDiscount: () {
+                                context.read<WriteOrderCubit>().updateOrder(
+                                  order.id,
+                                  UpdateOrder(clearDiscount: true),
+                                );
+                              },
+                            )
+                          else
+                            const SizedBox.shrink(),
+                          Text(
+                            "Total: $totalFormatted",
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            textAlign: TextAlign.end,
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -574,6 +646,7 @@ class _BodyState extends State<_Body> {
           ),
         ),
       ),
+    ),
     );
   }
 

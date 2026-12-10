@@ -234,7 +234,9 @@ class _ItemRow extends StatelessWidget {
               Expanded(
                 child: _InfoPill(
                   label: 'Costo',
-                  value: NumberFormatter.convertToMoneyLike(row.displayUnitCost),
+                  value: NumberFormatter.convertDecimalToMoneyLike(
+                    row.displayUnitCostDecimal,
+                  ),
                 ),
               ),
             ],

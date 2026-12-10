@@ -300,4 +300,44 @@ void main() {
       expect(params.toMap()['supplierId'], 's1');
     });
   });
+
+  group('costDecimal y NumberFormatter decimal', () {
+    test('PurchaseEntryItem y CreatePurchaseEntryItem serializan costDecimal', () {
+      final json = _itemJson(cost: 333)..['costDecimal'] = 3.333333;
+      final item = PurchaseEntryItem.fromJson(json);
+
+      expect(item.cost, 333);
+      expect(item.costDecimal, 3.333333);
+      expect(item.toJson()['costDecimal'], 3.333333);
+
+      final copied = item.copyWith(costDecimal: 4.5);
+      expect(copied.costDecimal, 4.5);
+
+      final createItem = CreatePurchaseEntryItem.fromJson({
+        'productId': 'p1',
+        'conversionFactor': 30,
+        'quantity': 30,
+        'cost': 333,
+        'costDecimal': 3.333333,
+      });
+      expect(createItem.costDecimal, 3.333333);
+      expect(createItem.toJson()['costDecimal'], 3.333333);
+
+      final legacyItem = PurchaseEntryItem.fromJson(_itemJson());
+      expect(legacyItem.costDecimal, isNull);
+    });
+
+    test('NumberFormatter.convertDecimalToMoneyLike y formatEditableDecimal (2 a 4 decimales)', () {
+      final symbol = NumberFormatter.currencySymbol;
+
+      expect(NumberFormatter.convertDecimalToMoneyLike(100.0), '${symbol}100.00');
+      expect(NumberFormatter.convertDecimalToMoneyLike(3.3333), '${symbol}3.3333');
+      expect(NumberFormatter.convertDecimalToMoneyLike(0.155), '${symbol}0.155');
+
+      expect(NumberFormatter.formatEditableDecimal(100.0), '100.00');
+      expect(NumberFormatter.formatEditableDecimal(3.3333), '3.3333');
+      expect(NumberFormatter.formatEditableDecimal(0.155), '0.155');
+      expect(NumberFormatter.formatEditableDecimal(3.333333), '3.3333');
+    });
+  });
 }

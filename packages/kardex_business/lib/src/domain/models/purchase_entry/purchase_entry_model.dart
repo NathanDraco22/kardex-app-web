@@ -70,6 +70,7 @@ class PurchaseEntryItem {
   final int bonusQuantity;
   final int totalQuantity;
   final int cost;
+  final double? costDecimal;
   final PurchaseDiscountType discountType;
   final int discountValue;
   final int grossSubtotal;
@@ -102,6 +103,7 @@ class PurchaseEntryItem {
     this.bonusQuantity = 0,
     this.totalQuantity = 0,
     this.cost = 0,
+    this.costDecimal,
     this.discountType = PurchaseDiscountType.none,
     this.discountValue = 0,
     this.grossSubtotal = 0,
@@ -136,6 +138,7 @@ class PurchaseEntryItem {
       bonusQuantity: (json['bonusQuantity'] as num?)?.toInt() ?? 0,
       totalQuantity: (json['totalQuantity'] as num?)?.toInt() ?? 0,
       cost: (json['cost'] as num?)?.toInt() ?? 0,
+      costDecimal: (json['costDecimal'] as num?)?.toDouble(),
       discountType: PurchaseDiscountType.fromApi(
         json['discountType'] as String?,
       ),
@@ -175,6 +178,7 @@ class PurchaseEntryItem {
       'bonusQuantity': bonusQuantity,
       'totalQuantity': totalQuantity,
       'cost': cost,
+      'costDecimal': costDecimal,
       'discountType': discountType.name,
       'discountValue': discountValue,
       'grossSubtotal': grossSubtotal,
@@ -209,6 +213,7 @@ class PurchaseEntryItem {
     int? bonusQuantity,
     int? totalQuantity,
     int? cost,
+    double? costDecimal,
     PurchaseDiscountType? discountType,
     int? discountValue,
     int? grossSubtotal,
@@ -241,6 +246,7 @@ class PurchaseEntryItem {
       bonusQuantity: bonusQuantity ?? this.bonusQuantity,
       totalQuantity: totalQuantity ?? this.totalQuantity,
       cost: cost ?? this.cost,
+      costDecimal: costDecimal ?? this.costDecimal,
       discountType: discountType ?? this.discountType,
       discountValue: discountValue ?? this.discountValue,
       grossSubtotal: grossSubtotal ?? this.grossSubtotal,
@@ -272,6 +278,7 @@ class CreatePurchaseEntryItem {
   final int quantity;
   final int bonusQuantity;
   final int cost;
+  final double? costDecimal;
   final PurchaseDiscountType discountType;
   final int discountValue;
   final bool applyTax;
@@ -286,6 +293,7 @@ class CreatePurchaseEntryItem {
     required this.quantity,
     this.bonusQuantity = 0,
     required this.cost,
+    this.costDecimal,
     this.discountType = PurchaseDiscountType.none,
     this.discountValue = 0,
     this.applyTax = false,
@@ -302,6 +310,7 @@ class CreatePurchaseEntryItem {
       quantity: (json['quantity'] as num?)?.toInt() ?? 0,
       bonusQuantity: (json['bonusQuantity'] as num?)?.toInt() ?? 0,
       cost: (json['cost'] as num?)?.toInt() ?? 0,
+      costDecimal: (json['costDecimal'] as num?)?.toDouble(),
       discountType: PurchaseDiscountType.fromApi(
         json['discountType'] as String?,
       ),
@@ -321,6 +330,7 @@ class CreatePurchaseEntryItem {
       'quantity': quantity,
       'bonusQuantity': bonusQuantity,
       'cost': cost,
+      'costDecimal': costDecimal,
       'discountType': discountType.name,
       'discountValue': discountValue,
       'applyTax': applyTax,

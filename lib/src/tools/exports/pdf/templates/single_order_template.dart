@@ -316,10 +316,11 @@ class SingleOrderTemplate implements PdfTemplate {
   }
 
   pw.Widget _buildTotals() {
-    final totalDiscount = order.saleItems.fold<int>(
+    final itemDiscounts = order.saleItems.fold<int>(
       0,
       (previousValue, element) => previousValue + element.totalDiscount,
     );
+    final totalDiscount = itemDiscounts + order.invoiceDiscount;
     final orderSubTotal = order.saleItems.fold<int>(
       0,
       (previousValue, element) => previousValue + element.subTotal,

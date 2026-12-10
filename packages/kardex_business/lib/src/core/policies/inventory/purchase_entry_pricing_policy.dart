@@ -9,6 +9,8 @@
 ///   `finalLineTotal` es solo la base de los costos de inventario.
 library;
 
+import 'dart:math' as math;
+
 const int purchaseEntryMaxBasisPoints = 10000;
 
 /// Divide enteros con redondeo half-up, igual que el backend (no banker's).
@@ -20,6 +22,17 @@ int divRoundHalfUp(int numerator, int denominator) {
     return (numerator + denominator ~/ 2) ~/ denominator;
   }
   return -((-numerator + denominator ~/ 2) ~/ denominator);
+}
+
+int _divRoundHalfUpBigInt(BigInt numerator, BigInt denominator) {
+  if (denominator <= BigInt.zero) {
+    throw ArgumentError.value(denominator, 'denominator', 'debe ser > 0');
+  }
+  final half = denominator ~/ BigInt.two;
+  if (numerator >= BigInt.zero) {
+    return ((numerator + half) ~/ denominator).toInt();
+  }
+  return -(((-numerator + half) ~/ denominator).toInt());
 }
 
 /// Convierte un porcentaje (0..100) a basis points enteros (0..10000).
@@ -99,11 +112,55 @@ class PurchaseEffectiveCostPresentation {
 class PurchaseEntryPricingPolicy {
   const PurchaseEntryPricingPolicy();
 
+  static double? normalizeCostDecimal(double? value, {int decimals = 6}) {
+    if (value == null) return null;
+    final safe = value < 0 || value.isNaN || value.isInfinite ? 0.0 : value;
+    final factor = math.pow(10, decimals).toDouble();
+    return (safe * factor).round() / factor;
+  }
+
+  static int costDecimalToCents(double value) {
+    final safe = value < 0 || value.isNaN || value.isInfinite ? 0.0 : value;
+    final micros = (safe * 1000000).round();
+    return _divRoundHalfUpBigInt(BigInt.from(micros), BigInt.from(10000));
+  }
+
+  static double toStoredCostDecimal(
+    double displayCostDecimal,
+    int conversionFactor, {
+    int priceUnitFactor = 1,
+  }) {
+    final safeFactor = conversionFactor < 1 ? 1 : conversionFactor;
+    final safePriceFactor = priceUnitFactor < 1 ? 1 : priceUnitFactor;
+    final safeDisplay = displayCostDecimal < 0 ? 0.0 : displayCostDecimal;
+    return normalizeCostDecimal(
+          safeDisplay * safePriceFactor / safeFactor,
+          decimals: 6,
+        ) ??
+        0.0;
+  }
+
+  static double toDisplayCostDecimal(
+    double storedCostDecimal,
+    int conversionFactor, {
+    int priceUnitFactor = 1,
+  }) {
+    final safeFactor = conversionFactor < 1 ? 1 : conversionFactor;
+    final safePriceFactor = priceUnitFactor < 1 ? 1 : priceUnitFactor;
+    final safeStored = storedCostDecimal < 0 ? 0.0 : storedCostDecimal;
+    return normalizeCostDecimal(
+          safeStored * safeFactor / safePriceFactor,
+          decimals: 4,
+        ) ??
+        0.0;
+  }
+
   /// Calcula una línea usando los basis points de costo.
   ///
   /// `discountType` acepta `none`, `percentage` o `amount`.
   static PurchaseEntryLineCalculation calculateLine({
     required int cost,
+    double? costDecimal,
     required int quantity,
     int bonusQuantity = 0,
     int priceUnitFactor = 1,
@@ -118,7 +175,18 @@ class PurchaseEntryPricingPolicy {
     final safeBonus = bonusQuantity < 0 ? 0 : bonusQuantity;
     final safeCost = cost < 0 ? 0 : cost;
 
-    final grossSubtotal = divRoundHalfUp(safeCost * safeQuantity, safeFactor);
+    final int grossSubtotal;
+    if (costDecimal != null) {
+      final safeCostDecimal =
+          (!costDecimal.isFinite || costDecimal < 0) ? 0.0 : costDecimal;
+      final costMicros = (safeCostDecimal * 1000000).round();
+      grossSubtotal = _divRoundHalfUpBigInt(
+        BigInt.from(costMicros) * BigInt.from(safeQuantity),
+        BigInt.from(safeFactor) * BigInt.from(10000),
+      );
+    } else {
+      grossSubtotal = divRoundHalfUp(safeCost * safeQuantity, safeFactor);
+    }
 
     int discountAmount;
     switch (discountType) {

@@ -369,4 +369,55 @@ void main() {
       expect(policy.formattedTaxLabel, 'IVA (15%)');
     });
   });
+
+  group('costDecimal de alta precision', () {
+    test('caja x 30 a 100.00 calcula storedUnitCostDecimal, centavos y subtotal exacto', () {
+      final storedDecimal = PurchaseEntryPricingPolicy.toStoredCostDecimal(
+        100.0,
+        30,
+      );
+      final storedCents =
+          PurchaseEntryPricingPolicy.costDecimalToCents(storedDecimal);
+
+      expect(storedDecimal, 3.333333);
+      expect(storedCents, 333);
+
+      final oneBox = PurchaseEntryPricingPolicy.calculateLine(
+        cost: storedCents,
+        costDecimal: storedDecimal,
+        quantity: 30,
+      );
+      expect(oneBox.grossSubtotal, 10000);
+      expect(oneBox.effectiveBaseUnitCost, 333);
+
+      final tenBoxes = PurchaseEntryPricingPolicy.calculateLine(
+        cost: storedCents,
+        costDecimal: storedDecimal,
+        quantity: 300,
+      );
+      expect(tenBoxes.grossSubtotal, 100000);
+    });
+
+    test('costDecimal null mantiene comportamiento historico con cost en centavos', () {
+      final line = PurchaseEntryPricingPolicy.calculateLine(
+        cost: 333,
+        costDecimal: null,
+        quantity: 30,
+      );
+      expect(line.grossSubtotal, 9990);
+      expect(line.effectiveBaseUnitCost, 333);
+    });
+
+    test('costDecimal no finito (NaN / Infinity) se sanitiza a cero sin lanzar error', () {
+      for (final invalid in [double.infinity, double.negativeInfinity, double.nan]) {
+        final line = PurchaseEntryPricingPolicy.calculateLine(
+          cost: 0,
+          costDecimal: invalid,
+          quantity: 10,
+        );
+        expect(line.grossSubtotal, 0);
+        expect(line.finalLineTotal, 0);
+      }
+    });
+  });
 }

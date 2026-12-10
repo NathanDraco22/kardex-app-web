@@ -363,8 +363,11 @@ class _EditorRow extends StatelessWidget {
           Flexible(
             fit: FlexFit.tight,
             child: _MoneyCell(
-              value: row.displayUnitCost,
-              subtitle: '= ${NumberFormatter.convertToMoneyLike(row.storedUnitCost)} / ${row.priceUnitLabel}',
+              formattedValue: NumberFormatter.convertDecimalToMoneyLike(
+                row.displayUnitCostDecimal,
+              ),
+              subtitle:
+                  '= ${NumberFormatter.convertDecimalToMoneyLike(row.storedUnitCostDecimal)} / ${row.priceUnitLabel}',
               subtitleFirst: false,
             ),
           ),
@@ -441,7 +444,8 @@ class _QuantityCell extends StatelessWidget {
 
 class _MoneyCell extends StatelessWidget {
   const _MoneyCell({
-    required this.value,
+    this.value = 0,
+    this.formattedValue,
     this.subtitle,
     this.subtitleFirst = true,
     this.subtitleColor,
@@ -449,6 +453,7 @@ class _MoneyCell extends StatelessWidget {
   });
 
   final int value;
+  final String? formattedValue;
   final String? subtitle;
   final bool subtitleFirst;
   final Color? subtitleColor;
@@ -476,7 +481,7 @@ class _MoneyCell extends StatelessWidget {
         children: [
           if (subtitleFirst && subtitleWidget != null) subtitleWidget,
           Text(
-            NumberFormatter.convertToMoneyLike(value),
+            formattedValue ?? NumberFormatter.convertToMoneyLike(value),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12.5,
