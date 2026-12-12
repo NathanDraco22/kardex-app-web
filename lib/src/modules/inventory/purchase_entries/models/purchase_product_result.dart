@@ -48,7 +48,7 @@ class PurchaseProductResult {
           displayUnitCostDecimal < 0 ? 0.0 : displayUnitCostDecimal;
     } else if (displayUnitCost != null) {
       _displayUnitCostDecimal =
-          displayUnitCost < 0 ? 0.0 : displayUnitCost / 100.0;
+          displayUnitCost < 0 ? 0.0 : displayUnitCost.toDouble();
     }
     final storedPrice =
         updatedSalePrice ?? storedSalePriceForLevel(this.selectedPriceLevel);
@@ -80,11 +80,11 @@ class PurchaseProductResult {
   double quantity;
   double bonusQuantity;
 
-  /// Costo de compra por la unidad seleccionada, en moneda decimal.
+  /// Costo de compra por la unidad seleccionada, en centavos decimales.
   double _displayUnitCostDecimal = 0.0;
 
-  /// Costo almacenado con precisión completa (6 decimales) preservado al
-  /// alternar unidades sin editar el costo, para evitar pérdida por redondeo.
+  /// Costo almacenado con precisión completa (4 decimales de centavo) preservado
+  /// al alternar unidades sin editar el costo, para evitar pérdida por redondeo.
   double? _preciseStoredUnitCostDecimal;
 
   double get displayUnitCostDecimal => _displayUnitCostDecimal;
@@ -98,7 +98,7 @@ class PurchaseProductResult {
       PurchaseEntryPricingPolicy.costDecimalToCents(_displayUnitCostDecimal);
   set displayUnitCost(int value) {
     _preciseStoredUnitCostDecimal = null;
-    _displayUnitCostDecimal = value < 0 ? 0.0 : value / 100.0;
+    _displayUnitCostDecimal = value < 0 ? 0.0 : value.toDouble();
   }
 
   PurchaseDiscountType discountType;

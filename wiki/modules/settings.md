@@ -27,6 +27,7 @@ lib/src/modules/settings/
 ### 2.1. Sucursales (`branches`)
 - **Propósito:** Administración de los centros de operaciones de la empresa (tiendas, bodegas, sucursales comerciales).
 - **Vistas:** `BranchesScreen`, `BranchesScreenWeb`, `CreateBranchDialog`.
+- **Autorización root:** solo el usuario `root` puede crear sucursales y cambiar el valor de `isCommerce`; el resto de los datos sigue siendo editable por usuarios autorizados. La decisión vive en `BranchPolicy` (`packages/kardex_business/lib/src/core/policies/branches/branch_policy.dart`) y el backend la replica en `POST /branches` y `PATCH /branches/{id}`. En la UI se ocultan el botón de creación y el switch “Sucursal Comercial” para no-root.
 - **Propiedad Crítica `isCommerce`:**
   - `isCommerce == true`: La sucursal opera como comercio con punto de venta, emisión de facturas y cuentas por cobrar. Icono identificativo de tienda comercial en tonos ámbar.
   - `isCommerce == false`: La sucursal es estrictamente una bodega/almacén logístico. El sistema oculta automáticamente las opciones de Comercio y Cuentas por Cobrar en el menú principal y bloquea el acceso en el router. Icono identificativo de bodega en tonos pizarra.
@@ -106,7 +107,7 @@ lib/src/modules/settings/
   - `chargeConvertedOrdersToShift` (bool): Cuando `useShifts` está activo, si el usuario tiene un turno abierto en la sucursal de la orden o cotización, la factura se carga a su caja; si no tiene turno activo y `requireShiftForConvertedOrders` está desactivado, factura sin asignar turno (`false` por defecto).
   - `requireShiftForConvertedOrders` (bool): Cuando `useShifts` y `chargeConvertedOrdersToShift` están activos, exige un turno abierto en la sucursal antes de convertir una orden o cotización a factura; si no hay turno, la conversión se bloquea (`false` por defecto).
   - `allowCancellationsOutsideShift` (bool): Permite solicitar y aprobar la anulación de facturas y recibos aunque pertenezcan a un turno ya cerrado (`false` por defecto). Los arqueos de turnos cerrados conservan sus totales almacenados y no se recalculan; los reportes vivos de la fecha sí cambian y el reembolso de efectivo no se registra automáticamente, por lo que debe gestionarse fuera del sistema.
-  - `roundUpInvoiceTotals` (bool): Redondea el subtotal de cada línea hacia arriba y los descuentos hacia abajo para que subtotal y total queden en unidades enteras de la moneda (`false` por defecto). No agrega una línea de redondeo; el ajuste queda integrado en los importes. Solo aplica a facturas nuevas (directas, anónimas y conversiones); no modifica órdenes, cotizaciones ni facturas existentes.
+  - `roundUpInvoiceTotals` (bool): Activa el **modo legado** de redondeo: subtotal de línea hacia arriba y descuentos hacia abajo para que subtotal y total queden en unidades enteras de la moneda (`false` por defecto). La normalización normal de `InvoiceTotalsPolicy` (micro-centavos) se aplica siempre; esta bandera solo cambia el modo. No agrega una línea de redondeo; el ajuste queda integrado en los importes. Solo aplica a facturas nuevas (directas, anónimas y conversiones); no modifica órdenes, cotizaciones ni facturas existentes.
   - `useClientPreferredPrices` (bool): Habilita los precios preferenciales por cliente (**`true` por defecto** para conservar el comportamiento histórico). Encendido muestra el selector de nivel de precio en el alta/edición de clientes y aplica ese nivel al seleccionar el cliente en terminal de venta y facturación (incluidas órdenes y cotizaciones creadas desde esos flujos). Apagado oculta el selector y el carrito conserva los precios actuales. La decisión vive en `ClientPricePreferencePolicy`; “Sin Preferencia” se representa con `usePreferredPrice = false` y nivel `1`.
   - `useExtraPrices` (bool): Habilita los niveles **5** y **6** (`salePrice5`/`salePrice6`) en perfiles de venta, transferencias, compras, clientes y condiciones (`false` por defecto). Apagado oculta los niveles 5/6 pero **no borra** los datos; las policies los ignoran y los editores conservan los valores ocultos.
   - `priceLabels` (`PriceLabelsSettings`): Objeto anidado `price1..price6` con etiquetas visuales de hasta 8 caracteres. Se edita con el diálogo “Nombre de los Precios” (`price_labels_settings_dialog.dart`) y guardado parcial inmediato; no modifica cálculos ni nombres de campos en BD.
@@ -154,14 +155,17 @@ Aplica al endpoint `POST /api/v1/orders/make-invoice/{order_id}`, usado tanto pa
 - **`lite`:** no habilitar `useExtraPrices` en producción hasta sincronizar o actualizar `lite`; sus editores actuales pueden borrar preferencias de cliente y condiciones 5/6.
 - **Implementación:** `AppSettingsPolicy`, `PriceConditionPolicy`, `SalePriceResolver`, `ClientPricePreferencePolicy`, `ProductPriceEditorScreen`, `PriceLevelDropdown`, `TerminalPriceLevelDropdown`, `ClientPriceLevelDropdown`, `price_conditions_editor_dialog.dart`, `purchase_product_form.dart` y `TransferItem`.
 
-#### Regla de negocio: redondeo hacia arriba en facturas
+#### Regla de negocio: redondeo y totales de factura
 
-- **Bandera:** `roundUpInvoiceTotals` (`false` por defecto).
-- **Cálculo:** el subtotal de cada línea se redondea hacia arriba al siguiente entero de la moneda; los descuentos por línea y el descuento global se redondean hacia abajo. Así `subtotal − descuentos = total` y todos los importes quedan enteros.
-- **Sin línea adicional:** el ajuste queda integrado en los subtotales/descuentos; no se agrega un campo ni una línea “Redondeo”.
+- **Policy:** `InvoiceTotalsPolicy` ([`../invoice_totals_policy.md`](../invoice_totals_policy.md)) normaliza subtotales, descuentos de línea y descuento global. Es pura, trabaja en micro-centavos y garantiza que la suma de líneas cuadre con la cabecera.
+- **Modo normal (siempre activo):** con `roundUpInvoiceTotals=false`, la policy usa micro-centavos y reparte centavos residuales por mayor remainder. No es “sin cálculo”: es el modo exacto con reparto final.
+- **Bandera:** `roundUpInvoiceTotals` (`false` por defecto). Solo activa el **modo legado** de la policy.
+- **Modo legado:** subtotal de línea hacia arriba a la unidad entera de la moneda; descuentos de línea y global hacia abajo. Una línea de `C$10.12` pasa a `C$11.00` y un descuento de `C$1.01` pasa a `C$1.00`.
+- **Sin línea adicional:** el ajuste queda integrado en subtotales/descuentos; no se agrega un campo ni una línea “Redondeo”.
 - **Alcance:** solo facturas nuevas (facturación directa, anónima y conversión de órdenes/cotizaciones). Las órdenes, cotizaciones y facturas existentes no se recalculan.
-- **Implementación frontend:** `InvoiceRounding` se configura desde `AppSettingsPolicy.roundUpInvoiceTotals` y aplica la regla en `CommercialProductResult`, los controladores de facturación y `CreateInvoice.ensureCostAndTotal`. Las conversiones usan `projectedInvoiceTotal` para el diálogo de pago y el total mostrado.
-- **Backend:** `InvoiceRegister` lee `AppSettingsTool` y `normalize_invoice_discounts` aplica la misma regla al guardar la factura.
+- **Implementación frontend:** `InvoiceRounding` se configura desde `AppSettingsPolicy.roundUpInvoiceTotals`; `calculateInvoiceTotal` delega en la policy y `projectedInvoiceTotal` conserva el fallback cuando la bandera está apagada. El mixin `InvoiceTotalsRecalculator` aplica el resultado en terminal, anónimas y facturas de cliente; `CommercialProductResult` expone los overlays. Las conversiones de pedidos usan `projectedInvoiceTotal` para el pago y el total mostrado.
+- **IVA:** la policy no calcula IVA. Con `useFiscal` activo, `AppSettingsPolicy` fuerza `roundUpInvoiceTotals=false`; el proveedor fiscal calcula el impuesto después sobre los subtotales normalizados.
+- **Backend:** `InvoiceRegister` lee `AppSettingsTool` y `normalize_invoice_discounts` delega en la misma policy.
 
 #### Capa de decisiones: `AppSettingsPolicy`
 

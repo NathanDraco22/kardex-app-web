@@ -1,6 +1,6 @@
+import '../core/policies/invoices/invoice_totals_policy.dart';
 import '../domain/models/common/discount_type.dart';
 import '../domain/models/common/sale_item_model.dart';
-import 'unit_conversion_tool.dart';
 
 /// Reglas de redondeo hacia arriba de importes de factura.
 ///
@@ -34,17 +34,6 @@ class InvoiceRounding {
     return (cents ~/ 100) * 100;
   }
 
-  static int _rawSubTotal(SaleItem item) {
-    if (item.price > 0 && item.quantity > 0) {
-      return UnitConversionTool.calculateLineTotal(
-        item.price,
-        item.quantity,
-        priceUnitFactor: item.priceUnitFactor,
-      );
-    }
-    return item.subTotal < 0 ? 0 : item.subTotal;
-  }
-
   static int rawItemDiscount(SaleItem item, int subTotal) {
     if (item.discountType == DiscountType.percentage) {
       final pct = item.discountPercentage.clamp(0, 100);
@@ -72,31 +61,14 @@ class InvoiceRounding {
     DiscountType? discountType,
     int discountValue = 0,
   }) {
-    if (!isEnabled) {
-      final itemsNet = items.fold<int>(0, (sum, item) => sum + item.total);
-      final invoiceDiscount = DiscountType.calculateDiscountAmount(
-        type: discountType,
+    return InvoiceTotalsPolicy.calculate(
+      InvoiceTotalsInput.fromSaleItems(
+        saleItems: items,
+        discountType: discountType,
         discountValue: discountValue,
-        baseAmount: itemsNet,
-      );
-      return (itemsNet - invoiceDiscount).clamp(0, itemsNet);
-    }
-
-    var itemsNet = 0;
-    for (final item in items) {
-      final subTotal = roundUpToWholeUnit(_rawSubTotal(item));
-      final discount = roundDownToWholeUnit(rawItemDiscount(item, subTotal));
-      itemsNet += subTotal - discount;
-    }
-
-    final invoiceDiscount = roundDownToWholeUnit(
-      DiscountType.calculateDiscountAmount(
-        type: discountType,
-        discountValue: discountValue,
-        baseAmount: itemsNet,
+        roundUp: isEnabled,
       ),
-    );
-    return (itemsNet - invoiceDiscount).clamp(0, itemsNet);
+    ).total;
   }
 
   /// Igual que [calculateInvoiceTotal], pero conserva [fallbackTotal] cuando la

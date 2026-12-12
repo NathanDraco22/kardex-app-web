@@ -39,53 +39,121 @@ class CommercialProductResult {
   ProductInDbInBranch product;
   int _newPrice = 0;
   int selectedPriceLevel = 1;
-  Discount? selectedDiscount;
-  DiscountType? manualDiscountType;
-  int manualDiscountValue = 0;
-  double quantity = 0.0;
-  bool roundUpLineTotals = false;
+  Discount? _selectedDiscount;
+  DiscountType? _manualDiscountType;
+  int _manualDiscountValue = 0;
+  double _quantity = 0.0;
+  bool _roundUpLineTotals = false;
   bool isManualPriceOverride = false;
-  
-  int selectedUnitIndex = 0;
-  int conversionFactor = 1;
-  String selectedUnitName = '';
+
+  int _selectedUnitIndex = 0;
+  int _conversionFactor = 1;
+  String _selectedUnitName = '';
   String expirationDate = '';
   String batchCode = '';
   String uniqueId = '';
 
-  int get baseQuantity => (quantity * conversionFactor).round();
+  int? _policySubTotal;
+  int? _policyTotalDiscount;
+  int? _policyTotal;
+  int? _policyIva;
 
-  String get formattedQuantity => UnitConversionTool.formatQuantity(quantity);
+  int get baseQuantity => (_quantity * _conversionFactor).round();
 
-  bool get _roundingEnabled =>
-      roundUpLineTotals && InvoiceRounding.isEnabled;
+  String get formattedQuantity => UnitConversionTool.formatQuantity(_quantity);
+
+  bool get _roundingEnabled => _roundUpLineTotals && InvoiceRounding.isEnabled;
+
+  double get quantity => _quantity;
+
+  set quantity(double value) {
+    if (_quantity == value) return;
+    _quantity = value;
+    _clearInvoiceTotals();
+  }
+
+  int get selectedUnitIndex => _selectedUnitIndex;
+
+  set selectedUnitIndex(int value) {
+    if (_selectedUnitIndex == value) return;
+    _selectedUnitIndex = value;
+    _clearInvoiceTotals();
+  }
+
+  int get conversionFactor => _conversionFactor;
+
+  set conversionFactor(int value) {
+    if (_conversionFactor == value) return;
+    _conversionFactor = value;
+    _clearInvoiceTotals();
+  }
+
+  String get selectedUnitName => _selectedUnitName;
+
+  set selectedUnitName(String value) {
+    if (_selectedUnitName == value) return;
+    _selectedUnitName = value;
+    _clearInvoiceTotals();
+  }
+
+  bool get roundUpLineTotals => _roundUpLineTotals;
+
+  set roundUpLineTotals(bool value) {
+    if (_roundUpLineTotals == value) return;
+    _roundUpLineTotals = value;
+    _clearInvoiceTotals();
+  }
+
+  Discount? get selectedDiscount => _selectedDiscount;
+
+  set selectedDiscount(Discount? value) {
+    if (identical(_selectedDiscount, value)) return;
+    _selectedDiscount = value;
+    _clearInvoiceTotals();
+  }
+
+  DiscountType? get manualDiscountType => _manualDiscountType;
+
+  set manualDiscountType(DiscountType? value) {
+    if (_manualDiscountType == value) return;
+    _manualDiscountType = value;
+    _clearInvoiceTotals();
+  }
+
+  int get manualDiscountValue => _manualDiscountValue;
+
+  set manualDiscountValue(int value) {
+    if (_manualDiscountValue == value) return;
+    _manualDiscountValue = value;
+    _clearInvoiceTotals();
+  }
 
   int get subTotal {
+    final overlay = _policySubTotal;
+    if (overlay != null) return overlay;
     final raw = UnitConversionTool.calculateLineTotal(
       _newPrice,
       baseQuantity,
       priceUnitFactor: product.priceUnitFactor,
     );
-    return _roundingEnabled
-        ? InvoiceRounding.roundUpToWholeUnit(raw)
-        : raw;
+    return _roundingEnabled ? InvoiceRounding.roundUpToWholeUnit(raw) : raw;
   }
 
   int get newPrice => _newPrice;
 
   set newPrice(int value) {
-    selectedDiscount = null;
-    manualDiscountType = null;
-    manualDiscountValue = 0;
+    _selectedDiscount = null;
+    _manualDiscountType = null;
+    _manualDiscountValue = 0;
     _newPrice = value;
+    _clearInvoiceTotals();
   }
 
   /// Aplica una resolución de precio sin limpiar descuentos si ni el nivel ni
   /// el precio cambiaron, o si la resolución no debe aplicarse (`unchanged` / `manual`).
   SalePriceResolution applySalePriceResolution(SalePriceResolution resolution) {
     if (!resolution.shouldApply) return resolution;
-    if (selectedPriceLevel != resolution.priceLevel ||
-        _newPrice != resolution.priceInCents) {
+    if (selectedPriceLevel != resolution.priceLevel || _newPrice != resolution.priceInCents) {
       selectedPriceLevel = resolution.priceLevel;
       newPrice = resolution.priceInCents;
     }
@@ -93,70 +161,107 @@ class CommercialProductResult {
   }
 
   void applyPredefinedDiscount(Discount? discount) {
-    selectedDiscount = discount;
-    manualDiscountType = null;
-    manualDiscountValue = 0;
+    _selectedDiscount = discount;
+    _manualDiscountType = null;
+    _manualDiscountValue = 0;
+    _clearInvoiceTotals();
   }
 
   void applyManualDiscount(DiscountType? type, int value) {
-    selectedDiscount = null;
+    _selectedDiscount = null;
     if (type == null || value <= 0) {
-      manualDiscountType = null;
-      manualDiscountValue = 0;
+      _manualDiscountType = null;
+      _manualDiscountValue = 0;
     } else {
-      manualDiscountType = type;
-      manualDiscountValue = type == DiscountType.percentage
-          ? value.clamp(0, 100)
-          : value.clamp(0, subTotal);
+      final maxAmount = type == DiscountType.amount ? subTotal : 100;
+      _manualDiscountType = type;
+      _manualDiscountValue = type == DiscountType.percentage ? value.clamp(0, 100) : value.clamp(0, maxAmount);
     }
+    _clearInvoiceTotals();
   }
 
   void clearDiscount() {
-    selectedDiscount = null;
-    manualDiscountType = null;
-    manualDiscountValue = 0;
+    _selectedDiscount = null;
+    _manualDiscountType = null;
+    _manualDiscountValue = 0;
+    _clearInvoiceTotals();
   }
 
-  DiscountType? get effectiveDiscountType {
-    if (manualDiscountType != null && manualDiscountValue > 0) {
-      return manualDiscountType;
+  /// Tipo de descuento solicitado por el usuario (`percentage` / `amount`).
+  ///
+  /// No es el descuento calculado: es el valor que se envía a la policy.
+  DiscountType? get requestedDiscountType {
+    if (_manualDiscountType != null && _manualDiscountValue > 0) {
+      return _manualDiscountType;
     }
-    if (selectedDiscount != null && selectedDiscount!.percentValue > 0) {
+    if (_selectedDiscount != null && _selectedDiscount!.percentValue > 0) {
       return DiscountType.percentage;
     }
     return null;
   }
 
-  int get discountPercent {
-    if (manualDiscountType == DiscountType.percentage &&
-        manualDiscountValue > 0) {
-      return manualDiscountValue.clamp(0, 100);
+  /// Valor solicitado del descuento (porcentaje 0..100 o monto en centavos).
+  int get requestedDiscountValue {
+    if (_manualDiscountType != null && _manualDiscountValue > 0) {
+      return _manualDiscountValue;
     }
-    if (manualDiscountType == DiscountType.amount) {
+    return _selectedDiscount?.percentValue ?? 0;
+  }
+
+  DiscountType? get effectiveDiscountType => requestedDiscountType;
+
+  int get discountPercent {
+    if (_manualDiscountType == DiscountType.percentage && _manualDiscountValue > 0) {
+      return _manualDiscountValue.clamp(0, 100);
+    }
+    if (_manualDiscountType == DiscountType.amount) {
       return 0;
     }
-    return selectedDiscount?.percentValue ?? 0;
+    return _selectedDiscount?.percentValue ?? 0;
   }
 
   int get totalDiscount {
-    final raw = manualDiscountType != null && manualDiscountValue > 0
-        ? DiscountType.calculateDiscountAmount(
-            type: manualDiscountType,
-            discountValue: manualDiscountValue,
-            baseAmount: subTotal,
-          )
-        : DiscountType.calculateDiscountAmount(
-            type: selectedDiscount != null ? DiscountType.percentage : null,
-            discountValue: selectedDiscount?.percentValue ?? 0,
-            baseAmount: subTotal,
-          );
-    return _roundingEnabled
-        ? InvoiceRounding.roundDownToWholeUnit(raw)
-        : raw;
+    final overlay = _policyTotalDiscount;
+    if (overlay != null) return overlay;
+    final raw = DiscountType.calculateDiscountAmount(
+      type: requestedDiscountType,
+      discountValue: requestedDiscountValue,
+      baseAmount: subTotal,
+    );
+    return _roundingEnabled ? InvoiceRounding.roundDownToWholeUnit(raw) : raw;
   }
 
   int get total {
+    final overlay = _policyTotal;
+    if (overlay != null) return overlay;
     return (subTotal - totalDiscount).clamp(0, subTotal);
+  }
+
+  /// IVA calculado por la capa fiscal sobre esta línea, si fue aplicado.
+  int? get policyIva => _policyIva;
+
+  void applyInvoiceTotals({
+    required int subTotal,
+    required int totalDiscount,
+    required int total,
+    int? iva,
+  }) {
+    final safeSubTotal = subTotal < 0 ? 0 : subTotal;
+    _policySubTotal = safeSubTotal;
+    _policyTotalDiscount = totalDiscount.clamp(0, safeSubTotal);
+    _policyTotal = total.clamp(0, safeSubTotal);
+    _policyIva = iva;
+  }
+
+  void clearInvoiceTotals() {
+    _clearInvoiceTotals();
+  }
+
+  void _clearInvoiceTotals() {
+    _policySubTotal = null;
+    _policyTotalDiscount = null;
+    _policyTotal = null;
+    _policyIva = null;
   }
 
   CommercialProductResult copyWith({
@@ -181,10 +286,8 @@ class CommercialProductResult {
       defaultPriceLevel: selectedPriceLevel ?? this.selectedPriceLevel,
     );
 
-    result.roundUpLineTotals =
-        roundUpLineTotals ?? this.roundUpLineTotals;
-    result.isManualPriceOverride =
-        isManualPriceOverride ?? this.isManualPriceOverride;
+    result._roundUpLineTotals = roundUpLineTotals ?? _roundUpLineTotals;
+    result.isManualPriceOverride = isManualPriceOverride ?? this.isManualPriceOverride;
     if (newPrice != null) {
       result.newPrice = newPrice;
     } else {
@@ -194,24 +297,23 @@ class CommercialProductResult {
     result.selectedPriceLevel = selectedPriceLevel ?? this.selectedPriceLevel;
 
     if (selectedDiscount != null) {
-      result.selectedDiscount = selectedDiscount;
+      result._selectedDiscount = selectedDiscount;
     } else if (newPrice == null) {
-      result.selectedDiscount = this.selectedDiscount;
+      result._selectedDiscount = _selectedDiscount;
     }
 
     if (manualDiscountType != null) {
-      result.manualDiscountType = manualDiscountType;
-      result.manualDiscountValue =
-          manualDiscountValue ?? this.manualDiscountValue;
+      result._manualDiscountType = manualDiscountType;
+      result._manualDiscountValue = manualDiscountValue ?? _manualDiscountValue;
     } else if (newPrice == null && selectedDiscount == null) {
-      result.manualDiscountType = this.manualDiscountType;
-      result.manualDiscountValue = this.manualDiscountValue;
+      result._manualDiscountType = _manualDiscountType;
+      result._manualDiscountValue = _manualDiscountValue;
     }
 
-    result.quantity = quantity ?? this.quantity;
-    result.selectedUnitIndex = selectedUnitIndex ?? this.selectedUnitIndex;
-    result.conversionFactor = conversionFactor ?? this.conversionFactor;
-    result.selectedUnitName = selectedUnitName ?? this.selectedUnitName;
+    result._quantity = quantity ?? _quantity;
+    result._selectedUnitIndex = selectedUnitIndex ?? _selectedUnitIndex;
+    result._conversionFactor = conversionFactor ?? _conversionFactor;
+    result._selectedUnitName = selectedUnitName ?? _selectedUnitName;
     result.expirationDate = expirationDate ?? this.expirationDate;
     result.batchCode = batchCode ?? this.batchCode;
     result.uniqueId = uniqueId ?? this.uniqueId;

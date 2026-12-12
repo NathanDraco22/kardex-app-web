@@ -43,8 +43,9 @@ class WriteInvoiceCubit extends Cubit<WriteInvoiceState> {
         return;
       }
 
+      // El controlador ya aplicó InvoiceTotalsPolicy a las líneas y a la
+      // cabecera; no se debe recalcular con la aritmética legada.
       CreateInvoice currentInvoice = createInvoice;
-      currentInvoice.ensureCostAndTotal(applyRounding: !isOrder);
       if (createInvoice.paymentType != PaymentType.credit) {
         final refreshedData = createInvoice.toJson();
         refreshedData['amountPaid'] = createInvoice.total;

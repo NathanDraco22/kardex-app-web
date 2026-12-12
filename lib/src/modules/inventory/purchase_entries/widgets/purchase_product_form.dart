@@ -328,7 +328,9 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
   Widget _buildCostAndDiscount() {
     final costText = result.displayUnitCostDecimal <= 0
         ? ''
-        : NumberFormatter.formatEditableDecimal(result.displayUnitCostDecimal);
+        : NumberFormatter.formatEditableCentsDecimal(
+            result.displayUnitCostDecimal,
+          );
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,8 +344,8 @@ class _PurchaseProductFormState extends State<PurchaseProductForm> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: const [DecimalTextInputFormatter(decimalDigits: 4)],
             onChanged: (value) {
-              result.displayUnitCostDecimal =
-                  double.tryParse(value.replaceAll(',', '.')) ?? 0.0;
+              final parsed = double.tryParse(value.replaceAll(',', '.')) ?? 0.0;
+              result.displayUnitCostDecimal = parsed * 100.0;
               setState(() {});
             },
           ),

@@ -93,6 +93,28 @@ class NumberFormatter {
     return '$intPart.$decPart';
   }
 
+  static String convertCentsDecimalToMoneyLike(
+    double centsDecimal, {
+    int minDecimals = 2,
+    int maxDecimals = 4,
+  }) =>
+      convertDecimalToMoneyLike(
+        centsDecimal / 100.0,
+        minDecimals: minDecimals,
+        maxDecimals: maxDecimals,
+      );
+
+  static String formatEditableCentsDecimal(
+    double centsDecimal, {
+    int minDecimals = 2,
+    int maxDecimals = 4,
+  }) =>
+      formatEditableDecimal(
+        centsDecimal / 100.0,
+        minDecimals: minDecimals,
+        maxDecimals: maxDecimals,
+      );
+
   static String? convertInvoiceTotalToSecondaryMoney(int valueInCents) {
     final config = secondaryCurrencyConfig;
     if (config == null ||

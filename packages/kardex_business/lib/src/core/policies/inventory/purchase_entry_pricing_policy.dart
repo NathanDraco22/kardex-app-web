@@ -112,7 +112,7 @@ class PurchaseEffectiveCostPresentation {
 class PurchaseEntryPricingPolicy {
   const PurchaseEntryPricingPolicy();
 
-  static double? normalizeCostDecimal(double? value, {int decimals = 6}) {
+  static double? normalizeCostDecimal(double? value, {int decimals = 4}) {
     if (value == null) return null;
     final safe = value < 0 || value.isNaN || value.isInfinite ? 0.0 : value;
     final factor = math.pow(10, decimals).toDouble();
@@ -121,8 +121,8 @@ class PurchaseEntryPricingPolicy {
 
   static int costDecimalToCents(double value) {
     final safe = value < 0 || value.isNaN || value.isInfinite ? 0.0 : value;
-    final micros = (safe * 1000000).round();
-    return _divRoundHalfUpBigInt(BigInt.from(micros), BigInt.from(10000));
+    final scaled = (safe * 10000).round();
+    return _divRoundHalfUpBigInt(BigInt.from(scaled), BigInt.from(10000));
   }
 
   static double toStoredCostDecimal(
@@ -135,7 +135,7 @@ class PurchaseEntryPricingPolicy {
     final safeDisplay = displayCostDecimal < 0 ? 0.0 : displayCostDecimal;
     return normalizeCostDecimal(
           safeDisplay * safePriceFactor / safeFactor,
-          decimals: 6,
+          decimals: 4,
         ) ??
         0.0;
   }
@@ -150,7 +150,7 @@ class PurchaseEntryPricingPolicy {
     final safeStored = storedCostDecimal < 0 ? 0.0 : storedCostDecimal;
     return normalizeCostDecimal(
           safeStored * safeFactor / safePriceFactor,
-          decimals: 4,
+          decimals: 2,
         ) ??
         0.0;
   }
@@ -179,9 +179,9 @@ class PurchaseEntryPricingPolicy {
     if (costDecimal != null) {
       final safeCostDecimal =
           (!costDecimal.isFinite || costDecimal < 0) ? 0.0 : costDecimal;
-      final costMicros = (safeCostDecimal * 1000000).round();
+      final scaled = (safeCostDecimal * 10000).round();
       grossSubtotal = _divRoundHalfUpBigInt(
-        BigInt.from(costMicros) * BigInt.from(safeQuantity),
+        BigInt.from(scaled) * BigInt.from(safeQuantity),
         BigInt.from(safeFactor) * BigInt.from(10000),
       );
     } else {

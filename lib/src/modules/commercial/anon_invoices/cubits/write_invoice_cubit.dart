@@ -24,8 +24,9 @@ class WriteAnonInvoiceCubit extends Cubit<WriteAnonInvoiceState> {
         return;
       }
 
+      // El controlador ya aplicó InvoiceTotalsPolicy a las líneas y a la
+      // cabecera; no se debe recalcular con la aritmética legada.
       CreateInvoice currentInvoice = createInvoice;
-      currentInvoice.ensureCostAndTotal(applyRounding: !isOrder);
 
       final invoice = await invoicesRepository.createInvoice(currentInvoice);
       emit(WriteAnonInvoiceSuccess(invoice));

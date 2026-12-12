@@ -1,11 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kardex_business/kardex_business.dart';
+import 'package:kardex_app_front/src/modules/commercial/shared/invoice_totals_recalculator.dart';
 import 'package:kardex_app_front/widgets/dialogs/models/commercial_product_result.dart';
 
-class AnonInvoiceViewController extends ChangeNotifier {
+class AnonInvoiceViewController extends ChangeNotifier with InvoiceTotalsRecalculator {
   DateTime? _selectedDate;
   String description = '';
   List<CommercialProductResult> items = [];
+
+  @override
+  List<CommercialProductResult> get invoiceItems => items;
+
+  @override
+  bool get invoiceRoundingEnabled => InvoiceRounding.isEnabled;
 
   DateTime get selectedDate => _selectedDate ?? DateTime.now();
   set selectedDate(DateTime value) {
@@ -15,27 +22,10 @@ class AnonInvoiceViewController extends ChangeNotifier {
 
   int get totalItems => items.length;
 
+  @override
   DiscountType? invoiceDiscountType;
+  @override
   int invoiceDiscountValue = 0;
-
-  int get itemsSubTotal => items.fold<int>(0, (sum, e) => sum + e.subTotal);
-
-  int get itemDiscounts => items.fold<int>(0, (sum, e) => sum + e.totalDiscount);
-
-  int get itemsNetTotal => items.fold<int>(0, (sum, e) => sum + e.total);
-
-  int get invoiceDiscountAmount {
-    final raw = DiscountType.calculateDiscountAmount(
-      type: invoiceDiscountType,
-      discountValue: invoiceDiscountValue,
-      baseAmount: itemsNetTotal,
-    );
-    return InvoiceRounding.isEnabled ? InvoiceRounding.roundDownToWholeUnit(raw) : raw;
-  }
-
-  int get totalDiscount => itemDiscounts + invoiceDiscountAmount;
-
-  int get totalAmount => (itemsNetTotal - invoiceDiscountAmount).clamp(0, itemsNetTotal);
 
   void setInvoiceDiscount(DiscountType? type, int value) {
     if (type == null || value <= 0) {
@@ -45,6 +35,7 @@ class AnonInvoiceViewController extends ChangeNotifier {
       invoiceDiscountType = type;
       invoiceDiscountValue = type == DiscountType.percentage ? value.clamp(0, 100) : value.clamp(0, itemsNetTotal);
     }
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -52,6 +43,7 @@ class AnonInvoiceViewController extends ChangeNotifier {
     if (invoiceDiscountType == null && invoiceDiscountValue == 0) return;
     invoiceDiscountType = null;
     invoiceDiscountValue = 0;
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -62,9 +54,7 @@ class AnonInvoiceViewController extends ChangeNotifier {
     final uid = item.uniqueId.trim();
     if (uid.isEmpty) return null;
 
-    if (item.baseQuantity != 1 ||
-        item.selectedUnitIndex != 0 ||
-        item.conversionFactor != 1) {
+    if (item.baseQuantity != 1 || item.selectedUnitIndex != 0 || item.conversionFactor != 1) {
       return 'Con UID, la cantidad debe ser 1 unidad base, sin bonificación y en la unidad base.';
     }
 
@@ -89,6 +79,7 @@ class AnonInvoiceViewController extends ChangeNotifier {
 
     item.roundUpLineTotals = true;
     items = [...items, item];
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -99,16 +90,21 @@ class AnonInvoiceViewController extends ChangeNotifier {
     if (index != -1) {
       newItem.roundUpLineTotals = true;
       items[index] = newItem;
+      recalculateInvoiceTotals();
       notifyListeners();
     }
   }
 
   void removeItem(CommercialProductResult item) {
     items.remove(item);
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
-  void refresh() => notifyListeners();
+  void refresh() {
+    recalculateInvoiceTotals();
+    notifyListeners();
+  }
 
   void clear() {
     description = '';
@@ -116,10 +112,12 @@ class AnonInvoiceViewController extends ChangeNotifier {
     invoiceDiscountType = null;
     invoiceDiscountValue = 0;
     _selectedDate = null;
+    resetInvoiceTotals();
     notifyListeners();
   }
 
   List<SaleItem> createSaleItemFromCommercial() {
+    recalculateInvoiceTotals();
     final saleItems = items.map((commercial) {
       final product = commercial.product;
       return SaleItem(

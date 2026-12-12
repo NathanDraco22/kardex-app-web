@@ -303,31 +303,31 @@ void main() {
 
   group('costDecimal y NumberFormatter decimal', () {
     test('PurchaseEntryItem y CreatePurchaseEntryItem serializan costDecimal', () {
-      final json = _itemJson(cost: 333)..['costDecimal'] = 3.333333;
+      final json = _itemJson(cost: 333)..['costDecimal'] = 333.3333;
       final item = PurchaseEntryItem.fromJson(json);
 
       expect(item.cost, 333);
-      expect(item.costDecimal, 3.333333);
-      expect(item.toJson()['costDecimal'], 3.333333);
+      expect(item.costDecimal, 333.3333);
+      expect(item.toJson()['costDecimal'], 333.3333);
 
-      final copied = item.copyWith(costDecimal: 4.5);
-      expect(copied.costDecimal, 4.5);
+      final copied = item.copyWith(costDecimal: 450.0);
+      expect(copied.costDecimal, 450.0);
 
       final createItem = CreatePurchaseEntryItem.fromJson({
         'productId': 'p1',
         'conversionFactor': 30,
         'quantity': 30,
         'cost': 333,
-        'costDecimal': 3.333333,
+        'costDecimal': 333.3333,
       });
-      expect(createItem.costDecimal, 3.333333);
-      expect(createItem.toJson()['costDecimal'], 3.333333);
+      expect(createItem.costDecimal, 333.3333);
+      expect(createItem.toJson()['costDecimal'], 333.3333);
 
       final legacyItem = PurchaseEntryItem.fromJson(_itemJson());
       expect(legacyItem.costDecimal, isNull);
     });
 
-    test('NumberFormatter.convertDecimalToMoneyLike y formatEditableDecimal (2 a 4 decimales)', () {
+    test('NumberFormatter.convertDecimalToMoneyLike, convertCentsDecimalToMoneyLike y formatEditableCentsDecimal', () {
       final symbol = NumberFormatter.currencySymbol;
 
       expect(NumberFormatter.convertDecimalToMoneyLike(100.0), '${symbol}100.00');
@@ -338,6 +338,16 @@ void main() {
       expect(NumberFormatter.formatEditableDecimal(3.3333), '3.3333');
       expect(NumberFormatter.formatEditableDecimal(0.155), '0.155');
       expect(NumberFormatter.formatEditableDecimal(3.333333), '3.3333');
+
+      expect(NumberFormatter.convertCentsDecimalToMoneyLike(10000.0), '${symbol}100.00');
+      expect(NumberFormatter.convertCentsDecimalToMoneyLike(333.3333), '${symbol}3.3333');
+      expect(NumberFormatter.convertCentsDecimalToMoneyLike(125.55), '${symbol}1.2555');
+      expect(NumberFormatter.convertCentsDecimalToMoneyLike(15.5), '${symbol}0.155');
+
+      expect(NumberFormatter.formatEditableCentsDecimal(10000.0), '100.00');
+      expect(NumberFormatter.formatEditableCentsDecimal(333.3333), '3.3333');
+      expect(NumberFormatter.formatEditableCentsDecimal(125.55), '1.2555');
+      expect(NumberFormatter.formatEditableCentsDecimal(15.5), '0.155');
     });
   });
 }

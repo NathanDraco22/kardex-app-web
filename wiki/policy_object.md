@@ -64,6 +64,8 @@ SecondaryCurrencyPaymentTerms? get secondaryCurrencyPaymentTerms;
 InvoiceDisplayConfig get invoiceDisplayConfig;
 ```
 
+También existen policies de **cálculo puro** que no dependen de ajustes globales: reciben datos y devuelven un resultado compuesto. `InvoiceTotalsPolicy` es el ejemplo de facturación: devuelve líneas y cabecera ya cuadradas, sin decidir sí/no. Ver [`invoice_totals_policy.md`](./invoice_totals_policy.md).
+
 Los enums pueden llevar comportamiento para que la UI no lo reinterprete:
 
 ```dart
@@ -174,9 +176,12 @@ En el backend, `AppSettingsTool` sigue siendo el acceso a la configuración y `A
 ## 7. Referencias
 
 - `packages/kardex_business/lib/src/core/policies/app_settings/app_settings_policy.dart`
+- `packages/kardex_business/lib/src/core/policies/invoices/invoice_totals_policy.dart`
 - `packages/kardex_business/lib/src/core/policies/receipts/abono_payment_policy.dart`
 - `lib/cubits/app_settings/app_settings_cubit.dart`
 - `wiki/modules/settings.md`
+- `wiki/invoice_totals_policy.md`
 - `test/app_settings_policy_test.dart`
 - `test/abono_payment_policy_test.dart`
 - `test/app_settings_cubit_policy_test.dart`
+- `test/invoice_totals_policy_test.dart`

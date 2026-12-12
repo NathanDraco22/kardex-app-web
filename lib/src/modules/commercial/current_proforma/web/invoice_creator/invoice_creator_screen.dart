@@ -88,8 +88,7 @@ class _InvoiceCreatorScreenState extends State<InvoiceCreatorScreen> {
   }
 
   void _preloadBankAccountsIfEnabled() {
-    final useBankAccounts = getIt.isRegistered<AppSettingsCubit>() &&
-        getIt<AppSettingsCubit>().policy.useBankAccounts;
+    final useBankAccounts = getIt.isRegistered<AppSettingsCubit>() && getIt<AppSettingsCubit>().policy.useBankAccounts;
     if (useBankAccounts && getIt.isRegistered<ReadBankAccountCubit>()) {
       final bankCubit = getIt<ReadBankAccountCubit>();
       if (bankCubit.state is ReadBankAccountSuccess) {
@@ -305,24 +304,22 @@ class _RootScaffold extends StatelessWidget {
                             PaymentDetail? paymentDetail;
 
                             final invoiceTotal =
-                                (policy.fiscalPolicy.regime ==
-                                            FiscalRegime.hondurasSar &&
-                                        !policy.fiscalPolicy.pricesIncludeTax)
-                                    ? const HondurasSarTaxPolicy(
-                                        pricesIncludeTax: false,
-                                      ).projectTotalCents(
-                                        order.saleItems,
-                                        invoiceDiscount: order.invoiceDiscount,
-                                      )
-                                    : InvoiceRounding.projectedInvoiceTotal(
-                                        fallbackTotal: order.total,
-                                        items: order.saleItems,
-                                        discountType: order.discountType,
-                                        discountValue: order.discountValue,
-                                      );
+                                (policy.fiscalPolicy.regime == FiscalRegime.hondurasSar &&
+                                    !policy.fiscalPolicy.pricesIncludeTax)
+                                ? const HondurasSarTaxPolicy(
+                                    pricesIncludeTax: false,
+                                  ).projectTotalCents(
+                                    order.saleItems,
+                                    invoiceDiscount: order.invoiceDiscount,
+                                  )
+                                : InvoiceRounding.projectedInvoiceTotal(
+                                    fallbackTotal: order.total,
+                                    items: order.saleItems,
+                                    discountType: order.discountType,
+                                    discountValue: order.discountValue,
+                                  );
 
-                            if (order.paymentType == PaymentType.credit ||
-                                !policy.confirmPaymentOnOrderConversion) {
+                            if (order.paymentType == PaymentType.credit || !policy.confirmPaymentOnOrderConversion) {
                               final res = await showConfirmOrderInvoiceModal(context, order);
                               if (res != true || !context.mounted) return;
                             } else {
@@ -343,20 +340,17 @@ class _RootScaffold extends StatelessWidget {
 
                             InvoiceFiscalData? fiscalData;
                             ClientInfo? clientInfo;
-                            if (policy.fiscalPolicy.regime ==
-                                FiscalRegime.hondurasSar) {
-                              final exoneratedTotalCents =
-                                  !policy.fiscalPolicy.pricesIncludeTax
-                                      ? const HondurasSarTaxPolicy(
-                                          pricesIncludeTax: false,
-                                        ).projectTotalCents(
-                                          order.saleItems,
-                                          invoiceDiscount: order.invoiceDiscount,
-                                          isExonerated: true,
-                                        )
-                                      : null;
-                              final buyerResult =
-                                  await showHondurasSarBuyerDialog(
+                            if (policy.fiscalPolicy.regime == FiscalRegime.hondurasSar) {
+                              final exoneratedTotalCents = !policy.fiscalPolicy.pricesIncludeTax
+                                  ? const HondurasSarTaxPolicy(
+                                      pricesIncludeTax: false,
+                                    ).projectTotalCents(
+                                      order.saleItems,
+                                      invoiceDiscount: order.invoiceDiscount,
+                                      isExonerated: true,
+                                    )
+                                  : null;
+                              final buyerResult = await showHondurasSarBuyerDialog(
                                 context,
                                 totalCents: invoiceTotal,
                                 exoneratedTotalCents: exoneratedTotalCents,
@@ -419,6 +413,33 @@ class _BodyState extends State<_Body> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _currentOrder ??= InvoiceCreateMediator.of(context).orderContainer.order;
+  }
+
+  UpdateOrder _buildUpdatedOrder(List<SaleItem> items, OrderInDb order) {
+    final totals = InvoiceTotalsPolicy.calculate(
+      InvoiceTotalsInput.fromSaleItems(
+        saleItems: items,
+        discountType: order.discountType,
+        discountValue: order.discountValue,
+      ),
+    );
+    final updatedItems = [
+      for (var index = 0; index < items.length; index++)
+        items[index].copyWith(
+          subTotal: totals.lines[index].subTotal,
+          totalDiscount: totals.lines[index].totalDiscount,
+          total: totals.lines[index].total,
+        ),
+    ];
+    final newTotalCost = updatedItems.fold<int>(
+      0,
+      (sum, item) => sum + item.lineCost,
+    );
+    return UpdateOrder(
+      saleItems: updatedItems,
+      total: totals.total,
+      totalCost: newTotalCost,
+    );
   }
 
   void _toggleSort() {
@@ -848,19 +869,7 @@ class _BodyState extends State<_Body> {
             return;
           }
 
-          int newTotal = 0;
-          int newTotalCost = 0;
-
-          for (var item in newItems) {
-            newTotal += item.total;
-            newTotalCost += item.lineCost;
-          }
-
-          final updateOrder = UpdateOrder(
-            saleItems: newItems,
-            total: newTotal,
-            totalCost: newTotalCost,
-          );
+          final updateOrder = _buildUpdatedOrder(newItems, _currentOrder!);
 
           context.read<WriteOrderCubit>().updateOrder(_currentOrder!.id, updateOrder);
         },
@@ -876,19 +885,7 @@ class _BodyState extends State<_Body> {
           List<SaleItem> newItems = List.from(saleItems);
           newItems.removeAt(i);
 
-          int newTotal = 0;
-          int newTotalCost = 0;
-
-          for (var item in newItems) {
-            newTotal += item.total;
-            newTotalCost += item.lineCost;
-          }
-
-          final updateOrder = UpdateOrder(
-            saleItems: newItems,
-            total: newTotal,
-            totalCost: newTotalCost,
-          );
+          final updateOrder = _buildUpdatedOrder(newItems, _currentOrder!);
 
           context.read<WriteOrderCubit>().updateOrder(
             _currentOrder!.id,
@@ -965,19 +962,7 @@ class _BodyState extends State<_Body> {
               return;
             }
 
-            int newTotal = 0;
-            int newTotalCost = 0;
-
-            for (var item in newItems) {
-              newTotal += item.total;
-              newTotalCost += item.lineCost;
-            }
-
-            final updateOrder = UpdateOrder(
-              saleItems: newItems,
-              total: newTotal,
-              totalCost: newTotalCost,
-            );
+            final updateOrder = _buildUpdatedOrder(newItems, _currentOrder!);
 
             context.read<WriteOrderCubit>().updateOrder(
               _currentOrder!.id,

@@ -59,6 +59,7 @@ flowchart TD
    - Manejan caché local en memoria cuando aplica y notifican mediante reactividad (`ReactiveRepository`).
 3.1 **Policies (`packages/kardex_business/lib/src/core/policies/`):**
    - Objetos puros que resuelven decisiones de negocio derivadas de un contexto (por ejemplo, `AppSettingsPolicy`).
+   - También incluyen policies de cálculo puro que devuelven un resultado compuesto, como `InvoiceTotalsPolicy` ([`invoice_totals_policy.md`](./invoice_totals_policy.md)).
    - Devuelven `bool`, `enum`, objetos opcionales u objetos respuesta.
    - No hacen I/O, no conocen Flutter y no mutan estado.
    - El cubit las compone y las expone como `policy`; ver [`policy_object.md`](./policy_object.md).

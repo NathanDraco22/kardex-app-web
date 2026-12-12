@@ -17,8 +17,9 @@ class WriteTerminalInvoiceCubit extends Cubit<WriteTerminalInvoiceState> {
   Future<void> createSaleInvoice(CreateInvoice createInvoice) async {
     emit(WriteTerminalInvoiceInProgress());
     try {
+      // El controlador ya aplicó InvoiceTotalsPolicy a las líneas y a la
+      // cabecera; no se debe recalcular con la aritmética legada.
       CreateInvoice currentInvoice = createInvoice;
-      currentInvoice.ensureCostAndTotal();
       if (createInvoice.paymentType != PaymentType.credit) {
         final refreshedData = createInvoice.toJson();
         refreshedData['amountPaid'] = createInvoice.total;

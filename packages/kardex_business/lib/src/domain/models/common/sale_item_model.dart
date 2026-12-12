@@ -329,6 +329,9 @@ class SaleItem {
   }
 
   SaleItem copyWith({
+    int? subTotal,
+    int? totalDiscount,
+    int? total,
     int? invoiceItemIndex,
     String? expirationDate,
     String? batchCode,
@@ -344,11 +347,11 @@ class SaleItem {
       bonQuantity: bonQuantity,
       cost: cost,
       price: price,
-      subTotal: subTotal,
+      subTotal: subTotal ?? this.subTotal,
       discountType: discountType,
       discountPercentage: discountPercentage,
-      totalDiscount: totalDiscount,
-      total: total,
+      totalDiscount: totalDiscount ?? this.totalDiscount,
+      total: total ?? this.total,
       conversionFactor: conversionFactor,
       priceUnitFactor: priceUnitFactor,
       selectedUnitName: selectedUnitName,

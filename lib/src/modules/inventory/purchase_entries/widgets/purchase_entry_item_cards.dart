@@ -52,7 +52,7 @@ class _ItemCard extends StatelessWidget {
       priceUnitFactor: priceFactor,
     );
     final displayUnitCostText = item.costDecimal != null
-        ? NumberFormatter.convertDecimalToMoneyLike(
+        ? NumberFormatter.convertCentsDecimalToMoneyLike(
             PurchaseEntryPricingPolicy.toDisplayCostDecimal(
               item.costDecimal!,
               factor,

@@ -348,10 +348,10 @@ void main() {
         product: _product(),
         settings: settings,
         quantity: 1,
-        displayUnitCostDecimal: 100.0,
+        displayUnitCostDecimal: 10000.0,
       );
 
-      expect(oneBox.storedUnitCostDecimal, 3.333333);
+      expect(oneBox.storedUnitCostDecimal, 333.3333);
       expect(oneBox.storedUnitCost, 333);
       expect(oneBox.grossSubtotal, 10000);
       expect(oneBox.effectiveBaseUnitCost, 333);
@@ -360,11 +360,11 @@ void main() {
         product: _product(),
         settings: settings,
         quantity: 10,
-        displayUnitCostDecimal: 100.0,
+        displayUnitCostDecimal: 10000.0,
       );
 
       expect(tenBoxes.grossSubtotal, 100000);
-      expect(tenBoxes.toCreateItem().costDecimal, 3.333333);
+      expect(tenBoxes.toCreateItem().costDecimal, 333.3333);
       expect(tenBoxes.toCreateItem().cost, 333);
     });
 
@@ -378,7 +378,7 @@ void main() {
         'priceUnitFactor': 1,
         'quantity': 30,
         'cost': 333,
-        'costDecimal': 3.333333,
+        'costDecimal': 333.3333,
       });
 
       final restored = PurchaseProductResult.fromPersisted(
@@ -386,7 +386,7 @@ void main() {
         item: itemWithDecimal,
         settings: settings,
       );
-      expect(restored.displayUnitCostDecimal, 100.0);
+      expect(restored.displayUnitCostDecimal, 10000.0);
 
       final legacyItem = PurchaseEntryItem.fromJson({
         'productId': 'p1',
@@ -404,7 +404,7 @@ void main() {
         settings: settings,
       );
       expect(restoredLegacy.displayUnitCost, 9000);
-      expect(restoredLegacy.displayUnitCostDecimal, 90.0);
+      expect(restoredLegacy.displayUnitCostDecimal, 9000.0);
     });
 
     test('alternar unidad de compra preserva storedUnitCostDecimal sin degradar subtotal (H1)', () {
@@ -413,20 +413,20 @@ void main() {
         product: _product(),
         settings: settings,
         quantity: 10,
-        displayUnitCostDecimal: 100.0,
+        displayUnitCostDecimal: 10000.0,
       );
 
       expect(row.grossSubtotal, 100000);
-      expect(row.storedUnitCostDecimal, 3.333333);
+      expect(row.storedUnitCostDecimal, 333.3333);
 
       // Cambiar a unidad base (Tableta, factor 1) y volver a Caja x30 (factor 30)
       row.setSelectedUnit(unitIndex: 0, newConversionFactor: 1, unitName: 'tableta');
-      expect(row.displayUnitCostDecimal, 3.3333);
-      expect(row.storedUnitCostDecimal, 3.333333);
+      expect(row.displayUnitCostDecimal, 333.33);
+      expect(row.storedUnitCostDecimal, 333.3333);
 
       row.setSelectedUnit(unitIndex: 1, newConversionFactor: 30, unitName: 'Caja x30');
-      expect(row.displayUnitCostDecimal, 100.0);
-      expect(row.storedUnitCostDecimal, 3.333333);
+      expect(row.displayUnitCostDecimal, 10000.0);
+      expect(row.storedUnitCostDecimal, 333.3333);
       expect(row.grossSubtotal, 100000);
     });
 
@@ -441,7 +441,7 @@ void main() {
         conversionFactor: 1,
         selectedUnitName: 'tableta',
         quantity: 1,
-        displayUnitCostDecimal: 0.0001,
+        displayUnitCostDecimal: 0.01,
       );
       expect(invalidRow.grossSubtotal, 0);
       expect(invalidRow.hasValidCost, isFalse);
@@ -458,7 +458,7 @@ void main() {
         conversionFactor: 1,
         selectedUnitName: 'tableta',
         quantity: 1000,
-        displayUnitCostDecimal: 0.001,
+        displayUnitCostDecimal: 0.1,
       );
       expect(validBulkRow.grossSubtotal, 100);
       expect(validBulkRow.hasValidCost, isTrue);

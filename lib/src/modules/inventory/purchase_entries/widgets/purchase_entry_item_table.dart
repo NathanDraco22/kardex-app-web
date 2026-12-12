@@ -190,7 +190,7 @@ class _ItemRow extends StatelessWidget {
       priceUnitFactor: priceFactor,
     );
     final displayUnitCostText = item.costDecimal != null
-        ? NumberFormatter.convertDecimalToMoneyLike(
+        ? NumberFormatter.convertCentsDecimalToMoneyLike(
             PurchaseEntryPricingPolicy.toDisplayCostDecimal(
               item.costDecimal!,
               factor,
@@ -199,7 +199,7 @@ class _ItemRow extends StatelessWidget {
           )
         : NumberFormatter.convertToMoneyLike(displayUnitCost);
     final costSubtitleText = factor != priceFactor
-        ? '= ${item.costDecimal != null ? NumberFormatter.convertDecimalToMoneyLike(item.costDecimal!) : NumberFormatter.convertToMoneyLike(item.cost)} / $priceUnitName'
+        ? '= ${item.costDecimal != null ? NumberFormatter.convertCentsDecimalToMoneyLike(item.costDecimal!) : NumberFormatter.convertToMoneyLike(item.cost)} / $priceUnitName'
         : null;
     final totalQuantity =
         item.totalQuantity > 0 ? item.totalQuantity : item.quantity + item.bonusQuantity;

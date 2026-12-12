@@ -373,13 +373,13 @@ void main() {
   group('costDecimal de alta precision', () {
     test('caja x 30 a 100.00 calcula storedUnitCostDecimal, centavos y subtotal exacto', () {
       final storedDecimal = PurchaseEntryPricingPolicy.toStoredCostDecimal(
-        100.0,
+        10000.0,
         30,
       );
       final storedCents =
           PurchaseEntryPricingPolicy.costDecimalToCents(storedDecimal);
 
-      expect(storedDecimal, 3.333333);
+      expect(storedDecimal, 333.3333);
       expect(storedCents, 333);
 
       final oneBox = PurchaseEntryPricingPolicy.calculateLine(

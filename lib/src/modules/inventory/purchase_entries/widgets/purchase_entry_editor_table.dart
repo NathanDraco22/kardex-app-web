@@ -363,11 +363,11 @@ class _EditorRow extends StatelessWidget {
           Flexible(
             fit: FlexFit.tight,
             child: _MoneyCell(
-              formattedValue: NumberFormatter.convertDecimalToMoneyLike(
+              formattedValue: NumberFormatter.convertCentsDecimalToMoneyLike(
                 row.displayUnitCostDecimal,
               ),
               subtitle:
-                  '= ${NumberFormatter.convertDecimalToMoneyLike(row.storedUnitCostDecimal)} / ${row.priceUnitLabel}',
+                  '= ${NumberFormatter.convertCentsDecimalToMoneyLike(row.storedUnitCostDecimal)} / ${row.priceUnitLabel}',
               subtitleFirst: false,
             ),
           ),
