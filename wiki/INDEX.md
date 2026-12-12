@@ -95,6 +95,7 @@ La arquitectura es **Onion + BLoC/Cubit**: la UI consume cubits, los cubits cons
 | El mapeo JSON → modelo | `packages/kardex_business/lib/src/domain/repositories/<entidad>_repository.dart` |
 | Un modelo o DTO | `packages/kardex_business/lib/src/domain/models/<entidad>/` |
 | Una decisión de negocio | `packages/kardex_business/lib/src/core/policies/<dominio>/` ([`policy_object.md`](./policy_object.md)) |
+| Cálculo de totales de factura/pedido | `packages/kardex_business/lib/src/core/policies/invoices/` ([`invoice_totals_policy.md`](./invoice_totals_policy.md)) |
 | Filtros de búsqueda | `packages/kardex_business/lib/src/domain/query_params/` |
 | Un cubit de pantalla | `lib/src/modules/<modulo>/<vista>/cubit/` |
 | Un cubit global | `lib/cubits/<nombre>/` |
@@ -131,6 +132,7 @@ La arquitectura es **Onion + BLoC/Cubit**: la UI consume cubits, los cubits cons
 | :--- | :--- |
 | [`conventions.md`](./conventions.md) | Capas, naming, modelos, reactividad, reglas de UI, atajos, lints y tests. |
 | [`policy_object.md`](./policy_object.md) | Patrón `Policy Object`: decisiones de negocio centralizadas con retornos tipados. |
+| [`invoice_totals_policy.md`](./invoice_totals_policy.md) | `InvoiceTotalsPolicy`: espejo Dart del reparto de centavos, mixin de recálculo, overlays e integración UI. |
 | [`fiscal.md`](./fiscal.md) | Capa fiscal (Fase 0): modelos, `FiscalPolicy`, `FiscalInvoiceTemplatePolicy` y factorías de plantillas PDF/ticket. |
 | [`security.md`](./security.md) | Autenticación, sesión, permisos (`AccessManager`, `Gate` / `RolePermissionGateFilter`), guards de router y `isCommerce`. |
 | [`sistema_gates.md`](./sistema_gates.md) | Sistema unificado `Gate` + `GateFilter` componibles, reactividad, combinadores y guía para nuevos filtros. |
@@ -187,7 +189,7 @@ La arquitectura es **Onion + BLoC/Cubit**: la UI consume cubits, los cubits cons
 | :--- | :--- | :--- |
 | POS / venta rápida | Ambas | `lib/src/modules/commercial/sale_terminal/`, [`modules/commercial.md`](./modules/commercial.md) |
 | Vencimiento/Lote y UID | Ambas | [`modules/commercial.md`](./modules/commercial.md#28-seguimiento-de-vencimientolote-y-uid-transversal), [`modules/settings.md`](./modules/settings.md), [`observaciones_vencimiento_lote_uid.md`](./observaciones_vencimiento_lote_uid.md) |
-| Facturación / proformas | Ambas | `lib/src/modules/commercial/client_invoices/`, `proforma/`, `current_proforma/` |
+| Facturación / proformas | Ambas | `lib/src/modules/commercial/client_invoices/`, `proforma/`, `current_proforma/`, [`invoice_totals_policy.md`](./invoice_totals_policy.md) |
 | Facturación fiscal (HN / SV) | Ambas (sincronización por fase) | [`fiscal.md`](./fiscal.md), `packages/kardex_business/lib/src/core/policies/fiscal/`, `lib/src/tools/exports/pdf/templates/invoices/`, `lib/src/tools/printers/invoice_templates/` |
 | Notas de crédito | Ambas | `lib/src/modules/commercial/credit_notes/`, [`modules/credit_notes.md`](./modules/credit_notes.md) |
 | Cobros / recibos | Ambas | `lib/src/modules/commercial/receipt_history/`, `lib/src/modules/pending_accounts/` |

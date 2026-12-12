@@ -21,6 +21,8 @@ class PurchaseProductResult {
     this.quantity = 0,
     this.bonusQuantity = 0,
     int? displayUnitCost,
+    double? displayUnitCostDecimal,
+    double? preciseStoredUnitCostDecimal,
     this.discountType = PurchaseDiscountType.none,
     this.discountValue = 0,
     int? selectedPriceLevel,
@@ -36,7 +38,18 @@ class PurchaseProductResult {
         selectedUnitName = selectedUnitName ?? product.defaultUnitName,
         selectedPriceLevel = selectedPriceLevel ?? defaultPriceLevel {
     final factor = this.conversionFactor;
-    this.displayUnitCost = displayUnitCost ?? 0;
+    if (preciseStoredUnitCostDecimal != null) {
+      _preciseStoredUnitCostDecimal = PurchaseEntryPricingPolicy.normalizeCostDecimal(
+        preciseStoredUnitCostDecimal,
+      );
+    }
+    if (displayUnitCostDecimal != null) {
+      _displayUnitCostDecimal =
+          displayUnitCostDecimal < 0 ? 0.0 : displayUnitCostDecimal;
+    } else if (displayUnitCost != null) {
+      _displayUnitCostDecimal =
+          displayUnitCost < 0 ? 0.0 : displayUnitCost.toDouble();
+    }
     final storedPrice =
         updatedSalePrice ?? storedSalePriceForLevel(this.selectedPriceLevel);
     this.displaySalePrice = displaySalePrice ??
@@ -67,8 +80,26 @@ class PurchaseProductResult {
   double quantity;
   double bonusQuantity;
 
+  /// Costo de compra por la unidad seleccionada, en centavos decimales.
+  double _displayUnitCostDecimal = 0.0;
+
+  /// Costo almacenado con precisión completa (4 decimales de centavo) preservado
+  /// al alternar unidades sin editar el costo, para evitar pérdida por redondeo.
+  double? _preciseStoredUnitCostDecimal;
+
+  double get displayUnitCostDecimal => _displayUnitCostDecimal;
+  set displayUnitCostDecimal(double value) {
+    _preciseStoredUnitCostDecimal = null;
+    _displayUnitCostDecimal = (!value.isFinite || value < 0) ? 0.0 : value;
+  }
+
   /// Costo de compra por la unidad seleccionada, en centavos.
-  int displayUnitCost = 0;
+  int get displayUnitCost =>
+      PurchaseEntryPricingPolicy.costDecimalToCents(_displayUnitCostDecimal);
+  set displayUnitCost(int value) {
+    _preciseStoredUnitCostDecimal = null;
+    _displayUnitCostDecimal = value < 0 ? 0.0 : value.toDouble();
+  }
 
   PurchaseDiscountType discountType;
   int discountValue;
@@ -99,11 +130,16 @@ class PurchaseProductResult {
       product.priceUnitFactor > 1 &&
       conversionFactor != product.priceUnitFactor;
 
-  int get storedUnitCost => UnitConversionTool.toStoredPriceOrCost(
-        displayUnitCost,
+  double get storedUnitCostDecimal =>
+      _preciseStoredUnitCostDecimal ??
+      PurchaseEntryPricingPolicy.toStoredCostDecimal(
+        _displayUnitCostDecimal,
         conversionFactor,
         priceUnitFactor: product.priceUnitFactor,
       );
+
+  int get storedUnitCost =>
+      PurchaseEntryPricingPolicy.costDecimalToCents(storedUnitCostDecimal);
 
   int get baseQuantity => UnitConversionTool.toBaseQuantity(
         quantity,
@@ -153,6 +189,7 @@ class PurchaseProductResult {
     final costBp = _costBasisPoints;
     return PurchaseEntryPricingPolicy.calculateLine(
       cost: storedUnitCost,
+      costDecimal: storedUnitCostDecimal > 0 ? storedUnitCostDecimal : null,
       quantity: baseQuantity,
       bonusQuantity: baseBonusQuantity,
       priceUnitFactor: product.priceUnitFactor,
@@ -195,7 +232,8 @@ class PurchaseProductResult {
       );
 
   bool get hasValidQuantity => baseQuantity > 0;
-  bool get hasValidCost => storedUnitCost > 0;
+  bool get hasValidCost =>
+      storedUnitCostDecimal > 0 && (baseQuantity <= 0 || grossSubtotal > 0);
 
   String get baseUnitLabel {
     final name = product.unitName.trim();
@@ -252,7 +290,8 @@ class PurchaseProductResult {
     required int unitIndex,
     required int newConversionFactor,
     required String unitName,
-  }) {    final storedCost = storedUnitCost;
+  }) {
+    final storedCostDec = storedUnitCostDecimal;
     final storedSale = UnitConversionTool.toStoredPriceOrCost(
       displaySalePrice,
       conversionFactor,
@@ -272,8 +311,9 @@ class PurchaseProductResult {
     bonusQuantity =
         UnitConversionTool.toDisplayQuantity(baseBonus, conversionFactor)
             .toDouble();
-    displayUnitCost = UnitConversionTool.toDisplayPriceOrCost(
-      storedCost,
+    _preciseStoredUnitCostDecimal = storedCostDec;
+    _displayUnitCostDecimal = PurchaseEntryPricingPolicy.toDisplayCostDecimal(
+      storedCostDec,
       conversionFactor,
       priceUnitFactor: product.priceUnitFactor,
     );
@@ -325,7 +365,8 @@ class PurchaseProductResult {
       selectedUnitName: selectedUnitName,
       quantity: quantity,
       bonusQuantity: bonusQuantity,
-      displayUnitCost: displayUnitCost,
+      displayUnitCostDecimal: _displayUnitCostDecimal,
+      preciseStoredUnitCostDecimal: _preciseStoredUnitCostDecimal,
       discountType: discountType,
       discountValue: discountValue,
       selectedPriceLevel: selectedPriceLevel,
@@ -344,6 +385,7 @@ class PurchaseProductResult {
       quantity: baseQuantity,
       bonusQuantity: baseBonusQuantity,
       cost: storedUnitCost,
+      costDecimal: storedUnitCostDecimal > 0 ? storedUnitCostDecimal : null,
       discountType: discountType,
       discountValue: discountValue,
       applyTax: applyTax,
@@ -387,11 +429,21 @@ class PurchaseProductResult {
         item.bonusQuantity,
         factor,
       ).toDouble(),
-      displayUnitCost: UnitConversionTool.toDisplayPriceOrCost(
-        item.cost,
-        factor,
-        priceUnitFactor: product.priceUnitFactor,
-      ),
+      displayUnitCost: item.costDecimal != null
+          ? null
+          : UnitConversionTool.toDisplayPriceOrCost(
+              item.cost,
+              factor,
+              priceUnitFactor: product.priceUnitFactor,
+            ),
+      displayUnitCostDecimal: item.costDecimal != null
+          ? PurchaseEntryPricingPolicy.toDisplayCostDecimal(
+              item.costDecimal!,
+              factor,
+              priceUnitFactor: product.priceUnitFactor,
+            )
+          : null,
+      preciseStoredUnitCostDecimal: item.costDecimal,
       discountType: item.discountType,
       discountValue: item.discountValue,
       selectedPriceLevel: item.selectedPriceLevel,

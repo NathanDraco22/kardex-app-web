@@ -39,6 +39,9 @@ class WriteOrderCubit extends Cubit<WriteOrderState> {
     PaymentDetail? paymentDetail,
     InvoiceFiscalData? fiscalData,
     ClientInfo? clientInfo,
+    DiscountType? discountType,
+    int? discountValue,
+    bool overrideDiscount = false,
   }) async {
     emit(WriteOrderInProgress());
     try {
@@ -51,6 +54,9 @@ class WriteOrderCubit extends Cubit<WriteOrderState> {
         paymentDetail: paymentDetail,
         fiscalData: fiscalData,
         clientInfo: clientInfo,
+        discountType: discountType,
+        discountValue: discountValue,
+        overrideDiscount: overrideDiscount,
       );
 
       if (res == null) {

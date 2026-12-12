@@ -160,6 +160,8 @@ class FiscalPolicy {
       useFiscal ? false : settings.roundUpInvoiceTotals;
 ```
 
+Este bloqueo desactiva únicamente el **modo legado** de redondeo a unidades enteras. La normalización normal de `InvoiceTotalsPolicy` sigue ejecutándose en micro-centavos para que líneas y cabecera cuadren; el IVA se calcula después en la capa fiscal. Ver [`invoice_totals_policy.md`](./invoice_totals_policy.md).
+
 ### 3.2 `FiscalInvoiceTemplatePolicy` y regla histórica
 
 ```dart

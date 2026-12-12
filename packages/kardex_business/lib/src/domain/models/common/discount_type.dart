@@ -28,7 +28,7 @@ enum DiscountType {
     switch (type) {
       case DiscountType.percentage:
         final pct = discountValue.clamp(0, 100);
-        return (baseAmount * (pct / 100)).round().clamp(0, baseAmount);
+        return (((baseAmount * pct) + 50) ~/ 100).clamp(0, baseAmount);
       case DiscountType.amount:
         return math.min(discountValue, baseAmount).clamp(0, baseAmount);
     }

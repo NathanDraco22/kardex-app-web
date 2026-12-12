@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/widgets/custom_slider.dart';
 
@@ -14,10 +16,24 @@ Future<bool?> showConfirmOrderInvoiceModal(
     backgroundColor: Colors.transparent,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
     builder: (context) {
-      final invoiceTotal = InvoiceRounding.projectedInvoiceTotal(
-        fallbackTotal: order.total,
-        items: order.saleItems,
-      );
+      final policy = getIt.isRegistered<AppSettingsCubit>()
+          ? getIt<AppSettingsCubit>().policy
+          : const AppSettingsPolicy();
+      final invoiceTotal =
+          (policy.fiscalPolicy.regime == FiscalRegime.hondurasSar &&
+                  !policy.fiscalPolicy.pricesIncludeTax)
+              ? const HondurasSarTaxPolicy(
+                  pricesIncludeTax: false,
+                ).projectTotalCents(
+                  order.saleItems,
+                  invoiceDiscount: order.invoiceDiscount,
+                )
+              : InvoiceRounding.projectedInvoiceTotal(
+                  fallbackTotal: order.total,
+                  items: order.saleItems,
+                  discountType: order.discountType,
+                  discountValue: order.discountValue,
+                );
       final totalFormatted = NumberFormatter.convertToMoneyLike(invoiceTotal);
       return Center(
         child: ConstrainedBox(

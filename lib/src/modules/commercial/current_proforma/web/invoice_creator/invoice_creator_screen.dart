@@ -21,6 +21,7 @@ import 'package:kardex_app_front/src/tools/printers/order_printer.dart';
 import 'package:kardex_app_front/src/tools/printers/print_manager.dart';
 import 'package:kardex_app_front/widgets/buttons/primary_menu_button.dart';
 import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
+import 'package:kardex_app_front/widgets/dialogs/discount_input_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/fiscal/honduras_sar_buyer_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/viewers/invoice_viewer.dart';
 import 'package:kardex_app_front/src/tools/exports/pdf/templates/single_order_template.dart';
@@ -87,8 +88,7 @@ class _InvoiceCreatorScreenState extends State<InvoiceCreatorScreen> {
   }
 
   void _preloadBankAccountsIfEnabled() {
-    final useBankAccounts = getIt.isRegistered<AppSettingsCubit>() &&
-        getIt<AppSettingsCubit>().policy.useBankAccounts;
+    final useBankAccounts = getIt.isRegistered<AppSettingsCubit>() && getIt<AppSettingsCubit>().policy.useBankAccounts;
     if (useBankAccounts && getIt.isRegistered<ReadBankAccountCubit>()) {
       final bankCubit = getIt<ReadBankAccountCubit>();
       if (bankCubit.state is ReadBankAccountSuccess) {
@@ -304,19 +304,22 @@ class _RootScaffold extends StatelessWidget {
                             PaymentDetail? paymentDetail;
 
                             final invoiceTotal =
-                                (policy.fiscalPolicy.regime ==
-                                            FiscalRegime.hondurasSar &&
-                                        !policy.fiscalPolicy.pricesIncludeTax)
-                                    ? const HondurasSarTaxPolicy(
-                                        pricesIncludeTax: false,
-                                      ).projectTotalCents(order.saleItems)
-                                    : InvoiceRounding.projectedInvoiceTotal(
-                                        fallbackTotal: order.total,
-                                        items: order.saleItems,
-                                      );
+                                (policy.fiscalPolicy.regime == FiscalRegime.hondurasSar &&
+                                    !policy.fiscalPolicy.pricesIncludeTax)
+                                ? const HondurasSarTaxPolicy(
+                                    pricesIncludeTax: false,
+                                  ).projectTotalCents(
+                                    order.saleItems,
+                                    invoiceDiscount: order.invoiceDiscount,
+                                  )
+                                : InvoiceRounding.projectedInvoiceTotal(
+                                    fallbackTotal: order.total,
+                                    items: order.saleItems,
+                                    discountType: order.discountType,
+                                    discountValue: order.discountValue,
+                                  );
 
-                            if (order.paymentType == PaymentType.credit ||
-                                !policy.confirmPaymentOnOrderConversion) {
+                            if (order.paymentType == PaymentType.credit || !policy.confirmPaymentOnOrderConversion) {
                               final res = await showConfirmOrderInvoiceModal(context, order);
                               if (res != true || !context.mounted) return;
                             } else {
@@ -337,19 +340,17 @@ class _RootScaffold extends StatelessWidget {
 
                             InvoiceFiscalData? fiscalData;
                             ClientInfo? clientInfo;
-                            if (policy.fiscalPolicy.regime ==
-                                FiscalRegime.hondurasSar) {
-                              final exoneratedTotalCents =
-                                  !policy.fiscalPolicy.pricesIncludeTax
-                                      ? const HondurasSarTaxPolicy(
-                                          pricesIncludeTax: false,
-                                        ).projectTotalCents(
-                                          order.saleItems,
-                                          isExonerated: true,
-                                        )
-                                      : null;
-                              final buyerResult =
-                                  await showHondurasSarBuyerDialog(
+                            if (policy.fiscalPolicy.regime == FiscalRegime.hondurasSar) {
+                              final exoneratedTotalCents = !policy.fiscalPolicy.pricesIncludeTax
+                                  ? const HondurasSarTaxPolicy(
+                                      pricesIncludeTax: false,
+                                    ).projectTotalCents(
+                                      order.saleItems,
+                                      invoiceDiscount: order.invoiceDiscount,
+                                      isExonerated: true,
+                                    )
+                                  : null;
+                              final buyerResult = await showHondurasSarBuyerDialog(
                                 context,
                                 totalCents: invoiceTotal,
                                 exoneratedTotalCents: exoneratedTotalCents,
@@ -414,6 +415,33 @@ class _BodyState extends State<_Body> {
     _currentOrder ??= InvoiceCreateMediator.of(context).orderContainer.order;
   }
 
+  UpdateOrder _buildUpdatedOrder(List<SaleItem> items, OrderInDb order) {
+    final totals = InvoiceTotalsPolicy.calculate(
+      InvoiceTotalsInput.fromSaleItems(
+        saleItems: items,
+        discountType: order.discountType,
+        discountValue: order.discountValue,
+      ),
+    );
+    final updatedItems = [
+      for (var index = 0; index < items.length; index++)
+        items[index].copyWith(
+          subTotal: totals.lines[index].subTotal,
+          totalDiscount: totals.lines[index].totalDiscount,
+          total: totals.lines[index].total,
+        ),
+    ];
+    final newTotalCost = updatedItems.fold<int>(
+      0,
+      (sum, item) => sum + item.lineCost,
+    );
+    return UpdateOrder(
+      saleItems: updatedItems,
+      total: totals.total,
+      totalCost: newTotalCost,
+    );
+  }
+
   void _toggleSort() {
     if (_currentOrder == null) return;
     final nextAscending = !(_isAscending ?? false);
@@ -441,9 +469,12 @@ class _BodyState extends State<_Body> {
 
     final order = _currentOrder!;
     final saleItems = order.saleItems;
+    final itemsNetTotal = order.itemsNetTotal;
     final invoiceTotal = InvoiceRounding.projectedInvoiceTotal(
       fallbackTotal: order.total,
       items: order.saleItems,
+      discountType: order.discountType,
+      discountValue: order.discountValue,
     );
     final totalFormatted = NumberFormatter.convertToMoneyLike(invoiceTotal);
 
@@ -642,14 +673,61 @@ class _BodyState extends State<_Body> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Text(
-                          "Total: $totalFormatted",
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.primary,
+                        if (order.invoiceDiscount > 0) ...[
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Text(
+                                "Descuento: -${NumberFormatter.convertToMoneyLike(order.invoiceDiscount)}",
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.red.shade700,
+                                ),
+                              ),
+                            ],
                           ),
-                          textAlign: TextAlign.end,
+                          const SizedBox(height: 4),
+                        ],
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            if (order.status == OrderStatus.draft)
+                              InvoiceDiscountActionChip(
+                                itemsNetTotal: itemsNetTotal,
+                                discountType: order.discountType,
+                                discountValue: order.discountValue,
+                                invoiceDiscountAmount: order.invoiceDiscount,
+                                onDiscountChanged: (type, value) {
+                                  context.read<WriteOrderCubit>().updateOrder(
+                                    order.id,
+                                    type == null
+                                        ? UpdateOrder(clearDiscount: true)
+                                        : UpdateOrder(
+                                            discountType: type,
+                                            discountValue: value,
+                                          ),
+                                  );
+                                },
+                                onClearDiscount: () {
+                                  context.read<WriteOrderCubit>().updateOrder(
+                                    order.id,
+                                    UpdateOrder(clearDiscount: true),
+                                  );
+                                },
+                              )
+                            else
+                              const SizedBox.shrink(),
+                            Text(
+                              "Total: $totalFormatted",
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              textAlign: TextAlign.end,
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -791,19 +869,7 @@ class _BodyState extends State<_Body> {
             return;
           }
 
-          int newTotal = 0;
-          int newTotalCost = 0;
-
-          for (var item in newItems) {
-            newTotal += item.total;
-            newTotalCost += item.lineCost;
-          }
-
-          final updateOrder = UpdateOrder(
-            saleItems: newItems,
-            total: newTotal,
-            totalCost: newTotalCost,
-          );
+          final updateOrder = _buildUpdatedOrder(newItems, _currentOrder!);
 
           context.read<WriteOrderCubit>().updateOrder(_currentOrder!.id, updateOrder);
         },
@@ -819,19 +885,7 @@ class _BodyState extends State<_Body> {
           List<SaleItem> newItems = List.from(saleItems);
           newItems.removeAt(i);
 
-          int newTotal = 0;
-          int newTotalCost = 0;
-
-          for (var item in newItems) {
-            newTotal += item.total;
-            newTotalCost += item.lineCost;
-          }
-
-          final updateOrder = UpdateOrder(
-            saleItems: newItems,
-            total: newTotal,
-            totalCost: newTotalCost,
-          );
+          final updateOrder = _buildUpdatedOrder(newItems, _currentOrder!);
 
           context.read<WriteOrderCubit>().updateOrder(
             _currentOrder!.id,
@@ -908,19 +962,7 @@ class _BodyState extends State<_Body> {
               return;
             }
 
-            int newTotal = 0;
-            int newTotalCost = 0;
-
-            for (var item in newItems) {
-              newTotal += item.total;
-              newTotalCost += item.lineCost;
-            }
-
-            final updateOrder = UpdateOrder(
-              saleItems: newItems,
-              total: newTotal,
-              totalCost: newTotalCost,
-            );
+            final updateOrder = _buildUpdatedOrder(newItems, _currentOrder!);
 
             context.read<WriteOrderCubit>().updateOrder(
               _currentOrder!.id,

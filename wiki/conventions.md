@@ -57,6 +57,7 @@ Los archivos y carpetas usan `snake_case`; las clases y widgets, `PascalCase`.
 - Validan tipos al construir (no dejan pasar `dynamic` al resto de la app).
 - Los campos viajan en `camelCase` porque el backend los expone así.
 - Dinero en **centavos (`int`)** y fechas en **milisegundos (`int`)**, igual que el backend.
+- Los totales de factura/pedido se normalizan con `InvoiceTotalsPolicy` ([`invoice_totals_policy.md`](./invoice_totals_policy.md)); no reimplementes el reparto de centavos en controllers ni vistas.
 
 ```dart
 final invoice = InvoiceInDb.fromJson(json);
@@ -119,6 +120,7 @@ Cuando una decisión combina varias banderas o se repite en varias pantallas, ex
 - La UI la consume con `getIt<AppSettingsCubit>().policy` o `context.watch<...>().policy`.
 - Regla de retorno: `bool` para sí/no, `enum` para varios estados, objeto opcional para “existe o no”, y objeto respuesta para resultados compuestos.
 - No hace I/O ni conoce Flutter.
+- También hay policies de cálculo puro que no dependen de settings y devuelven un resultado compuesto, como `InvoiceTotalsPolicy` ([`invoice_totals_policy.md`](./invoice_totals_policy.md)).
 
 Ver [`policy_object.md`](./policy_object.md).
 

@@ -6,10 +6,11 @@ import 'package:kardex_app_front/cubits/shift/shift_cubit.dart';
 import 'package:kardex_app_front/src/core/access_manager.dart';
 import 'package:kardex_app_front/src/core/terminal_draft_manager.dart';
 import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
+import 'package:kardex_app_front/src/modules/commercial/shared/invoice_totals_recalculator.dart';
 import 'package:kardex_app_front/widgets/dialogs/models/commercial_product_result.dart';
 import 'package:kardex_business/kardex_business.dart';
 
-class SaleTerminalViewController extends ChangeNotifier {
+class SaleTerminalViewController extends ChangeNotifier with InvoiceTotalsRecalculator {
   final FocusNode searchFocusNode = FocusNode();
 
   /// Controla si las acciones automáticas (agregar producto, limpiar carrito, etc.)
@@ -22,6 +23,12 @@ class SaleTerminalViewController extends ChangeNotifier {
   String? currentDraftId;
 
   List<CommercialProductResult> items = [];
+
+  @override
+  List<CommercialProductResult> get invoiceItems => items;
+
+  @override
+  bool get invoiceRoundingEnabled => InvoiceRounding.isEnabled;
 
   ClientInDb? _selectedClient;
 
@@ -83,6 +90,7 @@ class SaleTerminalViewController extends ChangeNotifier {
         _applyPriceConditionsToItem(item);
       }
     }
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -115,15 +123,13 @@ class SaleTerminalViewController extends ChangeNotifier {
     item.applySalePriceResolution(
       SalePriceResolution(
         priceLevel: fallbackPrice > 0 ? fallbackLevel : 1,
-        priceInCents:
-            fallbackPrice > 0 ? fallbackPrice : item.product.saleProfile.salePrice,
+        priceInCents: fallbackPrice > 0 ? fallbackPrice : item.product.saleProfile.salePrice,
         source: SalePriceSource.defaultLevel,
       ),
     );
   }
 
-  bool get hasClientPricePreference =>
-      _preferredPriceLevelFor(_selectedClient) != null;
+  bool get hasClientPricePreference => _preferredPriceLevelFor(_selectedClient) != null;
 
   void _applyPriceConditionsToItem(CommercialProductResult item) {
     if (!getIt.isRegistered<AppSettingsCubit>()) return;
@@ -174,15 +180,14 @@ class SaleTerminalViewController extends ChangeNotifier {
         safeValue,
       );
       final resolvedLevel = candidatePrice > 0 ? safeValue : 1;
-      final resolvedPrice = candidatePrice > 0
-          ? candidatePrice
-          : item.product.saleProfile.salePrice;
+      final resolvedPrice = candidatePrice > 0 ? candidatePrice : item.product.saleProfile.salePrice;
       return item.copyWith(
         newPrice: resolvedPrice,
         selectedPriceLevel: resolvedLevel,
         isManualPriceOverride: false,
       );
     }).toList();
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -194,27 +199,10 @@ class SaleTerminalViewController extends ChangeNotifier {
 
   int get totalQuantity => items.fold(0, (previousValue, element) => previousValue + element.quantity.round());
 
+  @override
   DiscountType? invoiceDiscountType;
+  @override
   int invoiceDiscountValue = 0;
-
-  int get itemsSubTotal => items.fold(0, (previousValue, element) => previousValue + element.subTotal);
-
-  int get itemDiscounts => items.fold(0, (previousValue, element) => previousValue + element.totalDiscount);
-
-  int get itemsNetTotal => items.fold(0, (previousValue, element) => previousValue + element.total);
-
-  int get invoiceDiscountAmount {
-    final raw = DiscountType.calculateDiscountAmount(
-      type: invoiceDiscountType,
-      discountValue: invoiceDiscountValue,
-      baseAmount: itemsNetTotal,
-    );
-    return InvoiceRounding.isEnabled ? InvoiceRounding.roundDownToWholeUnit(raw) : raw;
-  }
-
-  int get totalDiscount => itemDiscounts + invoiceDiscountAmount;
-
-  int get totalAmount => (itemsNetTotal - invoiceDiscountAmount).clamp(0, itemsNetTotal);
 
   void setInvoiceDiscount(DiscountType? type, int value) {
     if (type == null || value <= 0) {
@@ -224,6 +212,7 @@ class SaleTerminalViewController extends ChangeNotifier {
       invoiceDiscountType = type;
       invoiceDiscountValue = type == DiscountType.percentage ? value.clamp(0, 100) : value.clamp(0, itemsNetTotal);
     }
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -231,6 +220,7 @@ class SaleTerminalViewController extends ChangeNotifier {
     if (invoiceDiscountType == null && invoiceDiscountValue == 0) return;
     invoiceDiscountType = null;
     invoiceDiscountValue = 0;
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -242,6 +232,7 @@ class SaleTerminalViewController extends ChangeNotifier {
     } else {
       items = [...items, item];
     }
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -250,23 +241,27 @@ class SaleTerminalViewController extends ChangeNotifier {
     final existingIndex = items.indexWhere((i) => i.product.id == item.product.id);
     if (existingIndex != -1) {
       final existing = items[existingIndex];
-      existing.roundUpLineTotals = true;
       if (!existing.product.tracksInventory) {
+        existing.roundUpLineTotals = true;
         existing.quantity += 1.0;
         _applyPriceConditionsToItem(existing);
+        recalculateInvoiceTotals();
         notifyListeners();
         return;
       }
       final maxQuantity = existing.product.account.availableStock / existing.conversionFactor;
       if (existing.quantity + 1.0 <= maxQuantity) {
+        existing.roundUpLineTotals = true;
         existing.quantity += 1.0;
         _applyPriceConditionsToItem(existing);
+        recalculateInvoiceTotals();
         notifyListeners();
       }
       return;
     }
     _applyPriceConditionsToItem(item);
     items = [...items, item];
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -307,11 +302,13 @@ class SaleTerminalViewController extends ChangeNotifier {
     if (index == -1) return;
     newItem.roundUpLineTotals = true;
     items[index] = newItem;
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
   void removeItem(CommercialProductResult item) {
     items.remove(item);
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -322,6 +319,7 @@ class SaleTerminalViewController extends ChangeNotifier {
     }
     item.quantity += 1.0;
     _applyPriceConditionsToItem(item);
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -331,19 +329,24 @@ class SaleTerminalViewController extends ChangeNotifier {
     if (item.quantity > 1.0) {
       item.quantity -= 1.0;
       _applyPriceConditionsToItem(item);
+      recalculateInvoiceTotals();
       notifyListeners();
       return;
     }
     if (item.quantity > 0.0) {
       item.quantity = 0.0;
       _applyPriceConditionsToItem(item);
+      recalculateInvoiceTotals();
       notifyListeners();
       return;
     }
     removeItem(item);
   }
 
-  void refresh() => notifyListeners();
+  void refresh() {
+    recalculateInvoiceTotals();
+    notifyListeners();
+  }
 
   void requestSearchFocus({bool force = false}) {
     if (!force && !autoFocusSearch) return;
@@ -365,6 +368,7 @@ class SaleTerminalViewController extends ChangeNotifier {
     _priceLevelFromClientPreference = false;
     _selectedPriceLevel = 1;
     selectedPaymentType = PaymentType.cash;
+    resetInvoiceTotals();
     notifyListeners();
     requestSearchFocus();
   }
@@ -373,6 +377,7 @@ class SaleTerminalViewController extends ChangeNotifier {
     required String branchId,
     UserInfo? createdBy,
   }) {
+    recalculateInvoiceTotals();
     return CreateHoldSale(
       branchId: branchId,
       client: selectedClient,
@@ -393,8 +398,7 @@ class SaleTerminalViewController extends ChangeNotifier {
     final maxLevel = _maxPriceLevel;
     currentDraftId = draft.id;
     _selectedClient = draft.client;
-    _selectedPriceLevel =
-        draft.selectedPriceLevel >= 1 && draft.selectedPriceLevel <= maxLevel
+    _selectedPriceLevel = draft.selectedPriceLevel >= 1 && draft.selectedPriceLevel <= maxLevel
         ? draft.selectedPriceLevel
         : 1;
     _isWholesale = draft.isWholesale;
@@ -411,8 +415,7 @@ class SaleTerminalViewController extends ChangeNotifier {
       // Si el borrador usaba un nivel 5/6 que ya no está activo, se ignora y
       // el ítem vuelve al precio base para no seguir vendiendo con un nivel
       // oculto. El documento original del borrador no se modifica.
-      if (item.selectedPriceLevel < 1 ||
-          item.selectedPriceLevel > maxLevel) {
+      if (item.selectedPriceLevel < 1 || item.selectedPriceLevel > maxLevel) {
         item.selectedPriceLevel = 1;
         item.newPrice = item.product.saleProfile.salePrice;
       }
@@ -420,6 +423,7 @@ class SaleTerminalViewController extends ChangeNotifier {
     }).toList();
     invoiceDiscountType = draft.discountType;
     invoiceDiscountValue = draft.discountValue;
+    recalculateInvoiceTotals();
     notifyListeners();
     requestSearchFocus();
   }
@@ -431,6 +435,7 @@ class SaleTerminalViewController extends ChangeNotifier {
   }
 
   List<SaleItem> createSaleItemFromCommercial() {
+    recalculateInvoiceTotals();
     final saleItems = items.map((commercial) {
       final product = commercial.product;
       return SaleItem(
@@ -468,22 +473,9 @@ class SaleTerminalViewController extends ChangeNotifier {
     if (saleItems.isEmpty) return null;
 
     int totalCost = 0;
-    int itemsNet = 0;
-    int itemsDisc = 0;
     for (final item in saleItems) {
       totalCost += item.lineCost;
-      itemsNet += item.total;
-      itemsDisc += item.totalDiscount;
     }
-    var invDisc = DiscountType.calculateDiscountAmount(
-      type: invoiceDiscountType,
-      discountValue: invoiceDiscountValue,
-      baseAmount: itemsNet,
-    );
-    if (InvoiceRounding.isEnabled) {
-      invDisc = InvoiceRounding.roundDownToWholeUnit(invDisc);
-    }
-    final total = (itemsNet - invDisc).clamp(0, itemsNet);
 
     final authState = getIt<AuthCubit>().state;
     if (authState is! Authenticated) throw Exception("User or branch not found");
@@ -522,10 +514,10 @@ class SaleTerminalViewController extends ChangeNotifier {
       amountPaid: 0,
       discountType: invoiceDiscountType,
       discountValue: invoiceDiscountValue,
-      itemDiscounts: itemsDisc,
-      invoiceDiscount: invDisc,
+      itemDiscounts: itemDiscounts,
+      invoiceDiscount: invoiceDiscountAmount,
       totalCost: totalCost,
-      total: total,
+      total: totalAmount,
       createdBy: UserInfo(
         id: currentUser.id,
         name: currentUser.username,

@@ -26,6 +26,9 @@ class SummaryRowItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final baseColor = isDestacado ? totalColor : Colors.grey.shade600;
+    final marginOnCost = (cost != null && utility != null)
+        ? ProfitMarginPolicy.calculateOnCost(cost: cost!, utility: utility!)
+        : null;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -96,6 +99,21 @@ class SummaryRowItem extends StatelessWidget {
                     fontSize: 13,
                     color: Colors.green,
                     fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+              if (marginOnCost != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  "Margen s/costo: ${marginOnCost.format()}",
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: !marginOnCost.isCalculable
+                        ? Colors.grey.shade600
+                        : marginOnCost.isNonNegative
+                            ? Colors.green.shade700
+                            : Colors.red.shade700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],

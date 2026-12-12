@@ -1,3 +1,47 @@
+## BranchPolicy y ocultamiento de controles root (2026-12-11)
+
+- **Objetivo:** replicar en frontend la autorización de sucursales y ocultar los controles que no corresponden al usuario `root`, sin bloquear la edición del resto de los datos.
+- **Paquete `kardex_business`:** nueva `BranchPolicy` en `packages/kardex_business/lib/src/core/policies/branches/branch_policy.dart` con `creationDecision`, `commerceChangeDecision` e `isRootUser`; exportada en `core.dart`.
+- **UI (`main`):** `branches_screen_web.dart` usa la policy para mostrar “Agregar Nueva Rama/Sucursal” solo a root; `create_branch_dialog.dart` recibe `canChangeCommerce` y oculta el switch “Sucursal Comercial” a no-root. El diálogo sigue enviando el valor actual de `isCommerce` para no romper la edición de otros campos.
+- **Pruebas:** `test/branch_policy_test.dart` (4 tests) cubre creación, mismo valor, cambio real y comparación exacta de id.
+- **Regla `main`/`lite`:** implementado en `main`; el paquete y la pantalla de sucursales son compartidos, por lo que la sincronización a `lite` queda pendiente con `git merge main`.
+- **Verificación:** `flutter analyze` global (`No issues found!`), `flutter test test/branch_policy_test.dart` (4 passed).
+- Sin commit.
+
+## Documentación wiki de InvoiceTotalsPolicy (2026-12-11)
+
+- **Objetivo:** documentar en `wiki/` la policy `InvoiceTotalsPolicy` del frontend, su espejo con backend, el mixin de recálculo, los overlays de `CommercialProductResult` y los flujos integrados, únicamente en `main`.
+- **Nueva página:** `wiki/invoice_totals_policy.md` con contrato, `fromSaleItems`, modos normal/legado, integración UI, alcance, pruebas y paridad.
+- **Enlaces actualizados:** `wiki/INDEX.md`, `wiki/project_index.md`, `wiki/policy_object.md`, `wiki/conventions.md`, `wiki/modules/commercial.md`, `wiki/modules/settings.md` y `wiki/fiscal.md`.
+- **Aclaraciones:** la policy no calcula IVA; la capa fiscal lo obtiene después. `roundUpInvoiceTotals` solo activa el modo legado; pedidos/cotizaciones usan modo normal. `CreateInvoice.ensureCostAndTotal` es legado.
+- **Sin cambios de código, tests ni contratos.** Sin commit.
+
+## InvoiceTotalsPolicy y recálculo de totales de factura (2026-12-11)
+
+- **Objetivo:** implementar en frontend la policy pura `InvoiceTotalsPolicy` (micro-centavos con `BigInt`, modo legado `roundUp`) y aplicarla en Terminal de Ventas, facturas anónimas (web/mobile) y facturas de cliente, manteniendo la paridad con el backend y sin cambiar los tipos `int` de los modelos.
+- **Paquete `kardex_business`:**
+  - Nueva policy `packages/kardex_business/lib/src/core/policies/invoices/invoice_totals_policy.dart` con `InvoiceLineInput`, `InvoiceTotalsInput`, `InvoiceLineResult` e `InvoiceTotalsResult`; exportada en `core.dart`.
+  - `InvoiceTotalsInput.fromSaleItems` reproduce el fallback histórico del backend cuando `price <= 0` o `quantity <= 0` (`subTotal` como precio de una unidad base) y evita inferir dos veces el tipo de descuento.
+  - `SaleItem.copyWith` acepta `subTotal`, `totalDiscount` y `total` opcionales para aplicar el resultado de la policy sin mutar el modelo.
+- **Integración UI:** mixin `InvoiceTotalsRecalculator` en `lib/src/modules/commercial/shared/`; overlays en `CommercialProductResult`; recálculo en `sale_terminal`, `anon_invoices` (web/mobile) y `client_invoices`; el menú móvil de anónimas envía `saleItemsWithTotals` (líneas ajustadas) al `CreateInvoice`, al total de costo y al cálculo fiscal/pago.
+- **Hallazgos OKF corregidos:** formato dirigido solo a los archivos de la implementación; limpieza de `netMicros` y de la doble inferencia de descuento; casos de paridad cross-stack (mixto `subTotal=299`, `itemDiscounts=14`, `itemsNetTotal=285`, `invoiceDiscount=14`, `total=271` y entrada vacía); bitácora agregada.
+- **Verificación:** `dart analyze packages/kardex_business` (`No issues found!`), `flutter analyze --no-pub` (`No issues found!`), `flutter test --no-pub test/invoice_totals_policy_test.dart test/invoice_totals_controller_test.dart` (**23 passed**), tests relacionados de facturación/redondeo/controllers/price (**77 passed**). `dart format --output=none --set-exit-if-changed` sobre los 14 archivos de la implementación: sin cambios pendientes. No se ejecutó la suite completa; `flutter test --no-pub test/quotation_order_search_test.dart` confirma el fallo preexistente y ajeno en `test/quotation_order_search_test.dart:154` (`Bad state: No element`).
+- **Pendientes:** el preview del diálogo de producto sigue usando el cálculo individual anterior (puede diferir 1 centavo antes de agregar la línea); `ensureCostAndTotal` legado se conserva para compatibilidad y no se usa en los tres flujos integrados. H3 resuelto con los tests de paridad cross-stack.
+- **Regla `main`/`lite`:** implementado en `main`; el paquete y las policies son compartidos, por lo que la sincronización a `lite` queda pendiente con `git merge main`. Sin commit.
+
+## Descuento global de factura en Cotizaciones y Órdenes (2026-12-10)
+
+- **Objetivo:** Sincronizar `discountType`, `discountValue` e `invoiceDiscount` al crear cotizaciones/órdenes, permitir agregar, modificar o borrar el descuento global post-creación en `showProformaInvoiceCreatorDialog` (y al facturar en `current_orders`) cuando `useDiscounts` está activo, y reflejarlo en el modal de confirmación, PDF y ticket.
+- **Paquete `kardex_business`:**
+  - `BaseOrder`, `CreateOrder`, `UpdateOrder` (`clearDiscount`) y `OrderInDb` (`copyWith` con `clearDiscountType`, `itemsNetTotal`) actualizados en `order_model.dart`.
+  - `OrdersDataSource.convertOrderToInvoice` y `OrderRepository.convertOrderToInvoice` soportan `discountType`, `discountValue` y `overrideDiscount`.
+- **UI y Cubits (`main` únicamente):**
+  - `WriteInvoiceCubit` (`client_invoices`) propaga `discountType`, `discountValue` e `invoiceDiscount` hacia `CreateOrder`.
+  - `current_proforma/web/invoice_creator/invoice_creator_screen.dart` y `current_orders/web/invoice_creator/invoice_creator_screen.dart` integran `InvoiceDiscountActionChip` (protegido por `DiscountsGateFilter`) y proyectan `invoiceTotal` (estándar y Honduras SAR).
+  - `confirm_order_invoice_modal.dart` proyecta `invoiceTotal` considerando `discountType`, `discountValue`, `invoiceDiscount` y régimen Honduras SAR.
+  - `SingleOrderTemplate` y `order_printer.dart` suman `order.invoiceDiscount` al total de descuentos.
+- **Regla `main`/`lite`:** implementado únicamente en `main` por indicación del usuario (pendiente sincronizar a `lite` si se requiere posteriormente).
+
 ## Reporte de Ventas y Flujos Multisucursal en Panel Administrativo (2026-12-08)
 
 - **Objetivo:** Incorporar la versión multisucursal de **Reporte de Ventas y Flujos** en **Reportes del Panel Administrativo**, junto a **Reporte Financiero por Rango**, con un selector múltiple reutilizable de sucursales y desglose por sucursal.

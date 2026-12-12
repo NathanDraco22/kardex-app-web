@@ -1,7 +1,10 @@
 export 'constants/central_america_banks.dart';
 export 'policies/app_settings/app_settings_policy.dart';
+export 'policies/branches/branch_policy.dart';
 export 'policies/finance/bank_account_policy.dart';
+export 'policies/finance/profit_margin_policy.dart';
 export 'policies/invoices/invoice_returns_summary_policy.dart';
+export 'policies/invoices/invoice_totals_policy.dart';
 export 'policies/invoices/mixed_payment_policy.dart';
 export 'policies/app_settings/converted_order_shift_policy.dart';
 export 'policies/app_settings/secondary_currency_availability.dart';

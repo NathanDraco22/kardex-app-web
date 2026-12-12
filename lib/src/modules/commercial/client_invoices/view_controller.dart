@@ -4,11 +4,12 @@ import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/cubits/shift/shift_cubit.dart';
 import 'package:kardex_app_front/src/core/access_manager.dart';
+import 'package:kardex_app_front/src/modules/commercial/shared/invoice_totals_recalculator.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
 import 'package:kardex_app_front/widgets/dialogs/models/commercial_product_result.dart';
 
-class ClientInvoiceViewController extends ChangeNotifier {
+class ClientInvoiceViewController extends ChangeNotifier with InvoiceTotalsRecalculator {
   ClientInvoiceViewController({
     this.isWholesale = false,
     this.applyInvoiceRounding = false,
@@ -22,6 +23,12 @@ class ClientInvoiceViewController extends ChangeNotifier {
   String description = '';
 
   List<CommercialProductResult> items = [];
+
+  @override
+  List<CommercialProductResult> get invoiceItems => items;
+
+  @override
+  bool get invoiceRoundingEnabled => applyInvoiceRounding && InvoiceRounding.isEnabled;
 
   ClientInDb? _selectedClient;
 
@@ -94,6 +101,7 @@ class ClientInvoiceViewController extends ChangeNotifier {
         _reapplyPriceConditions(null);
       }
     }
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -126,15 +134,13 @@ class ClientInvoiceViewController extends ChangeNotifier {
     item.applySalePriceResolution(
       SalePriceResolution(
         priceLevel: fallbackPrice > 0 ? fallbackLevel : 1,
-        priceInCents:
-            fallbackPrice > 0 ? fallbackPrice : item.product.saleProfile.salePrice,
+        priceInCents: fallbackPrice > 0 ? fallbackPrice : item.product.saleProfile.salePrice,
         source: SalePriceSource.defaultLevel,
       ),
     );
   }
 
-  bool get hasClientPricePreference =>
-      _selectedClient != null && _preferredPriceLevelFor(_selectedClient!) != null;
+  bool get hasClientPricePreference => _selectedClient != null && _preferredPriceLevelFor(_selectedClient!) != null;
 
   void _reapplyPriceConditions(ClientInDb? client) {
     if (!getIt.isRegistered<AppSettingsCubit>()) return;
@@ -202,9 +208,7 @@ class ClientInvoiceViewController extends ChangeNotifier {
     final uid = item.uniqueId.trim();
     if (uid.isEmpty) return null;
 
-    if (item.baseQuantity != 1 ||
-        item.selectedUnitIndex != 0 ||
-        item.conversionFactor != 1) {
+    if (item.baseQuantity != 1 || item.selectedUnitIndex != 0 || item.conversionFactor != 1) {
       return 'Con UID, la cantidad debe ser 1 unidad base, sin bonificación y en la unidad base.';
     }
 
@@ -229,6 +233,7 @@ class ClientInvoiceViewController extends ChangeNotifier {
 
     item.roundUpLineTotals = applyInvoiceRounding;
     items = [...items, item];
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -237,6 +242,7 @@ class ClientInvoiceViewController extends ChangeNotifier {
       item.roundUpLineTotals = applyInvoiceRounding;
     }
     items = [...items, ...newItems];
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -245,6 +251,7 @@ class ClientInvoiceViewController extends ChangeNotifier {
       item.roundUpLineTotals = applyInvoiceRounding;
     }
     items = newItems;
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -253,15 +260,20 @@ class ClientInvoiceViewController extends ChangeNotifier {
     if (index == -1) return;
     newItem.roundUpLineTotals = applyInvoiceRounding;
     items[index] = newItem;
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
   void removeItem(CommercialProductResult item) {
     items.remove(item);
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
-  void refresh() => notifyListeners();
+  void refresh() {
+    recalculateInvoiceTotals();
+    notifyListeners();
+  }
 
   void clear() {
     description = '';
@@ -272,31 +284,14 @@ class ClientInvoiceViewController extends ChangeNotifier {
     _priceLevelFromClientPreference = false;
     _selectedPriceLevel = 1;
     selectedPaymentType = PaymentType.cash;
+    resetInvoiceTotals();
     notifyListeners();
   }
 
+  @override
   DiscountType? invoiceDiscountType;
+  @override
   int invoiceDiscountValue = 0;
-
-  int get itemsSubTotal => items.fold<int>(0, (sum, e) => sum + e.subTotal);
-
-  int get itemDiscounts => items.fold<int>(0, (sum, e) => sum + e.totalDiscount);
-
-  int get itemsNetTotal => items.fold<int>(0, (sum, e) => sum + e.total);
-
-  int get invoiceDiscountAmount {
-    final raw = DiscountType.calculateDiscountAmount(
-      type: invoiceDiscountType,
-      discountValue: invoiceDiscountValue,
-      baseAmount: itemsNetTotal,
-    );
-    final shouldRound = applyInvoiceRounding && InvoiceRounding.isEnabled;
-    return shouldRound ? InvoiceRounding.roundDownToWholeUnit(raw) : raw;
-  }
-
-  int get totalDiscount => itemDiscounts + invoiceDiscountAmount;
-
-  int get totalAmount => (itemsNetTotal - invoiceDiscountAmount).clamp(0, itemsNetTotal);
 
   void setInvoiceDiscount(DiscountType? type, int value) {
     if (type == null || value <= 0) {
@@ -306,6 +301,7 @@ class ClientInvoiceViewController extends ChangeNotifier {
       invoiceDiscountType = type;
       invoiceDiscountValue = type == DiscountType.percentage ? value.clamp(0, 100) : value.clamp(0, itemsNetTotal);
     }
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
@@ -313,10 +309,12 @@ class ClientInvoiceViewController extends ChangeNotifier {
     if (invoiceDiscountType == null && invoiceDiscountValue == 0) return;
     invoiceDiscountType = null;
     invoiceDiscountValue = 0;
+    recalculateInvoiceTotals();
     notifyListeners();
   }
 
   List<SaleItem> createSaleItemFromCommercial() {
+    recalculateInvoiceTotals();
     final saleItems = items.map((commercial) {
       final product = commercial.product;
       return SaleItem(
@@ -362,23 +360,9 @@ class ClientInvoiceViewController extends ChangeNotifier {
     if (currentClient == null) return null;
 
     int totalCost = 0;
-    int itemsNet = 0;
-    int itemsDisc = 0;
     for (final item in saleItems) {
       totalCost += item.lineCost;
-      itemsNet += item.total;
-      itemsDisc += item.totalDiscount;
     }
-    var invDisc = DiscountType.calculateDiscountAmount(
-      type: invoiceDiscountType,
-      discountValue: invoiceDiscountValue,
-      baseAmount: itemsNet,
-    );
-    final shouldRound = applyInvoiceRounding && InvoiceRounding.isEnabled;
-    if (shouldRound) {
-      invDisc = InvoiceRounding.roundDownToWholeUnit(invDisc);
-    }
-    final total = (itemsNet - invDisc).clamp(0, itemsNet);
 
     final authState = getIt<AuthCubit>().state;
     if (authState is! Authenticated) throw Exception("User or branch not found");
@@ -405,10 +389,10 @@ class ClientInvoiceViewController extends ChangeNotifier {
       bankReference: "",
       discountType: invoiceDiscountType,
       discountValue: invoiceDiscountValue,
-      itemDiscounts: itemsDisc,
-      invoiceDiscount: invDisc,
+      itemDiscounts: itemDiscounts,
+      invoiceDiscount: invoiceDiscountAmount,
       totalCost: totalCost,
-      total: total,
+      total: totalAmount,
       createdBy: UserInfo(
         id: currentUser.id,
         name: currentUser.username,

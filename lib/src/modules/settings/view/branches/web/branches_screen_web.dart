@@ -67,11 +67,9 @@ class _WebBody extends StatelessWidget {
       if (!context.mounted) return;
 
       final updateBranch = UpdateBranch(
-
         imageUrl: uploadedUrl,
 
         image: "",
-
       );
       final branchRepo = context.read<BranchesRepository>();
       await branchRepo.updateBranchById(branch.id, updateBranch);
@@ -138,10 +136,10 @@ class _WebBody extends StatelessWidget {
 
                 Builder(
                   builder: (context) {
-                    if (!isMultiBranch || user.role != "Admin") {
+                    if (!isMultiBranch) {
                       return const SizedBox.shrink();
                     }
-                    if (user.id != "root") {
+                    if (!const BranchPolicy().creationDecision(authUserId: user.id).allowed) {
                       return const SizedBox.shrink();
                     }
 
@@ -152,7 +150,10 @@ class _WebBody extends StatelessWidget {
                           height: 40,
                           child: PrimaryMenuButton(
                             onPressed: () async {
-                              final res = await showCreateBranchPriceDialog(context);
+                              final res = await showCreateBranchPriceDialog(
+                                context,
+                                canChangeCommerce: const BranchPolicy().isRootUser(user.id),
+                              );
                               if (res == null) return;
                               if (!context.mounted) return;
                               await context.read<ReadBranchCubit>().refreshBranch();
@@ -251,6 +252,7 @@ class _WebBody extends StatelessWidget {
                                     final res = await showCreateBranchPriceDialog(
                                       context,
                                       branch: branch,
+                                      canChangeCommerce: const BranchPolicy().isRootUser(user.id),
                                     );
                                     if (res == null) return;
                                     if (!context.mounted) return;
@@ -259,66 +261,65 @@ class _WebBody extends StatelessWidget {
                                   icon: const Icon(Icons.edit),
                                   tooltip: "Editar sucursal",
                                 ),
-                                  IconButton(
-                                    onPressed: () async {
-                                      final result = await showResetInventoryDangerDialog(
-                                        context,
-                                        branch: branch,
-                                      );
-                                      if (result != null && context.mounted) {
-                                        showDialog<void>(
-                                          context: context,
-                                          builder: (dCtx) => AlertDialog(
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius: BorderRadius.circular(16),
-                                            ),
-                                            icon: const Icon(
-                                              Icons.check_circle_rounded,
-                                              color: Colors.teal,
-                                              size: 44,
-                                            ),
-                                            title: const Text(
-                                              "Inventario Reiniciado",
-                                              style: TextStyle(fontWeight: FontWeight.bold),
-                                            ),
-                                            content: Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
+                                IconButton(
+                                  onPressed: () async {
+                                    final result = await showResetInventoryDangerDialog(
+                                      context,
+                                      branch: branch,
+                                    );
+                                    if (result != null && context.mounted) {
+                                      showDialog<void>(
+                                        context: context,
+                                        builder: (dCtx) => AlertDialog(
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(16),
+                                          ),
+                                          icon: const Icon(
+                                            Icons.check_circle_rounded,
+                                            color: Colors.teal,
+                                            size: 44,
+                                          ),
+                                          title: const Text(
+                                            "Inventario Reiniciado",
+                                            style: TextStyle(fontWeight: FontWeight.bold),
+                                          ),
+                                          content: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                result.message,
+                                                style: const TextStyle(fontSize: 14),
+                                              ),
+                                              const SizedBox(height: 12),
+                                              if (result.docNumber.isNotEmpty)
                                                 Text(
-                                                  result.message,
-                                                  style: const TextStyle(fontSize: 14),
+                                                  "• Comprobante: ${result.docNumber}",
+                                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                                                 ),
-                                                const SizedBox(height: 12),
-                                                if (result.docNumber.isNotEmpty)
-                                                  Text(
-                                                    "• Comprobante: ${result.docNumber}",
-                                                    style: const TextStyle(
-                                                        fontWeight: FontWeight.bold, fontSize: 13),
-                                                  ),
-                                                Text(
-                                                  "• Productos ajustados: ${result.adjustedProductsCount}",
-                                                  style: const TextStyle(fontSize: 13),
-                                                ),
-                                                Text(
-                                                  "• Unidades descargadas: ${result.totalQuantityRemoved}",
-                                                  style: const TextStyle(fontSize: 13),
-                                                ),
-                                              ],
-                                            ),
-                                            actions: [
-                                              FilledButton(
-                                                onPressed: () => Navigator.of(dCtx).pop(),
-                                                child: const Text("Entendido"),
+                                              Text(
+                                                "• Productos ajustados: ${result.adjustedProductsCount}",
+                                                style: const TextStyle(fontSize: 13),
+                                              ),
+                                              Text(
+                                                "• Unidades descargadas: ${result.totalQuantityRemoved}",
+                                                style: const TextStyle(fontSize: 13),
                                               ),
                                             ],
                                           ),
-                                        );
-                                      }
-                                    },
-                                    icon: Icon(Icons.restart_alt_rounded, color: Colors.red.shade700),
-                                    tooltip: "Zona de Peligro: Reiniciar inventario a 0 de ${branch.name}",
-                                  ),
+                                          actions: [
+                                            FilledButton(
+                                              onPressed: () => Navigator.of(dCtx).pop(),
+                                              child: const Text("Entendido"),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    }
+                                  },
+                                  icon: Icon(Icons.restart_alt_rounded, color: Colors.red.shade700),
+                                  tooltip: "Zona de Peligro: Reiniciar inventario a 0 de ${branch.name}",
+                                ),
                               ],
                             ),
                           );
@@ -366,9 +367,7 @@ class _BranchAvatar extends StatelessWidget {
 
     return CircleAvatar(
       radius: 20,
-      backgroundColor: branch.isCommerce
-          ? Theme.of(context).primaryColor.withValues(alpha: 0.1)
-          : Colors.grey.shade200,
+      backgroundColor: branch.isCommerce ? Theme.of(context).primaryColor.withValues(alpha: 0.1) : Colors.grey.shade200,
       child: Icon(
         branch.isCommerce ? Icons.storefront : Icons.warehouse_outlined,
         color: branch.isCommerce ? Theme.of(context).primaryColor : Colors.grey,

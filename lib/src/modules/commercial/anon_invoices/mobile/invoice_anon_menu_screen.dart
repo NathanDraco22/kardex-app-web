@@ -40,7 +40,52 @@ Future<void> showInvoiceAnonMenuScreen(
 }
 
 class ViewController extends ChangeNotifier {
+  ViewController({
+    required this.saleItems,
+    this.discountType,
+    this.discountValue = 0,
+  }) {
+    recalculateInvoiceTotals();
+  }
+
   String description = '';
+  final List<SaleItem> saleItems;
+  final DiscountType? discountType;
+  final int discountValue;
+
+  InvoiceTotalsResult? _totals;
+
+  List<SaleItem> get saleItemsWithTotals {
+    final totals = _totals;
+    if (totals == null) return saleItems;
+    return [
+      for (var index = 0; index < saleItems.length; index++)
+        saleItems[index].copyWith(
+          subTotal: totals.lines[index].subTotal,
+          totalDiscount: totals.lines[index].totalDiscount,
+          total: totals.lines[index].total,
+        ),
+    ];
+  }
+
+  int get totalCost => saleItemsWithTotals.fold<int>(0, (sum, item) => sum + item.lineCost);
+
+  int get itemDiscounts => _totals?.itemDiscounts ?? 0;
+
+  int get invoiceDiscountAmount => _totals?.invoiceDiscount ?? 0;
+
+  int get totalAmount => _totals?.total ?? 0;
+
+  void recalculateInvoiceTotals() {
+    _totals = InvoiceTotalsPolicy.calculate(
+      InvoiceTotalsInput.fromSaleItems(
+        saleItems: saleItems,
+        discountType: discountType,
+        discountValue: discountValue,
+        roundUp: InvoiceRounding.isEnabled,
+      ),
+    );
+  }
 }
 
 class InvoiceClientMenuScreen extends StatelessWidget {
@@ -136,7 +181,11 @@ class _BodyState extends State<_Body> {
 
   @override
   void initState() {
-    viewController = ViewController();
+    viewController = ViewController(
+      saleItems: widget.saleItems,
+      discountType: widget.discountType,
+      discountValue: widget.discountValue,
+    );
     super.initState();
   }
 
@@ -261,8 +310,10 @@ class _SendButton extends StatelessWidget {
       builder: (context, _) {
         return PrimaryMenuButton(
           onPressed: () async {
+            viewController.recalculateInvoiceTotals();
+            final saleItems = viewController.saleItemsWithTotals;
             final trackingError = SaleTrackingPolicy.validateDocument(
-              widget.saleItems,
+              saleItems,
             );
             if (trackingError != null) {
               await DialogManager.showErrorDialog(context, trackingError);
@@ -271,29 +322,13 @@ class _SendButton extends StatelessWidget {
 
             if (!await ShiftGuard.ensureShiftReady(context)) return;
             if (!context.mounted) return;
-            final saleItems = widget.saleItems;
             final totalCost = saleItems.fold<int>(
               0,
-              (previousValue, element) => previousValue + element.lineCost,
+              (sum, item) => sum + item.lineCost,
             );
-
-            final itemsNet = saleItems.fold<int>(
-              0,
-              (previousValue, element) => previousValue + element.total,
-            );
-            final itemsDisc = saleItems.fold<int>(
-              0,
-              (previousValue, element) => previousValue + element.totalDiscount,
-            );
-            var invDisc = DiscountType.calculateDiscountAmount(
-              type: widget.discountType,
-              discountValue: widget.discountValue,
-              baseAmount: itemsNet,
-            );
-            if (InvoiceRounding.isEnabled) {
-              invDisc = InvoiceRounding.roundDownToWholeUnit(invDisc);
-            }
-            final total = (itemsNet - invDisc).clamp(0, itemsNet);
+            final itemsDisc = viewController.itemDiscounts;
+            final invDisc = viewController.invoiceDiscountAmount;
+            final total = viewController.totalAmount;
 
             final authState = getIt<AuthCubit>().state;
             if (authState is! Authenticated) throw Exception("User or branch not found");

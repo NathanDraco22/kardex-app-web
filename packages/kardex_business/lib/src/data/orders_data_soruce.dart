@@ -79,20 +79,28 @@ class OrdersDataSource with HttpService {
     Map<String, dynamic>? paymentDetail,
     Map<String, dynamic>? fiscalData,
     Map<String, dynamic>? clientInfo,
+    String? discountType,
+    int? discountValue,
+    bool overrideDiscount = false,
   }) async {
     final uri = HttpTools.generateUri("$_endpoint/make-invoice/$orderId");
     final headers = HttpTools.generateAuthHeaders();
+    final body = <String, dynamic>{
+      'shiftId': ?shiftId,
+      'paymentType': ?paymentType,
+      'bankReference': ?bankReference,
+      'bankAccountId': ?bankAccountId,
+      'paymentDetail': ?paymentDetail,
+      'fiscalData': ?fiscalData,
+      'clientInfo': ?clientInfo,
+    };
+    if (overrideDiscount) {
+      body['discountType'] = discountType;
+      body['discountValue'] = discountValue ?? 0;
+    }
     final res = await postQuery(
       uri,
-      {
-        'shiftId': ?shiftId,
-        'paymentType': ?paymentType,
-        'bankReference': ?bankReference,
-        'bankAccountId': ?bankAccountId,
-        'paymentDetail': ?paymentDetail,
-        'fiscalData': ?fiscalData,
-        'clientInfo': ?clientInfo,
-      },
+      body,
       headers: headers,
     );
     return res;

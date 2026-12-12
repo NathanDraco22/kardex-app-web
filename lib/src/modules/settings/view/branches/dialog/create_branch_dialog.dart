@@ -14,6 +14,7 @@ import 'package:latlong2/latlong.dart';
 Future<BranchInDb?> showCreateBranchPriceDialog(
   BuildContext context, {
   BranchInDb? branch,
+  required bool canChangeCommerce,
 }) async {
   final writeCubit = context.read<WriteBranchCubit>();
   final readCubit = context.read<ReadBranchCubit>();
@@ -24,22 +25,30 @@ Future<BranchInDb?> showCreateBranchPriceDialog(
       builder: (context) {
         return MultiBlocProvider(
           providers: [
-          BlocProvider.value(value: writeCubit),
-          BlocProvider.value(value: readCubit),
-        ],
-        child: CreateProductPriceDialog(
-          branch: branch,
-        ),
-      );
-    },
-  ),
-);
+            BlocProvider.value(value: writeCubit),
+            BlocProvider.value(value: readCubit),
+          ],
+          child: CreateProductPriceDialog(
+            branch: branch,
+            canChangeCommerce: canChangeCommerce,
+          ),
+        );
+      },
+    ),
+  );
 }
 
 class CreateProductPriceDialog extends StatefulWidget {
-  const CreateProductPriceDialog({super.key, this.branch});
+  const CreateProductPriceDialog({
+    super.key,
+    this.branch,
+    required this.canChangeCommerce,
+  });
 
   final BranchInDb? branch;
+
+  /// Solo el usuario root puede alternar el carácter comercial.
+  final bool canChangeCommerce;
 
   @override
   State<CreateProductPriceDialog> createState() => _CreateProductPriceDialogState();
@@ -266,27 +275,30 @@ class _CreateProductPriceDialogState extends State<CreateProductPriceDialog> {
 
                             const SizedBox(height: 12),
 
-                            SwitchListTile(
-                              contentPadding: EdgeInsets.zero,
-                              value: _isCommerce,
-                              title: const Text(
-                                "Sucursal Comercial",
-                                style: TextStyle(fontWeight: FontWeight.w500),
+                            if (widget.canChangeCommerce) ...[
+                              const SizedBox(height: 12),
+                              SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                value: _isCommerce,
+                                title: const Text(
+                                  "Sucursal Comercial",
+                                  style: TextStyle(fontWeight: FontWeight.w500),
+                                ),
+                                subtitle: const Text(
+                                  "Determina si esta sucursal opera como punto de venta / comercio",
+                                ),
+                                secondary: Icon(
+                                  _isCommerce ? Icons.storefront : Icons.warehouse_outlined,
+                                  color: _isCommerce ? Theme.of(context).primaryColor : Colors.grey,
+                                ),
+                                onChanged: (value) {
+                                  setState(() {
+                                    _isCommerce = value;
+                                    creationMap['isCommerce'] = value;
+                                  });
+                                },
                               ),
-                              subtitle: const Text(
-                                "Determina si esta sucursal opera como punto de venta / comercio",
-                              ),
-                              secondary: Icon(
-                                _isCommerce ? Icons.storefront : Icons.warehouse_outlined,
-                                color: _isCommerce ? Theme.of(context).primaryColor : Colors.grey,
-                              ),
-                              onChanged: (value) {
-                                setState(() {
-                                  _isCommerce = value;
-                                  creationMap['isCommerce'] = value;
-                                });
-                              },
-                            ),
+                            ],
 
                             const SizedBox(height: 12),
                           ],

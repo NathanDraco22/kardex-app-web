@@ -71,6 +71,16 @@ lib/src/modules/commercial/
   - Con “Sin Preferencia” (`usePreferredPrice = false`) no modifica los ítems ni el nivel; los productos nuevos conservan el `selectedPriceLevel` vigente. Con ajustes aún no cargados tampoco reprecia. `clear()` reinicia el nivel a `1`.
   - La tabla web y la pantalla móvil usan `controller.selectedPriceLevel` para abrir el buscador de productos; no leen `selectedClient.defaultPriceLevel` directamente. El mismo controlador se reutiliza en cotizaciones (`proforma`).
 
+#### Totales y redondeo (`InvoiceTotalsPolicy`)
+
+- **Policy:** `packages/kardex_business/lib/src/core/policies/invoices/invoice_totals_policy.dart`; calcula subtotales, descuentos y total en micro-centavos y reparte los residuales entre líneas. Ver [`invoice_totals_policy.md`](../invoice_totals_policy.md).
+- **Recálculo:** `InvoiceTotalsRecalculator` (`lib/src/modules/commercial/shared/invoice_totals_recalculator.dart`) es el mixin compartido por `SaleTerminalViewController`, `AnonInvoiceViewController` y `ClientInvoiceViewController`. Cada mutación de importes llama a `recalculateInvoiceTotals()` y luego notifica a los listeners.
+- **Overlays:** `CommercialProductResult.applyInvoiceTotals(...)` expone `subTotal`, `totalDiscount` y `total` calculados por la policy; `clearInvoiceTotals()` los limpia al cambiar precio, cantidad, unidad o descuento. `requestedDiscountType` / `requestedDiscountValue` separan el descuento solicitado del calculado.
+- **Facturas anónimas móvil:** `saleItemsWithTotals` construye las líneas ajustadas que se envían al `CreateInvoice`, al total de costo y al cálculo fiscal/pago.
+- **Cotizaciones/proformas:** `_buildUpdatedOrder` recalcula líneas, `total` y `totalCost` al agregar, editar o eliminar productos.
+- **Modo legado:** la bandera `roundUpInvoiceTotals` activa el modo de unidades enteras; pedidos y cotizaciones usan siempre el modo normal.
+- **IVA:** la policy no lo calcula; la capa fiscal lo obtiene después a partir de los subtotales normalizados.
+
 ### 2.3. Cotizaciones y Proformas (`proforma` y `current_proforma`)
 - **Propósito:** Permite generar propuestas comerciales y presupuestos sin descontar stock físico del inventario.
 - **Vistas:** `ProformaScreen`. La ruta heredada `proforma-history` (`CurrentProformaScreen`) permanece oculta, sin accesos en Home ni en el menú Comercial.

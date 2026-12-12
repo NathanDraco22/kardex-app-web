@@ -51,6 +51,15 @@ class _ItemCard extends StatelessWidget {
       factor,
       priceUnitFactor: priceFactor,
     );
+    final displayUnitCostText = item.costDecimal != null
+        ? NumberFormatter.convertCentsDecimalToMoneyLike(
+            PurchaseEntryPricingPolicy.toDisplayCostDecimal(
+              item.costDecimal!,
+              factor,
+              priceUnitFactor: priceFactor,
+            ),
+          )
+        : NumberFormatter.convertToMoneyLike(displayUnitCost);
     final totalQuantity =
         item.totalQuantity > 0 ? item.totalQuantity : item.quantity + item.bonusQuantity;
     final costs = PurchaseEntryPricingPolicy.effectiveCostPresentations(
@@ -150,7 +159,7 @@ class _ItemCard extends StatelessWidget {
               Expanded(
                 child: _InfoPill(
                   label: 'Costo',
-                  value: NumberFormatter.convertToMoneyLike(displayUnitCost),
+                  value: displayUnitCostText,
                 ),
               ),
             ],

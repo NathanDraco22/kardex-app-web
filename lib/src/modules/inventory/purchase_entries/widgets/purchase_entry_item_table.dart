@@ -189,6 +189,18 @@ class _ItemRow extends StatelessWidget {
       factor,
       priceUnitFactor: priceFactor,
     );
+    final displayUnitCostText = item.costDecimal != null
+        ? NumberFormatter.convertCentsDecimalToMoneyLike(
+            PurchaseEntryPricingPolicy.toDisplayCostDecimal(
+              item.costDecimal!,
+              factor,
+              priceUnitFactor: priceFactor,
+            ),
+          )
+        : NumberFormatter.convertToMoneyLike(displayUnitCost);
+    final costSubtitleText = factor != priceFactor
+        ? '= ${item.costDecimal != null ? NumberFormatter.convertCentsDecimalToMoneyLike(item.costDecimal!) : NumberFormatter.convertToMoneyLike(item.cost)} / $priceUnitName'
+        : null;
     final totalQuantity =
         item.totalQuantity > 0 ? item.totalQuantity : item.quantity + item.bonusQuantity;
     final costs = PurchaseEntryPricingPolicy.effectiveCostPresentations(
@@ -300,10 +312,8 @@ class _ItemRow extends StatelessWidget {
           Flexible(
             fit: FlexFit.tight,
             child: _MoneyCell(
-              value: displayUnitCost,
-              subtitle: factor != priceFactor
-                  ? '= ${NumberFormatter.convertToMoneyLike(item.cost)} / $priceUnitName'
-                  : null,
+              formattedValue: displayUnitCostText,
+              subtitle: costSubtitleText,
               subtitleFirst: false,
             ),
           ),
@@ -376,7 +386,8 @@ class _CenterText extends StatelessWidget {
 
 class _MoneyCell extends StatelessWidget {
   const _MoneyCell({
-    required this.value,
+    this.value = 0,
+    this.formattedValue,
     this.subtitle,
     this.subtitleFirst = true,
     this.subtitleColor,
@@ -384,6 +395,7 @@ class _MoneyCell extends StatelessWidget {
   });
 
   final int value;
+  final String? formattedValue;
   final String? subtitle;
   final bool subtitleFirst;
   final Color? subtitleColor;
@@ -411,7 +423,7 @@ class _MoneyCell extends StatelessWidget {
         children: [
           if (subtitleFirst && subtitleWidget != null) subtitleWidget,
           Text(
-            NumberFormatter.convertToMoneyLike(value),
+            formattedValue ?? NumberFormatter.convertToMoneyLike(value),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12.5,
