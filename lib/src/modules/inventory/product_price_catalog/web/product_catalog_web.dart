@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/src/cubits/read_product_in_branch/read_product_in_branch_cubit.dart';
 import 'package:kardex_business/kardex_business.dart';
@@ -65,14 +66,27 @@ class _Body extends StatelessWidget {
                       flex: 2,
                       child: SecondaryMenuButton(
                         onPressed: () async {
+                          final useProductVariants =
+                              getIt<AppSettingsCubit>().policy.useProductVariants;
+
                           ProductInDbInBranch? selectedProduct;
                           if (!context.isMobileOrTablet()) {
-                            selectedProduct = await showSearchProductInBranchDialog(context);
+                            selectedProduct = await showSearchProductInBranchDialog(
+                              context,
+                              excludeVariantParents: useProductVariants,
+                            );
                           } else {
                             selectedProduct = await showSearchProductInBranchDelegate(context, false);
                           }
 
                           if (selectedProduct != null && context.mounted) {
+                            if (selectedProduct.isVariantParent && useProductVariants) {
+                              await DialogManager.showInfoDialog(
+                                context,
+                                'Selecciona una variante individual para editar su precio.',
+                              );
+                              return;
+                            }
                             final newProfile = await showProductPriceEditor(context, selectedProduct);
                             if (newProfile != null && context.mounted) {
                               var updatedProduct = selectedProduct.copyWith(saleProfile: newProfile);

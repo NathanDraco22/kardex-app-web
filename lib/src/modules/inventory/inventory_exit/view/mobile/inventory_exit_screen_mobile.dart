@@ -2,10 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kardex_business/kardex_business.dart';
+import 'package:kardex_app_front/src/modules/inventory/inventory_exit/view/inventory_exit_product_actions.dart';
 import 'package:kardex_app_front/src/modules/inventory/inventory_exit/view/mediator.dart';
-import 'package:kardex_app_front/widgets/dialogs/search_products/basic_search/search_product_in_branch_delegate.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
-import 'package:kardex_app_front/widgets/dialogs/inventory_unit_picker.dart';
 
 import 'widgets/app_bar_menu.dart';
 
@@ -28,37 +27,11 @@ class _MobileScaffold extends StatelessWidget {
       floatingActionButton: Visibility(
         visible: MediaQuery.viewInsetsOf(context).bottom == 0.0,
         child: FloatingActionButton.extended(
-          onPressed: () async {
-            final res = await showSearchProductInBranchDelegate(
-              context,
-              true,
-              onlyInventory: true,
-            );
-            if (res == null) return;
-            if (viewController.tableController.rows.length > 99) {
-              if (!context.mounted) return;
-              await DialogManager.showErrorDialog(context, "No se pueden agregar mas de 100 productos");
-              return;
-            }
-            if (!context.mounted) return;
-            final unit = await showInventoryUnitPicker(context, res);
-            if (unit == null) return;
-            final newRow = ProductRow(
-              product: res,
-              quantity: 0,
-              unitaryCost: UnitConversionTool.toDisplayPriceOrCost(
-                res.account.averageCost,
-                unit.conversionFactor,
-                priceUnitFactor: res.priceUnitFactor,
-              ),
-              editableCost: false,
-              haveExpirationDate: false,
-              selectedUnitIndex: unit.unitIndex,
-              conversionFactor: unit.conversionFactor,
-              selectedUnitName: unit.unitName,
-            );
-            viewController.tableController.addRow(newRow);
-          },
+          onPressed: () => addInventoryExitProductAction(
+            context,
+            viewController.tableController,
+            isMobile: true,
+          ),
           label: const Text("Agregar Producto"),
           icon: const Icon(Icons.add),
         ),

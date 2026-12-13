@@ -96,6 +96,7 @@ export 'app_setting/fiscal_settings.dart';
 export 'app_setting/price_labels_settings.dart';
 export 'app_setting/product_feature_scope.dart';
 export 'app_setting/purchase_entry_settings.dart';
+export 'app_setting/variant_attribute_definition.dart';
 export 'bank_account/bank_account_model.dart';
 export 'unit_scale/unit_scale_model.dart';
 export 'shift_model/shift_model.dart';

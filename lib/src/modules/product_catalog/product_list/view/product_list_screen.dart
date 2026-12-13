@@ -5,6 +5,7 @@ import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/src/modules/product_catalog/product_list/cubit/read_product_cubit.dart';
 import 'package:kardex_app_front/src/modules/product_catalog/product_list/cubit/write_product_cubit.dart';
 import 'package:kardex_app_front/src/modules/product_catalog/product_list/dialogs/create_product_dialog.dart';
+import 'package:kardex_app_front/src/modules/product_catalog/product_list/dialogs/manage_product_variants_dialog.dart';
 import 'package:kardex_app_front/src/modules/product_catalog/product_list/view/widgets/products_table.dart';
 
 import 'package:kardex_app_front/widgets/widgets.dart';

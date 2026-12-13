@@ -37,6 +37,9 @@ class _FakeProductsRepository extends ProductsRepository {
     String? branchId,
     ProductType? productType,
     bool? onlyInventory,
+    bool onlyRootProducts = false,
+    bool excludeVariantParents = false,
+    String? parentId,
   }) {
     requestedOffsets.add(offset);
     return _handler(offset, branchId, productType);

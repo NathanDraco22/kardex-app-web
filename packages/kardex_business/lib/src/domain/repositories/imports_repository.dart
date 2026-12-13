@@ -50,6 +50,12 @@ class ImportsRepository {
           fileName: fileName,
           branchId: branchId,
         ),
+      ImportType.jsonInventory =>
+        await importsDataSource.importJsonInventory(
+          bytes: bytes,
+          fileName: fileName,
+          branchId: branchId,
+        ),
       ImportType.clients => await importsDataSource.importClients(
         bytes: bytes,
         fileName: fileName,
@@ -68,5 +74,9 @@ class ImportsRepository {
     };
 
     return ImportResult.fromJson(response);
+  }
+
+  Future<Uint8List> exportInventoryJson(String branchId) {
+    return importsDataSource.exportInventoryJson(branchId);
   }
 }

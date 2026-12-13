@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kardex_app_front/src/cubits/transfers/write_transfer_cubit.dart';
 import 'package:kardex_app_front/src/modules/inventory/create_transfer/mediator.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/widgets/dialogs/selectors/branch_selection_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/search_products/basic_search/search_product_in_branch_delegate.dart';
@@ -53,18 +54,32 @@ class _MobileScaffold extends StatelessWidget {
           visible: MediaQuery.viewInsetsOf(context).bottom == 0.0,
           child: FloatingActionButton.extended(
             onPressed: () async {
+              final useProductVariants =
+                  getIt<AppSettingsCubit>().policy.useProductVariants;
+
               final res = await showSearchProductInBranchDelegate(
                 context,
                 true,
                 onlyInventory: true,
+                onlyRootProducts: useProductVariants,
+                includeChildren: useProductVariants,
               );
-              if (res == null) return;
+              if (res == null || !context.mounted) return;
+
+              if (res.isVariantParent && useProductVariants) {
+                await openTransferVariantsMatrixAction(
+                  context,
+                  mediator.productTableController,
+                  mediator,
+                  res,
+                );
+                return;
+              }
+
               if (mediator.productTableController.rows.length > 99) {
-                if (!context.mounted) return;
                 await DialogManager.showErrorDialog(context, "No se pueden agregar mas de 100 productos");
                 return;
               }
-              if (!context.mounted) return;
               final unit = await showInventoryUnitPicker(context, res);
               if (unit == null) return;
               final newRow = TransferProductRow(

@@ -2,8 +2,9 @@ import 'package:kardex_business/src/data/transfers_data_source.dart';
 import 'package:kardex_business/src/domain/models/transfer/transfer_in_db.dart';
 import 'package:kardex_business/src/domain/query_params/transfer_query_params.dart';
 import 'package:kardex_business/src/domain/responses/list_responses.dart';
+import 'package:kardex_business/src/tools/reactive_repo/reactive_repository.dart';
 
-class TransfersRepository {
+class TransfersRepository with ReactiveRepository<TransferInDb> {
   final TransfersDataSource dataSource;
 
   TransfersRepository(this.dataSource);
@@ -12,6 +13,7 @@ class TransfersRepository {
     final res = await dataSource.createTransfer(transfer.toJson());
 
     final model = TransferInDb.fromJson(res);
+    notifyItemCreated(model);
 
     return model;
   }
@@ -25,12 +27,16 @@ class TransfersRepository {
 
   Future<TransferInDb> receiveTransfer(String id, ReceiveTransferIntent intent) async {
     final res = await dataSource.receiveTransfer(id, intent.toJson());
-    return TransferInDb.fromJson(res);
+    final updated = TransferInDb.fromJson(res);
+    notifyItemUpdated(updated);
+    return updated;
   }
 
   Future<TransferInDb> cancelTransfer(String id, CancelTransferIntent intent) async {
     final res = await dataSource.cancelTransfer(id, intent.toJson());
-    return TransferInDb.fromJson(res);
+    final updated = TransferInDb.fromJson(res);
+    notifyItemUpdated(updated);
+    return updated;
   }
 
   Future<TransferInDb> getTransferById(String id) async {

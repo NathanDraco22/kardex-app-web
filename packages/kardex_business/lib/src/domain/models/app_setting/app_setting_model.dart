@@ -5,6 +5,7 @@ import 'fiscal_settings.dart';
 import 'price_labels_settings.dart';
 import 'product_feature_scope.dart';
 import 'purchase_entry_settings.dart';
+import 'variant_attribute_definition.dart';
 
 class AppSettingModel {
   /// Configuración de respaldo cuando todavía no se cargaron los ajustes.
@@ -41,6 +42,8 @@ class AppSettingModel {
   final bool useExtraPrices;
   final bool useProductName2;
   final String productName2Label;
+  final bool useProductVariants;
+  final List<VariantAttributeDefinition> variantAttributes;
   final PriceLabelsSettings priceLabels;
   final AppCurrency currency;
   final AppCurrency secondaryCurrency;
@@ -93,6 +96,8 @@ class AppSettingModel {
     this.useExtraPrices = false,
     this.useProductName2 = false,
     this.productName2Label = 'Nombre 2',
+    this.useProductVariants = false,
+    this.variantAttributes = const [],
     this.priceLabels = PriceLabelsSettings.defaults,
     this.currency = AppCurrency.nio,
     this.secondaryCurrency = AppCurrency.usd,
@@ -205,6 +210,17 @@ class AppSettingModel {
               Map<String, dynamic>.from(json['fiscal'] as Map),
             )
           : FiscalSettings.defaults,
+      useProductVariants: json['useProductVariants'] as bool? ?? false,
+      variantAttributes: json['variantAttributes'] is List
+          ? (json['variantAttributes'] as List)
+                .whereType<Map>()
+                .map(
+                  (e) => VariantAttributeDefinition.fromJson(
+                    Map<String, dynamic>.from(e),
+                  ),
+                )
+                .toList(growable: false)
+          : const [],
       createdAt: json['createdAt'] as int? ?? 0,
       updatedAt: json['updatedAt'] as int?,
     );
@@ -238,6 +254,8 @@ class AppSettingModel {
       'useExtraPrices': useExtraPrices,
       'useProductName2': useProductName2,
       'productName2Label': productName2Label,
+      'useProductVariants': useProductVariants,
+      'variantAttributes': variantAttributes.map((e) => e.toJson()).toList(),
       'priceLabels': priceLabels.toJson(),
       'currency': currency.code,
       'secondaryCurrency': secondaryCurrency.code,
@@ -293,6 +311,8 @@ class AppSettingModel {
     bool? useExtraPrices,
     bool? useProductName2,
     String? productName2Label,
+    bool? useProductVariants,
+    List<VariantAttributeDefinition>? variantAttributes,
     PriceLabelsSettings? priceLabels,
     AppCurrency? currency,
     AppCurrency? secondaryCurrency,
@@ -358,6 +378,8 @@ class AppSettingModel {
       productName2Label: productName2Label == null
           ? this.productName2Label
           : normalizeProductName2Label(productName2Label),
+      useProductVariants: useProductVariants ?? this.useProductVariants,
+      variantAttributes: variantAttributes ?? this.variantAttributes,
       priceLabels: priceLabels ?? this.priceLabels,
       currency: currency ?? this.currency,
       secondaryCurrency: secondaryCurrency ?? this.secondaryCurrency,
@@ -436,6 +458,8 @@ class UpdateAppSetting {
   final bool? useExtraPrices;
   final bool? useProductName2;
   final String? productName2Label;
+  final bool? useProductVariants;
+  final List<VariantAttributeDefinition>? variantAttributes;
   final PriceLabelsSettings? priceLabels;
   final AppCurrency? currency;
   final AppCurrency? secondaryCurrency;
@@ -485,6 +509,8 @@ class UpdateAppSetting {
     this.useExtraPrices,
     this.useProductName2,
     this.productName2Label,
+    this.useProductVariants,
+    this.variantAttributes,
     this.priceLabels,
     this.currency,
     this.secondaryCurrency,
@@ -586,6 +612,13 @@ class UpdateAppSetting {
     if (productName2Label != null) {
       data['productName2Label'] =
           AppSettingModel.normalizeProductName2Label(productName2Label);
+    }
+    if (useProductVariants != null) {
+      data['useProductVariants'] = useProductVariants;
+    }
+    if (variantAttributes != null) {
+      data['variantAttributes'] =
+          variantAttributes!.map((e) => e.toJson()).toList();
     }
     if (priceLabels != null) {
       data['priceLabels'] = priceLabels!.toJson();

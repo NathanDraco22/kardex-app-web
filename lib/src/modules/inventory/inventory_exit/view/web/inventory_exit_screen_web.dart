@@ -4,10 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/src/modules/inventory/inventory_exit/cubit/write_exit_doc_cubit.dart';
 import 'package:kardex_app_front/widgets/buttons/elevated_ctrl_button.dart';
-import 'package:kardex_app_front/widgets/dialogs/search_products/basic_search/search_product_in_branch_dialog.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
-import 'package:kardex_app_front/widgets/dialogs/inventory_unit_picker.dart';
 
+import '../inventory_exit_product_actions.dart';
 import '../mediator.dart';
 
 part 'sections/content_section.dart';

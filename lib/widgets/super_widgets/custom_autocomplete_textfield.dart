@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kardex_app_front/src/tools/extensiones.dart';
@@ -134,7 +136,16 @@ class _CustomAutocompleteTextfieldState<T> extends State<CustomAutocompleteTextf
               TweenAnimationBuilder(
                 duration: const Duration(milliseconds: 250),
                 curve: Curves.decelerate,
-                tween: SizeTween(begin: textFieldSize, end: textFieldSize * 6),
+                tween: SizeTween(
+                  begin: Size(
+                    textFieldSize.width,
+                    math.max(textFieldSize.height, 60.0),
+                  ),
+                  end: Size(
+                    textFieldSize.width,
+                    math.max(textFieldSize.height * 6, 260.0),
+                  ),
+                ),
                 builder: (context, value, child) {
                   return Positioned(
                     top: globalPosOffset.dy,
@@ -237,11 +248,13 @@ class _InnerSearchTextFieldState<T> extends State<_InnerSearchTextField<T>> {
               setState(() {});
             },
           ),
-          Builder(
-            builder: (context) {
-              if (isSearching) return const LinearProgressIndicator();
-              return Expanded(child: widget.suggestionBuilder(suggestions, close));
-            },
+          Expanded(
+            child: isSearching
+                ? const Align(
+                    alignment: Alignment.topCenter,
+                    child: LinearProgressIndicator(),
+                  )
+                : widget.suggestionBuilder(suggestions, close),
           ),
         ],
       ),

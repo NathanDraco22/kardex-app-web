@@ -1,3 +1,24 @@
+## Variantes de Producto — UI Completa y Operación (2026-12-13)
+
+- **Objetivo:** Implementar la configuración, creación, gestión y operación diaria (ventas, compras, entradas y salidas) de **variantes de producto** en `kardex_app_front` (`main`), documentando el módulo en `wiki/product_variants.md`.
+- **Configuración (`AppSettings`):**
+  - `app_settings_screen.dart`: agregado switch `useProductVariants` (*"Variantes de producto"*) y acceso a `VariantAttributesEditorDialog`.
+  - `variant_attributes_editor_dialog.dart` y `lib/widgets/variants/variant_presets.dart`: CRUD de `VariantAttributeDefinition` + presets rápidos (`kBuiltInVariantPresets`: Ropa, Tallas, Calzado, Colores, Sabores, Tamaño).
+- **Catálogo de productos (`product_list`):**
+  - `write_product_cubit.dart` / `write_product_state.dart`: agregados `createProductWithVariants`, `addVariantsToParent` y `bulkUpdateVariantPrices`.
+  - `form_section.dart`, `create_product_dialog.dart` y `variant_builder_section.dart`: toggle *"Este producto tiene variantes"* con tarjeta resumen compacta y diálogo `showVariantBuilderDialog` (presets en 1 clic, checkboxes *"Código distinto por variante"* apagado por defecto y *"Usar el mismo costo y precio para todas las variantes"* encendido por defecto, navegación por teclado con Tab/Enter/Flechas); eliminado listener duplicado de `WriteProductError` y bloqueado el cambio de `productType` al editar padres/hijos.
+  - `manage_product_variants_dialog.dart`, `products_table.dart`, `product_list_screen_mobile.dart`: acción *"Variantes"* en productos padre para listar hijos, agregar combinaciones (validando límites 100/200) y actualizar precios en lote, refrescando `ReadProductCubit` al cerrar con cambios.
+- **Operación diaria:**
+  - `VariantEntryMatrixDialog` (`lib/widgets/variants/variant_entry_matrix_dialog.dart`): diálogo de entradas con checkbox *"Usar el mismo costo para todas las variantes"* (on por defecto) y navegación por teclado.
+  - `VariantQuantityMatrixDialog` + `VariantCellInput` + `VariantMatrixGrid`: diálogos ampliados (94% de altura, 580 px mínimo en desktop), inputs de 44 px y sombreado `Colors.amber.shade200`.
+  - `sale_terminal`: `ReadTerminalProductCubit` envía `onlyRootProducts: true, includeChildren: true` cuando `useProductVariants == true`; `TerminalProductTile` muestra badge de variantes y stock total; al seleccionar un padre abre `VariantQuantityMatrixDialog` y agrega las variantes al carrito.
+  - `purchase_entries`, `inventory_entry` y `inventory_exit`: `SearchProductInBranchDialog` y `CustomProductSearchDelegate` soportan `onlyRootProducts`/`includeChildren`; `inventory_entry` y `purchase_entries` abren `VariantEntryMatrixDialog`, e `inventory_exit` abre `VariantQuantityMatrixDialog(restrictStock: true)` agregando las líneas automáticamente.
+- **Pruebas y Documentación:**
+  - Creados/actualizados `test/app_settings_variants_test.dart`, `test/create_product_variants_builder_test.dart`, `test/manage_product_variants_dialog_test.dart`, `test/purchase_entry_variants_test.dart`, `test/variant_entry_matrix_dialog_test.dart`, `test/variant_quantity_matrix_dialog_test.dart`, `test/read_terminal_product_cubit_test.dart` y mocks en `test/read_product_cubit_pagination_test.dart`.
+  - Creada ficha `wiki/product_variants.md` y enlazada en `wiki/INDEX.md`.
+- **Verificación:** `flutter analyze --no-pub` (`No issues found!`), `flutter test --no-pub` sobre variantes/terminal (`25 passed`; `5 passed` en matrices tras ajuste visual).
+- **Regla `main`/`lite`:** implementado en `main`; sincronización a `lite` pendiente. Sin commit.
+
 ## BranchPolicy y ocultamiento de controles root (2026-12-11)
 
 - **Objetivo:** replicar en frontend la autorización de sucursales y ocultar los controles que no corresponden al usuario `root`, sin bloquear la edición del resto de los datos.

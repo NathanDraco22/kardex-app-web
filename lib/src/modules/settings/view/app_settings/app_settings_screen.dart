@@ -23,6 +23,7 @@ import 'price_labels_settings_dialog.dart';
 import 'product_name2_label_settings_dialog.dart';
 import 'tax_id_label_settings_dialog.dart';
 import 'tax_settings_dialog.dart';
+import 'widgets/variant_attributes_editor_dialog.dart';
 
 class AppSettingsScreen extends StatelessWidget {
   const AppSettingsScreen({super.key});
@@ -71,6 +72,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   bool _usePriceConditions = false;
   bool _useExtraPrices = false;
   bool _useProductName2 = false;
+  bool _useProductVariants = false;
   AppCurrency _currency = AppCurrency.nio;
   AppCurrency _secondaryCurrency = AppCurrency.usd;
   double _exchangeRate = 0.0;
@@ -139,6 +141,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       _usePriceConditions = settings.usePriceConditions;
       _useExtraPrices = settings.useExtraPrices;
       _useProductName2 = settings.useProductName2;
+      _useProductVariants = settings.useProductVariants;
       _showInvoiceTotalInSecondaryCurrency = settings.showInvoiceTotalInSecondaryCurrency;
       _allowSecondaryCurrencyPayment = settings.allowSecondaryCurrencyPayment;
       _useAbonoReceivedAmount = settings.useAbonoReceivedAmount;
@@ -214,6 +217,7 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
         _usePriceConditions != settings.usePriceConditions ||
         _useExtraPrices != settings.useExtraPrices ||
         _useProductName2 != settings.useProductName2 ||
+        _useProductVariants != settings.useProductVariants ||
         _showInvoiceTotalInSecondaryCurrency != settings.showInvoiceTotalInSecondaryCurrency ||
         _allowSecondaryCurrencyPayment != settings.allowSecondaryCurrencyPayment ||
         _useAbonoReceivedAmount != settings.useAbonoReceivedAmount ||
@@ -322,6 +326,10 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
       useProductName2: changed(
         _useProductName2,
         settings.useProductName2,
+      ),
+      useProductVariants: changed(
+        _useProductVariants,
+        settings.useProductVariants,
       ),
       showInvoiceTotalInSecondaryCurrency: changed(
         _showInvoiceTotalInSecondaryCurrency,
@@ -480,6 +488,94 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
     if (saved == true && mounted) {
       _showSettingsSnackBar("Nombre del campo actualizado");
     }
+  }
+
+  Future<void> _onProductVariantsChanged(bool val) async {
+    if (!val) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Desactivar variantes de producto'),
+          content: const Text(
+            'Los productos padres e hijos existentes conservarán sus registros, '
+            'pero dejarán de agruparse en el POS y en las búsquedas.\n\n'
+            '¿Deseas desactivar las variantes de producto?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Desactivar'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      setState(() => _useProductVariants = false);
+      return;
+    }
+
+    setState(() => _useProductVariants = true);
+
+    final currentAttributes =
+        getIt<AppSettingsCubit>().currentSettings?.variantAttributes ??
+            const [];
+    if (currentAttributes.isNotEmpty || !mounted) return;
+
+    final shouldConfigure = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Configurar atributos sugeridos'),
+        content: const Text(
+          'Aún no tienes atributos de variantes configurados (por ejemplo, '
+          'Talla o Color). ¿Deseas configurar tus atributos o cargar un preset '
+          'ahora?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Más tarde'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Configurar ahora'),
+          ),
+        ],
+      ),
+    );
+    if (shouldConfigure == true && mounted) {
+      await _openVariantAttributesEditorDialog();
+    }
+  }
+
+  Future<void> _openVariantAttributesEditorDialog() async {
+    final cubit = getIt<AppSettingsCubit>();
+    final currentAttributes =
+        cubit.currentSettings?.variantAttributes ?? const [];
+    final result = await showVariantAttributesEditorDialog(
+      context,
+      initialAttributes: currentAttributes,
+    );
+    if (result == null || !mounted) return;
+
+    final success = await cubit.updateSettings(
+      UpdateAppSetting(variantAttributes: result),
+    );
+    if (!mounted) return;
+    _showSettingsSnackBar(
+      success
+          ? "Atributos sugeridos actualizados"
+          : "No se pudieron guardar los atributos sugeridos",
+      isError: !success,
+    );
+  }
+
+  String _variantAttributesSummary(List<VariantAttributeDefinition> attributes) {
+    if (attributes.isEmpty) return "Sin atributos configurados";
+    return attributes.map((a) => a.name).join(', ');
   }
 
   Future<void> _openPriceLabelsSettingsDialog() async {
@@ -2182,6 +2278,52 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                             onTap: isSaving
                                 ? null
                                 : _openProductName2LabelSettingsDialog,
+                          ),
+                        ],
+                        const Divider(height: 1),
+                        SwitchListTile(
+                          secondary: const Icon(
+                            Icons.style_outlined,
+                            color: Colors.teal,
+                          ),
+                          title: const Text(
+                            "Variantes de producto",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: const Text(
+                            "Permite agrupar variantes (ej. Talla, Color) bajo un producto padre con sus propios precios, SKU y existencias.",
+                            style: TextStyle(fontSize: 13, color: Colors.black54),
+                          ),
+                          value: _useProductVariants,
+                          onChanged: isSaving
+                              ? null
+                              : _onProductVariantsChanged,
+                        ),
+                        if (_useProductVariants) ...[
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(
+                              Icons.tune_rounded,
+                              color: Colors.teal,
+                            ),
+                            title: const Text(
+                              "Configurar atributos sugeridos",
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: Text(
+                              _variantAttributesSummary(
+                                appSettingsCubit.currentSettings?.variantAttributes ??
+                                    const [],
+                              ),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Colors.black54,
+                              ),
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: isSaving
+                                ? null
+                                : _openVariantAttributesEditorDialog,
                           ),
                         ],
                         const Divider(height: 1),

@@ -7,6 +7,7 @@ import 'package:kardex_app_front/src/modules/imports/cubit/imports_cubit.dart';
 import 'package:kardex_app_front/src/modules/imports/cubit/imports_state.dart';
 import 'package:kardex_app_front/src/modules/imports/dialogs/import_preview_dialog.dart';
 import 'package:kardex_app_front/src/modules/imports/dialogs/import_result_dialog.dart';
+import 'package:kardex_app_front/src/modules/imports/dialogs/json_inventory_guide_dialog.dart';
 import 'package:kardex_app_front/src/modules/imports/tools/csv_date_normalizer.dart';
 import 'package:kardex_app_front/src/modules/imports/tools/import_templates.dart';
 import 'package:kardex_app_front/src/modules/imports/widgets/import_option_card.dart';
@@ -64,6 +65,7 @@ class _ImportsView extends StatelessWidget {
     return BlocBuilder<ImportsCubit, ImportsState>(
       builder: (context, state) {
         final loadingState = state is ImportsLoading ? state : null;
+        final isExporting = state is ImportsExportLoading;
 
         return Scaffold(
           appBar: const MenuAppBar(title: "Importaciones CSV"),
@@ -83,6 +85,11 @@ class _ImportsView extends StatelessWidget {
                       _buildCard(context, ImportType.initialInventory, loadingState),
                       _buildCard(context, ImportType.inventory, loadingState),
                       _buildCard(context, ImportType.branchInventory, loadingState),
+                      _buildCard(context, ImportType.jsonInventory, loadingState),
+                      _ExportInventoryJsonCard(
+                        isBusy: isExporting,
+                        onExport: () => _exportInventoryJson(context),
+                      ),
                       const MenuSectionDivider(title: "Catálogos"),
                       _buildCard(context, ImportType.clients, loadingState),
                       _buildCard(context, ImportType.suppliers, loadingState),
@@ -108,6 +115,7 @@ class _ImportsView extends StatelessWidget {
     final config = _ImportCardConfig.forType(type);
     final template = ImportTemplates.forType(type);
     final isBusy = loadingState?.type == type;
+    final isJson = type == ImportType.jsonInventory;
 
     return ImportOptionCard(
       title: config.title,
@@ -117,15 +125,19 @@ class _ImportsView extends StatelessWidget {
       accentColor: config.accentColor,
       badgeLabel: config.badgeLabel,
       warning: config.warning,
+      structureLabel: isJson ? "Campos del JSON" : "Columnas del CSV",
+      importButtonLabel: isJson ? "Importar JSON" : "Importar CSV",
       isBusy: isBusy,
       onImport: () => _pickAndImport(context, type),
       onDownloadTemplate: () => _downloadTemplate(context, type),
+      onShowGuide: isJson ? () => showJsonInventoryGuideDialog(context) : null,
+      guideButtonLabel: "Ver guía y JSON de muestra",
     );
   }
 
   Future<void> _pickAndImport(BuildContext context, ImportType type) async {
     final cubit = context.read<ImportsCubit>();
-    if (cubit.state is ImportsLoading) {
+    if (cubit.state is ImportsLoading || cubit.state is ImportsExportLoading) {
       return;
     }
 
@@ -144,14 +156,16 @@ class _ImportsView extends StatelessWidget {
     final config = _ImportCardConfig.forType(type);
     final branchId = authCubit.currentBranchId;
     final branchName = requiresBranch ? currentBranch?.name : null;
+    final isJson = type == ImportType.jsonInventory;
+    final expectedExtension = isJson ? "json" : "csv";
 
     FilePickerResult? pickerResult;
 
     try {
       pickerResult = await FilePicker.pickFiles(
-        dialogTitle: "Seleccionar ${config.title} (CSV)",
+        dialogTitle: "Seleccionar ${config.title} (${expectedExtension.toUpperCase()})",
         type: FileType.custom,
-        allowedExtensions: const ["csv"],
+        allowedExtensions: [expectedExtension],
         withData: true,
       );
     } catch (error) {
@@ -188,11 +202,11 @@ class _ImportsView extends StatelessWidget {
       return;
     }
 
-    if (!file.name.toLowerCase().endsWith(".csv")) {
+    if (!file.name.toLowerCase().endsWith(".$expectedExtension")) {
       if (!context.mounted) return;
       await DialogManager.showErrorDialog(
         context,
-        "El archivo debe ser de formato .csv.",
+        "El archivo debe ser de formato .$expectedExtension.",
       );
       return;
     }
@@ -250,7 +264,7 @@ class _ImportsView extends StatelessWidget {
       final state = cubit.state;
       final message = state is ImportsError
           ? state.message
-          : "No se pudo analizar el archivo CSV.";
+          : "No se pudo analizar el archivo ${expectedExtension.toUpperCase()}.";
       await ImportResultDialog.showError(context, message: message);
       return;
     }
@@ -301,10 +315,16 @@ class _ImportsView extends StatelessWidget {
     final template = ImportTemplates.forType(type);
 
     try {
-      final savedPath = await CsvExportTool.saveCsvContent(
-        fileName: template.fileName,
-        content: template.content,
-      );
+      final savedPath = type == ImportType.jsonInventory
+          ? await ImportTemplates.saveJsonContent(
+              fileName: template.fileName,
+              content: template.content,
+              dialogTitle: "Guardar plantilla JSON",
+            )
+          : await CsvExportTool.saveCsvContent(
+              fileName: template.fileName,
+              content: template.content,
+            );
 
       if (!context.mounted || savedPath == null) return;
 
@@ -319,6 +339,61 @@ class _ImportsView extends StatelessWidget {
       await DialogManager.showErrorDialog(
         context,
         "No se pudo descargar la plantilla: $error",
+      );
+    }
+  }
+
+  Future<void> _exportInventoryJson(BuildContext context) async {
+    final cubit = context.read<ImportsCubit>();
+    if (cubit.state is ImportsLoading || cubit.state is ImportsExportLoading) {
+      return;
+    }
+
+    final authCubit = getIt<AuthCubit>();
+    final currentBranch = authCubit.currentBranch;
+    if (currentBranch == null) {
+      await DialogManager.showErrorDialog(
+        context,
+        "Selecciona una sucursal antes de exportar el inventario.",
+      );
+      return;
+    }
+
+    final branchId = authCubit.currentBranchId;
+    final bytes = await cubit.exportInventoryJson(branchId);
+
+    if (!context.mounted) return;
+
+    if (bytes == null) {
+      final state = cubit.state;
+      final message = state is ImportsExportError
+          ? state.message
+          : "No se pudo exportar el inventario JSON.";
+      await DialogManager.showErrorDialog(context, message);
+      return;
+    }
+
+    try {
+      final fileName = "inventory_$branchId.json";
+      final savedPath = await ImportTemplates.saveJsonBytes(
+        fileName: fileName,
+        bytes: bytes,
+        dialogTitle: "Exportar inventario (JSON)",
+      );
+
+      if (!context.mounted || savedPath == null) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text("Inventario exportado en $fileName."),
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      await DialogManager.showErrorDialog(
+        context,
+        "No se pudo guardar el archivo JSON: $error",
       );
     }
   }
@@ -376,6 +451,18 @@ class _ImportCardConfig {
         warning:
             "Identifica productos existentes por 'code' (o 'name' + 'brandName'). "
             "No crea productos nuevos y requiere que el producto no tenga existencias previas en esta sucursal.",
+      ),
+      ImportType.jsonInventory => const _ImportCardConfig(
+        title: "Inventario Completo (JSON)",
+        description:
+            "Carga productos completos con variantes, ejes, unidades extra, "
+            "imágenes, stock, costos y precios desde un archivo JSON.",
+        badgeLabel: "JSON / Variantes",
+        icon: Icons.data_object_rounded,
+        accentColor: Color(0xFF0D9488),
+        warning:
+            "Soporta productos simples y productos con variantes. Descarga la "
+            "plantilla JSON de ejemplo o exporta el inventario de una sucursal como base.",
       ),
       ImportType.clients => const _ImportCardConfig(
         title: "Importar clientes",
@@ -585,6 +672,120 @@ class _LoadingOverlay extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ExportInventoryJsonCard extends StatelessWidget {
+  const _ExportInventoryJsonCard({
+    required this.isBusy,
+    required this.onExport,
+  });
+
+  final bool isBusy;
+  final VoidCallback onExport;
+
+  @override
+  Widget build(BuildContext context) {
+    const accentColor = Color(0xFF0F766E);
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppThemeTokens.cardBg,
+        borderRadius: AppThemeTokens.borderRadiusLg,
+        border: Border.all(color: AppThemeTokens.borderLight),
+        boxShadow: AppThemeTokens.subtleCardShadow(accent: accentColor),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: accentColor.withValues(alpha: 0.12),
+                borderRadius: AppThemeTokens.borderRadiusMd,
+                border: Border.all(
+                  color: accentColor.withValues(alpha: 0.22),
+                ),
+              ),
+              child: const Icon(
+                Icons.file_download_rounded,
+                color: accentColor,
+                size: 25,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          "Exportar Inventario (JSON)",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0F172A),
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      AppStatusBadge(
+                        label: "Respaldo JSON",
+                        color: accentColor,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    "Descarga el inventario completo de la sucursal activa "
+                    "en formato JSON (productos, variantes, imágenes, unidades "
+                    "extra, stock, costos y precios).",
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.grey.shade600,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    onPressed: isBusy ? null : onExport,
+                    icon: isBusy
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.download_rounded, size: 18),
+                    label: Text(
+                      isBusy ? "Exportando..." : "Exportar Inventario (JSON)",
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accentColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

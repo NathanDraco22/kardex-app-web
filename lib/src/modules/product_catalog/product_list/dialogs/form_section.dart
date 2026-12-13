@@ -25,6 +25,8 @@ class _FormContentState extends State<_FormContent> {
   late TextEditingController _initialCostController;
   late TextEditingController _customTaxRateController;
   late ProductType _selectedType;
+  bool _hasVariants = false;
+  VariantBuilderResult? _variantResult;
 
   String tagField = "";
 
@@ -109,6 +111,9 @@ class _FormContentState extends State<_FormContent> {
         widget.creationMap['trackExpirationAndBatchInInvoice'] = false;
         widget.creationMap['trackUniqueIdInSale'] = false;
       }
+      if (nextType != ProductType.item) {
+        _hasVariants = false;
+      }
     });
   }
 
@@ -136,6 +141,20 @@ class _FormContentState extends State<_FormContent> {
     widget.creationMap['unitName'] = _unitController.text.trim();
     widget.creationMap['productType'] = _selectedType.apiValue;
     if (!widget.formKey.currentState!.validate()) return;
+
+    final isCreatingVariants =
+        widget.currentProduct == null &&
+        _hasVariants &&
+        _selectedType == ProductType.item;
+    if (isCreatingVariants &&
+        (_variantResult == null || !_variantResult!.isValid)) {
+      DialogManager.showErrorDialog(
+        context,
+        _variantResult?.validationError ??
+            'Define al menos un eje y una variante válida.',
+      );
+      return;
+    }
 
     final activeBranchId = _activeBranchId();
     final activeBranchName = _activeBranchName();
@@ -190,7 +209,22 @@ class _FormContentState extends State<_FormContent> {
       if (!mounted) return;
       widget.creationMap['image'] = imageUrl ?? "";
 
-      if (widget.currentProduct == null) {
+      if (widget.currentProduct == null &&
+          _hasVariants &&
+          _selectedType == ProductType.item) {
+        widget.creationMap['isVariantParent'] = true;
+        widget.creationMap['variantAxes'] = _variantResult!.axes;
+        final parent = CreateProduct.fromJson(widget.creationMap);
+        final request = CreateProductWithVariantsRequest(
+          parent: parent,
+          variants: _variantResult!.variants,
+          branchId: activeBranchId.isNotEmpty ? activeBranchId : null,
+          defaultSalePrice1: _variantResult!.defaultSalePrice1,
+        );
+        writeCubit.createProductWithVariants(request);
+      } else if (widget.currentProduct == null) {
+        widget.creationMap['isVariantParent'] = false;
+        widget.creationMap['variantAxes'] = const <String>[];
         final createProduct = CreateProduct.fromJson(widget.creationMap);
         final priceDouble = double.tryParse(_initialPriceController.text.trim().replaceAll(',', '')) ?? 0.0;
         final costDouble = double.tryParse(_initialCostController.text.trim().replaceAll(',', '')) ?? 0.0;
@@ -294,6 +328,18 @@ class _FormContentState extends State<_FormContent> {
               branchName: _activeBranchName(),
               imageProvider: _currentImageProvider,
               onImageIntent: _onImageIntent,
+              hasVariants: _hasVariants,
+              variantResult: _variantResult,
+              onHasVariantsChanged: (value) {
+                setState(() {
+                  _hasVariants = value;
+                });
+              },
+              onVariantsChanged: (result) {
+                setState(() {
+                  _variantResult = result;
+                });
+              },
             ),
 
             const SizedBox(height: 24),
@@ -363,6 +409,18 @@ class _FormContentState extends State<_FormContent> {
               branchName: _activeBranchName(),
               imageProvider: _currentImageProvider,
               onImageIntent: _onImageIntent,
+              hasVariants: _hasVariants,
+              variantResult: _variantResult,
+              onHasVariantsChanged: (value) {
+                setState(() {
+                  _hasVariants = value;
+                });
+              },
+              onVariantsChanged: (result) {
+                setState(() {
+                  _variantResult = result;
+                });
+              },
             ),
           ),
         ],
@@ -388,6 +446,10 @@ class _InnerContent extends StatelessWidget {
     required this.branchName,
     required this.imageProvider,
     required this.onImageIntent,
+    required this.hasVariants,
+    required this.variantResult,
+    required this.onHasVariantsChanged,
+    required this.onVariantsChanged,
   });
 
   final _FormContent widget;
@@ -405,11 +467,15 @@ class _InnerContent extends StatelessWidget {
   final String branchName;
   final ImageProvider? imageProvider;
   final void Function(ImageSelectorIntent intent) onImageIntent;
+  final bool hasVariants;
+  final VariantBuilderResult? variantResult;
+  final ValueChanged<bool> onHasVariantsChanged;
+  final ValueChanged<VariantBuilderResult> onVariantsChanged;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 350,
+      width: context.isMobile() ? null : 350,
       child: Column(
         children: [
           Center(
@@ -422,10 +488,42 @@ class _InnerContent extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          ProductTypeSelector(
-            selectedType: selectedType,
-            onChanged: onTypeChanged,
-          ),
+          if (widget.currentProduct?.isVariantParent == true ||
+              widget.currentProduct?.parentId != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.blueGrey.shade50,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.blueGrey.shade200),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.lock_outline,
+                    size: 16,
+                    color: Colors.blueGrey.shade700,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      widget.currentProduct?.isVariantParent == true
+                          ? 'Producto padre de variantes: siempre es inventariable.'
+                          : 'Variante de producto: hereda el tipo inventariable del padre.',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Colors.blueGrey.shade900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            ProductTypeSelector(
+              selectedType: selectedType,
+              onChanged: onTypeChanged,
+            ),
           if (!selectedType.tracksInventory) ...[
             const SizedBox(height: 8),
             Container(
@@ -468,6 +566,9 @@ class _InnerContent extends StatelessWidget {
             autofocus: true,
             onEditingComplete: () => FocusScope.of(context).nextFocus(),
             initialValue: widget.currentProduct?.name,
+            onChanged: (value) {
+              widget.creationMap['name'] = value.trim();
+            },
             validator: (value) {
               if (value == null || value.isEmpty) return "Campo requerido";
               widget.creationMap['name'] = value.trim();
@@ -685,6 +786,148 @@ class _InnerContent extends StatelessWidget {
               ),
             ),
           ],
+
+          if (widget.currentProduct == null && selectedType == ProductType.item)
+            Builder(
+              builder: (context) {
+                final appSettingsCubit = context.watch<AppSettingsCubit>();
+                final settingsPolicy = appSettingsCubit.policy;
+                if (!settingsPolicy.useProductVariants) {
+                  return const SizedBox.shrink();
+                }
+                final isConfigured =
+                    variantResult != null && variantResult!.isValid;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      key: const ValueKey('product_has_variants_toggle'),
+                      value: hasVariants,
+                      tileColor: Colors.indigo.shade50.withValues(alpha: 0.5),
+                      title: const Text('Este producto tiene variantes'),
+                      subtitle: const Text(
+                        'Crea un producto padre con combinaciones por eje (ej. Talla, Color).',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      onChanged: onHasVariantsChanged,
+                    ),
+                    if (hasVariants) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: isConfigured
+                              ? Colors.indigo.shade50.withValues(alpha: 0.35)
+                              : Colors.amber.shade50.withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isConfigured
+                                ? Colors.indigo.shade200
+                                : Colors.amber.shade300,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (isConfigured) ...[
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.style_outlined,
+                                    size: 18,
+                                    color: Colors.indigo.shade700,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      variantResult!.axes.join(' × '),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13.5,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${variantResult!.variants.length} variantes configuradas',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: Colors.grey.shade800,
+                                ),
+                              ),
+                              if (variantResult!.defaultSalePrice1 != null &&
+                                  variantResult!.defaultSalePrice1! > 0) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Precio base: ${NumberFormatter.convertFromCentsToUnitsCurrency(variantResult!.defaultSalePrice1!)}',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                ),
+                              ],
+                            ] else ...[
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.info_outline,
+                                    size: 18,
+                                    color: Colors.amber.shade800,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Expanded(
+                                    child: Text(
+                                      'Aún no has configurado las variantes.',
+                                      style: TextStyle(fontSize: 12.5),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            const SizedBox(height: 10),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor:
+                                    Theme.of(context).colorScheme.primary,
+                              ),
+                              onPressed: () async {
+                                final result = await showVariantBuilderDialog(
+                                  context,
+                                  parentName:
+                                      (widget.creationMap['name'] as String?) ??
+                                          '',
+                                  parentCode: codeController.text.trim(),
+                                  suggestedAttributes:
+                                      appSettingsCubit.policy.variantAttributes,
+                                  initialResult: variantResult,
+                                );
+                                if (result != null && context.mounted) {
+                                  onVariantsChanged(result);
+                                }
+                              },
+                              icon: Icon(
+                                isConfigured
+                                    ? Icons.edit_outlined
+                                    : Icons.tune_rounded,
+                                size: 18,
+                              ),
+                              label: Text(
+                                isConfigured
+                                    ? 'Editar variantes'
+                                    : 'Configurar variantes',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              },
+            ),
 
           const SizedBox(height: 16),
           ProductFiscalFields(

@@ -91,32 +91,43 @@ class _AnonInvoiceTableState extends State<AnonInvoiceTable> {
                         icon: Icons.add,
                         label: "Agregar Producto",
                         onPressed: () async {
-                          final res = await showSearchProductCommercialDialog(
-                            context,
-                            isDirectSale: !_trackingEnabled,
-                          );
+                          final results =
+                              await showSearchProductsCommercialDialog(
+                                context,
+                                isDirectSale: !_trackingEnabled,
+                              );
                           if (!context.mounted) return;
-                          if (res == null) return;
-                          // La venta directa agrega la fila sin cantidad para
-                          // capturarla luego en la tabla.
-                          if (res.product.tracksInventory &&
-                              (res.product.account.availableStock <= 0 ||
-                                  res.baseQuantity > res.product.account.availableStock)) {
-                            DialogManager.showInfoDialog(
-                              context,
-                              "No hay stock disponible",
-                            );
-                            return;
+                          if (results == null || results.isEmpty) return;
+                          final allowNegativeStock = getIt<AppSettingsCubit>()
+                              .policy
+                              .allowNegativeStock;
+                          for (final res in results) {
+                            // La venta directa agrega la fila sin cantidad para
+                            // capturarla luego en la tabla.
+                            if (!allowNegativeStock &&
+                                res.product.tracksInventory &&
+                                (res.product.account.availableStock <= 0 ||
+                                    res.baseQuantity >
+                                        res.product.account.availableStock)) {
+                              await DialogManager.showInfoDialog(
+                                context,
+                                "No hay stock disponible para ${res.product.name}",
+                              );
+                              if (!context.mounted) return;
+                              continue;
+                            }
+                            final trackingError = widget.controller
+                                .validateTracking(res);
+                            if (trackingError != null) {
+                              await DialogManager.showErrorDialog(
+                                context,
+                                trackingError,
+                              );
+                              if (!context.mounted) return;
+                              continue;
+                            }
+                            widget.controller.addItem(res);
                           }
-                          final trackingError = widget.controller.validateTracking(res);
-                          if (trackingError != null) {
-                            await DialogManager.showErrorDialog(
-                              context,
-                              trackingError,
-                            );
-                            return;
-                          }
-                          widget.controller.addItem(res);
                         },
                       ),
                     ],

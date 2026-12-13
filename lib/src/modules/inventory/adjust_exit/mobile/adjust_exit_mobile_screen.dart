@@ -26,18 +26,31 @@ class _MobileScaffold extends StatelessWidget {
         visible: MediaQuery.viewInsetsOf(context).bottom == 0.0,
         child: FloatingActionButton.extended(
           onPressed: () async {
+            final useProductVariants =
+                getIt<AppSettingsCubit>().policy.useProductVariants;
+
             final res = await showSearchProductInBranchDelegate(
               context,
               true,
               onlyInventory: true,
+              onlyRootProducts: useProductVariants,
+              includeChildren: useProductVariants,
             );
-            if (res == null) return;
+            if (res == null || !context.mounted) return;
+
+            if (res.isVariantParent && useProductVariants) {
+              await _openAdjustExitVariantsMatrixAction(
+                context,
+                viewController.tableController,
+                res,
+              );
+              return;
+            }
+
             if (viewController.tableController.rows.length > 99) {
-              if (!context.mounted) return;
               await DialogManager.showErrorDialog(context, "No se pueden agregar mas de 100 productos");
               return;
             }
-            if (!context.mounted) return;
             final unit = await showInventoryUnitPicker(context, res);
             if (unit == null) return;
             final newRow = ProductRow(

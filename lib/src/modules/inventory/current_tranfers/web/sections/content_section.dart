@@ -8,101 +8,195 @@ class _ContentSection extends StatelessWidget {
     final cubit = context.watch<ReadTransfersCubit>();
     final state = cubit.state;
     final filterType = cubit.currentFilterType;
+    final currentBranchId = getIt<AuthCubit>().currentBranchId;
 
     return Card(
-      child: Column(
-        children: [
-          Builder(
-            builder: (context) {
-              if (state is ReadTransfersLoading) {
-                return const LinearProgressIndicator();
-              }
-              return const SizedBox.shrink();
-            },
-          ),
-          Builder(
-            builder: (context) {
-              if (state is! ReadTransfersSuccess) {
-                if (state is ReadTransfersError) {
-                  return Center(child: Text("Error: ${state.message}"));
-                }
-                return const SizedBox.shrink();
-              }
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Builder(
+        builder: (context) {
+          if (state is ReadTransfersLoading || state is ReadTransfersInitial) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
 
-              final transfers = state.transfers;
+          if (state is ReadTransfersError) {
+            return AppEmptyState(
+              icon: Icons.error_outline_rounded,
+              title: 'No se pudieron cargar las transferencias',
+              subtitle: state.message,
+              accentColor: AppThemeTokens.danger,
+              actionLabel: 'Reintentar',
+              actionIcon: Icons.refresh_rounded,
+              onAction: () => cubit.loadPaginatedTransfers(currentBranchId),
+            );
+          }
 
-              if (transfers.isEmpty) {
-                return const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(20.0),
-                    child: Text("No hay transferencias"),
-                  ),
-                );
-              }
+          final successState = state as ReadTransfersSuccess;
+          final transfers = successState.transfers;
 
-              final isSent = filterType == TransferFilterType.sent;
-              final branchColumnTitle = isSent ? "Destino" : "Origen";
+          if (transfers.isEmpty) {
+            return AppEmptyState(
+              icon: Icons.swap_horiz_rounded,
+              title: 'Sin transferencias',
+              subtitle: 'No hay transferencias registradas para los filtros seleccionados.',
+              accentColor: AppThemeTokens.teal,
+              actionLabel: 'Nueva Transferencia',
+              actionIcon: Icons.add_rounded,
+              onAction: () => _openCreateTransfer(context),
+            );
+          }
 
-              return Expanded(
-                child: BasicTableListView(
-                  itemCount: transfers.length,
-                  columns: [
-                    BasicTableColumn(
-                      label: const Text("Fecha", style: TextStyle(fontWeight: FontWeight.bold)),
-                      flex: 1,
-                    ),
-                    BasicTableColumn(
-                      label: Text(branchColumnTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      flex: 2,
-                    ),
-                    BasicTableColumn(
-                      label: const Text("Doc", style: TextStyle(fontWeight: FontWeight.bold)),
-                      flex: 1,
-                    ),
+          final branchColumnTitle = switch (filterType) {
+            TransferFilterType.all => 'Sucursal',
+            TransferFilterType.sent => 'Destino',
+            TransferFilterType.received => 'Origen',
+          };
 
-                    BasicTableColumn(
-                      label: const Text("Estado", style: TextStyle(fontWeight: FontWeight.bold)),
-                      flex: 1,
-                    ),
-                  ],
-                  rowBuilder: (context, index) {
-                    final transfer = transfers[index];
-                    final date = DateTimeTool.formatddMMyy(DateTime.fromMillisecondsSinceEpoch(transfer.createdAt));
+          return Column(
+            children: [
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () => cubit.loadPaginatedTransfers(currentBranchId),
+                  child: BasicTableListView(
+                    itemCount: transfers.length,
+                    columns: [
+                      BasicTableColumn(
+                        label: const Text('Fecha', style: TextStyle(fontWeight: FontWeight.bold)),
+                        flex: 1,
+                      ),
+                      BasicTableColumn(
+                        label: const Text('Dirección', style: TextStyle(fontWeight: FontWeight.bold)),
+                        flex: 1,
+                      ),
+                      BasicTableColumn(
+                        label: Text(branchColumnTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        flex: 2,
+                      ),
+                      BasicTableColumn(
+                        label: const Text('Doc', style: TextStyle(fontWeight: FontWeight.bold)),
+                        flex: 1,
+                      ),
+                      BasicTableColumn(
+                        label: const Text('Estado', style: TextStyle(fontWeight: FontWeight.bold)),
+                        flex: 1,
+                      ),
+                    ],
+                    rowBuilder: (context, index) {
+                      final transfer = transfers[index];
+                      final date = DateTimeTool.formatddMMyy(
+                        DateTime.fromMillisecondsSinceEpoch(transfer.createdAt),
+                      );
+                      final isOutgoing = transfer.origin == currentBranchId;
+                      final branchName = resolveCounterpartyBranchName(transfer, currentBranchId);
 
-                    final branchId = isSent ? transfer.destination : transfer.origin;
-                    String branchName;
-                    try {
-                      branchName = getIt<AuthCubit>().getBranchById(branchId).name;
-                    } catch (_) {
-                      branchName = "Desconocido ($branchId)";
-                    }
+                      Color rowColor = RowColorTool.getRowColor(index);
+                      if (successState.updatedTransferIds.contains(transfer.id)) {
+                        rowColor = Colors.blue.shade100;
+                      } else if (successState.newTransferIds.contains(transfer.id)) {
+                        rowColor = Colors.yellow.shade200;
+                      }
 
-                    Color rowColor = RowColorTool.getRowColor(index);
-
-                    return BasicTableRow(
-                      color: rowColor,
-                      onTap: () async {
-                        await showTransferDetailScreen(context, transfer);
-                        if (context.mounted) {
-                          cubit.loadPaginatedTransfers(getIt<AuthCubit>().currentBranchId);
-                        }
-                      },
-                      cells: [
-                        BasicTableCell(content: Text(date)),
-                        BasicTableCell(content: Text(branchName)),
-
-                        BasicTableCell(content: Text(transfer.docNumber)),
-                        BasicTableCell(
-                          content: TranferStatusBadge(
-                            status: transfer.status,
+                      return BasicTableRow(
+                        color: rowColor,
+                        onTap: () => showTransferDetailScreen(context, transfer),
+                        cells: [
+                          BasicTableCell(content: Text(date)),
+                          BasicTableCell(
+                            content: Align(
+                              alignment: Alignment.centerLeft,
+                              child: TransferDirectionBadge(isOutgoing: isOutgoing),
+                            ),
                           ),
-                        ),
-                      ],
-                    );
-                  },
+                          BasicTableCell(content: Text(branchName)),
+                          BasicTableCell(content: Text(transfer.docNumber)),
+                          BasicTableCell(
+                            content: Align(
+                              alignment: Alignment.centerLeft,
+                              child: TranferStatusBadge(status: transfer.status),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
-              );
-            },
+              ),
+              _TableFooter(
+                count: transfers.length,
+                isLastPage: cubit.isLastPage,
+                isLoadingMore: successState.isLoadingMore,
+                loadMoreError: successState.loadMoreError,
+                onLoadMore: () => cubit.getNextPage(currentBranchId),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _TableFooter extends StatelessWidget {
+  const _TableFooter({
+    required this.count,
+    required this.isLastPage,
+    required this.isLoadingMore,
+    required this.loadMoreError,
+    required this.onLoadMore,
+  });
+
+  final int count;
+  final bool isLastPage;
+  final bool isLoadingMore;
+  final String? loadMoreError;
+  final VoidCallback onLoadMore;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        border: Border(top: BorderSide(color: Colors.grey.shade200)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            'Total Transferencias: $count',
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+              color: Color(0xFF475569),
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (loadMoreError != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Text(
+                    'Error al cargar más',
+                    style: TextStyle(fontSize: 12, color: Colors.red.shade700),
+                  ),
+                ),
+              if (!isLastPage)
+                TextButton.icon(
+                  onPressed: isLoadingMore ? null : onLoadMore,
+                  icon: isLoadingMore
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.expand_more_rounded, size: 18),
+                  label: Text(isLoadingMore ? 'Cargando...' : 'Cargar más'),
+                ),
+            ],
           ),
         ],
       ),

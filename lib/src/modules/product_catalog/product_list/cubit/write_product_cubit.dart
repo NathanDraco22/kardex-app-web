@@ -49,6 +49,53 @@ class WriteProductCubit extends Cubit<WriteProductState> {
     }
   }
 
+  Future<void> createProductWithVariants(
+    CreateProductWithVariantsRequest body,
+  ) async {
+    emit(WriteProductInProgress());
+    try {
+      final product = await productsRepository.createProductWithVariants(body);
+      emit(WriteProductSuccess(product));
+      emit(WriteProductInitial());
+    } catch (error) {
+      emit(WriteProductError(error.toString()));
+    }
+  }
+
+  Future<void> addVariantsToParent(
+    String parentId,
+    AddVariantsToParentRequest body,
+  ) async {
+    emit(WriteProductInProgress());
+    try {
+      final product = await productsRepository.addVariantsToParent(
+        parentId,
+        body,
+      );
+      emit(WriteProductSuccess(product));
+      emit(WriteProductInitial());
+    } catch (error) {
+      emit(WriteProductError(error.toString()));
+    }
+  }
+
+  Future<void> bulkUpdateVariantPrices(
+    String parentId,
+    BulkUpdateVariantPricesRequest body,
+  ) async {
+    emit(WriteProductInProgress());
+    try {
+      final variants = await productsRepository.bulkUpdateVariantPrices(
+        parentId,
+        body,
+      );
+      emit(BulkUpdateVariantPricesSuccess(variants));
+      emit(WriteProductInitial());
+    } catch (error) {
+      emit(WriteProductError(error.toString()));
+    }
+  }
+
   Future<void> updateProduct(String productId, UpdateProduct updateProduct) async {
     emit(WriteProductInProgress());
     try {

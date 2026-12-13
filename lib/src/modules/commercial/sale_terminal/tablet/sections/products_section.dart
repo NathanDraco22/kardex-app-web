@@ -31,6 +31,14 @@ class _TabletProductsSectionState extends State<_TabletProductsSection> {
 
   void _quickAdd(BuildContext context, ProductInDbInBranch product) {
     final viewController = SaleTerminalTabletMediator.of(context).viewController;
+    if (product.isVariantParent) {
+      openVariantMatrixForParent(
+        context,
+        parentProduct: product,
+        viewController: viewController,
+      );
+      return;
+    }
     final result = CommercialProductResult(
       product: product,
       defaultPriceLevel: viewController.selectedPriceLevel,
@@ -52,6 +60,14 @@ class _TabletProductsSectionState extends State<_TabletProductsSection> {
 
   Future<void> _openProduct(BuildContext context, ProductInDbInBranch product) async {
     final viewController = SaleTerminalTabletMediator.of(context).viewController;
+    if (product.isVariantParent) {
+      await openVariantMatrixForParent(
+        context,
+        parentProduct: product,
+        viewController: viewController,
+      );
+      return;
+    }
     final res = await showCommercialProductDialog(
       context,
       product: product,

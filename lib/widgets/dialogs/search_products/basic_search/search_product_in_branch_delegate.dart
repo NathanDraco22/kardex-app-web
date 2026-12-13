@@ -10,6 +10,8 @@ Future<ProductInDbInBranch?> showSearchProductInBranchDelegate(
   BuildContext context,
   bool useAverageCost, {
   bool onlyInventory = false,
+  bool onlyRootProducts = false,
+  bool includeChildren = false,
 }) async {
   return await Navigator.push<ProductInDbInBranch?>(
     context,
@@ -17,6 +19,8 @@ Future<ProductInDbInBranch?> showSearchProductInBranchDelegate(
       builder: (context) => CustomProductSearchDelegate(
         useAverageCost: useAverageCost,
         onlyInventory: onlyInventory,
+        onlyRootProducts: onlyRootProducts,
+        includeChildren: includeChildren,
       ),
     ),
   );
@@ -27,9 +31,13 @@ class CustomProductSearchDelegate extends StatefulWidget {
     super.key,
     required this.useAverageCost,
     this.onlyInventory = false,
+    this.onlyRootProducts = false,
+    this.includeChildren = false,
   });
   final bool useAverageCost;
   final bool onlyInventory;
+  final bool onlyRootProducts;
+  final bool includeChildren;
 
   @override
   State<CustomProductSearchDelegate> createState() => _CustomProductSearchDelegateState();
@@ -65,6 +73,8 @@ class _CustomProductSearchDelegateState extends State<CustomProductSearchDelegat
                               value,
                               branchId,
                               onlyInventory: widget.onlyInventory ? true : null,
+                              onlyRootProducts: widget.onlyRootProducts,
+                              includeChildren: widget.includeChildren,
                             );
                         isSearching = false;
                         setState(() {});

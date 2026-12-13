@@ -46,6 +46,9 @@ class _FakeProductsRepository extends ProductsRepository {
 
   int getAllCalls = 0;
   int searchCalls = 0;
+  final List<ProductQueryParams> capturedQueryParams = [];
+  final List<({bool onlyRootProducts, bool includeChildren})>
+      capturedSearchVariantFlags = [];
 
   Future<List<ProductInDbInBranch>> Function(
     ProductQueryParams queryParams,
@@ -63,6 +66,7 @@ class _FakeProductsRepository extends ProductsRepository {
     String branchId,
   ) async {
     getAllCalls++;
+    capturedQueryParams.add(queryParams);
     if (onGetAll != null) {
       return onGetAll!(queryParams, branchId);
     }
@@ -75,8 +79,16 @@ class _FakeProductsRepository extends ProductsRepository {
     String branchId, {
     ProductType? productType,
     bool? onlyInventory,
+    bool onlyRootProducts = false,
+    bool excludeVariantParents = false,
+    String? parentId,
+    bool includeChildren = false,
   }) async {
     searchCalls++;
+    capturedSearchVariantFlags.add((
+      onlyRootProducts: onlyRootProducts,
+      includeChildren: includeChildren,
+    ));
     if (onSearch != null) {
       return onSearch!(keyword, branchId);
     }
@@ -220,5 +232,41 @@ void main() {
       expect(products, hasLength(1));
       expect(products.first.id, 'ab-0');
     });
+
+    test(
+      'envia onlyRootProducts e includeChildren en true cuando useProductVariantsProvider es true',
+      () async {
+        final variantsCubit = ReadTerminalProductCubit(
+          productsRepository: repo,
+          branchId: 'branch-1',
+          useProductVariantsProvider: () => true,
+        );
+        addTearDown(variantsCubit.close);
+
+        final firstPage = List.generate(
+          paginationItems,
+          (i) => _buildProduct('var-$i'),
+        );
+        repo.onGetAll = (params, _) async {
+          if (params.offset == 0) return firstPage;
+          return [_buildProduct('var-next')];
+        };
+        repo.onSearch = (_, _) async => [_buildProduct('var-search')];
+
+        await variantsCubit.loadProducts();
+        await variantsCubit.getNextPagedProducts();
+        await variantsCubit.searchProducts('camisa');
+
+        expect(repo.capturedQueryParams, hasLength(2));
+        for (final params in repo.capturedQueryParams) {
+          expect(params.onlyRootProducts, isTrue);
+          expect(params.includeChildren, isTrue);
+        }
+
+        expect(repo.capturedSearchVariantFlags, hasLength(1));
+        expect(repo.capturedSearchVariantFlags.first.onlyRootProducts, isTrue);
+        expect(repo.capturedSearchVariantFlags.first.includeChildren, isTrue);
+      },
+    );
   });
 }

@@ -904,57 +904,60 @@ class _BodyState extends State<_Body> {
           icon: const Icon(Icons.add),
           label: const Text("Agregar producto"),
           onPressed: () async {
-            CommercialProductResult? commercial;
+            List<CommercialProductResult>? commercials;
             if (context.isMobileOrTablet()) {
-              commercial = await showCommercialProductSearchDelegate(
+              commercials = await showCommercialProductsSearchDelegate(
                 context,
                 restrictStock: false,
               );
             } else {
-              commercial = await showSearchProductCommercialDialog(
+              commercials = await showSearchProductsCommercialDialog(
                 context,
                 restrictStock: false,
               );
             }
 
-            if (commercial == null) return;
+            if (commercials == null || commercials.isEmpty) return;
 
             if (!context.mounted) return;
 
             if (_currentOrder == null) return;
 
             List<SaleItem> newItems = List.from(saleItems);
-            newItems.add(
-              SaleItem(
-                product: ProductItem.fromJson({
-                  ...commercial.product.toJson(),
-                  'unitName': commercial.selectedUnitName.isNotEmpty
+            for (final commercial in commercials) {
+              newItems.add(
+                SaleItem(
+                  product: ProductItem.fromJson({
+                    ...commercial.product.toJson(),
+                    'unitName': commercial.selectedUnitName.isNotEmpty
+                        ? commercial.selectedUnitName
+                        : commercial.product.unitName,
+                  }),
+                  selectedPrice: commercial.selectedPriceLevel,
+                  cost: commercial.product.account.averageCost,
+                  price: commercial.newPrice,
+                  quantity: commercial.baseQuantity,
+                  bonQuantity: 0,
+                  discountPercentage: commercial.discountPercent,
+                  totalDiscount: commercial.totalDiscount,
+                  subTotal: commercial.subTotal,
+                  total: commercial.total,
+                  conversionFactor: commercial.conversionFactor,
+                  priceUnitFactor: commercial.product.priceUnitFactor,
+                  selectedUnitName: commercial.selectedUnitName.isNotEmpty
                       ? commercial.selectedUnitName
                       : commercial.product.unitName,
-                }),
-                selectedPrice: commercial.selectedPriceLevel,
-                cost: commercial.product.account.averageCost,
-                price: commercial.newPrice,
-                quantity: commercial.baseQuantity,
-                bonQuantity: 0,
-                discountPercentage: commercial.discountPercent,
-                totalDiscount: commercial.totalDiscount,
-                subTotal: commercial.subTotal,
-                total: commercial.total,
-                conversionFactor: commercial.conversionFactor,
-                priceUnitFactor: commercial.product.priceUnitFactor,
-                selectedUnitName: commercial.selectedUnitName.isNotEmpty
-                    ? commercial.selectedUnitName
-                    : commercial.product.unitName,
-                standardUnitName: commercial.product.defaultUnitName,
-                standardUnitFactor: commercial.product.defaultUnitFactor,
-                expirationDate: commercial.expirationDate,
-                batchCode: commercial.batchCode,
-                uniqueId: commercial.uniqueId,
-                taxCategory: commercial.product.taxCategory.toSaleTaxCategory(),
-                taxRate: commercial.product.customTaxRate ?? 0.0,
-              ),
-            );
+                  standardUnitName: commercial.product.defaultUnitName,
+                  standardUnitFactor: commercial.product.defaultUnitFactor,
+                  expirationDate: commercial.expirationDate,
+                  batchCode: commercial.batchCode,
+                  uniqueId: commercial.uniqueId,
+                  taxCategory:
+                      commercial.product.taxCategory.toSaleTaxCategory(),
+                  taxRate: commercial.product.customTaxRate ?? 0.0,
+                ),
+              );
+            }
 
             final trackingError = SaleTrackingPolicy.validateDocument(newItems);
             if (trackingError != null) {

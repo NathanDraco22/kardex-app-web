@@ -23,4 +23,5 @@ export 'policies/fiscal/honduras_sar_tax_policy.dart';
 export 'policies/fiscal/honduras_sar_validation_policy.dart';
 export 'policies/inventory/purchase_entry_feature_policy.dart';
 export 'policies/inventory/purchase_entry_pricing_policy.dart';
+export 'policies/products/product_variant_policy.dart';
 export 'policies/receipts/abono_payment_policy.dart';

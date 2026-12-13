@@ -200,11 +200,13 @@ La arquitectura es **Onion + BLoC/Cubit**: la UI consume cubits, los cubits cons
 | Ajustes y solicitudes | Ambas | `lib/src/modules/inventory/adjustment_request/`, `adjust_entry/`, `adjust_exit/` |
 | Transferencias | Ambas | `lib/src/modules/inventory/create_transfer/`, `current_tranfers/` |
 | Productos y precios | Ambas (raíz en `main`, dentro de Inventario en `lite`) | `lib/src/modules/product_catalog/`, `lib/src/modules/inventory/product_inventory_catalog/`, [`modules/product_catalog.md`](./modules/product_catalog.md) |
+| Variantes de producto | `main` | [`product_variants.md`](./product_variants.md), `lib/widgets/variants/`, `lib/src/modules/product_catalog/product_list/dialogs/` |
 | Clientes | Ambas | `lib/src/modules/client_catalog/`, [`modules/client_catalog.md`](./modules/client_catalog.md) |
 | Proveedores | Ambas | `lib/src/modules/suppliers_catalog/`, [`modules/suppliers_catalog.md`](./modules/suppliers_catalog.md) |
 | Gastos | Ambas | `lib/src/modules/expenses/`, [`modules/expenses.md`](./modules/expenses.md) |
 | Finanzas / reportes | Ambas | `lib/src/modules/finance/`, [`modules/finance.md`](./modules/finance.md) |
 | Importaciones CSV | Ambas | `lib/src/modules/imports/`, [`modules/imports.md`](./modules/imports.md) |
+| Importación/Exportación JSON (Full Data) | `main` | [`json_inventory_import_guide.md`](./json_inventory_import_guide.md), `lib/src/modules/imports/` |
 | Configuración / roles | Ambas | `lib/src/modules/settings/`, [`modules/settings.md`](./modules/settings.md) |
 | Home / navegación / atajos | Ambas (menú distinto) | `lib/src/modules/home/`, [`sistema_navegacion.md`](./sistema_navegacion.md) |
 | Estadísticas / proyecciones | `main` | `lib/src/modules/advanced_tools/`, [`modules/advanced_tools.md`](./modules/advanced_tools.md) |

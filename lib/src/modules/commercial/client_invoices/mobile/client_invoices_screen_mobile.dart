@@ -112,34 +112,36 @@ class _RootScaffold extends StatelessWidget {
               return;
             }
 
-            final res = await showCommercialProductSearchDelegate(
+            final results = await showCommercialProductsSearchDelegate(
               context,
               defaultPriceLevel: viewController.selectedPriceLevel,
               preferredUnitType: viewController.isWholesale ? 'max' : 'min',
               restrictStock: isRestrictStock,
               hasClientPricePreference: viewController.hasClientPricePreference,
             );
-            if (res == null) return;
-            if (isRestrictStock &&
-                res.product.tracksInventory &&
-                res.baseQuantity > res.product.account.availableStock) {
-              if (!context.mounted) return;
-              await DialogManager.showErrorDialog(
-                context,
-                "No se puede agregar mas de ${res.product.account.availableStock} unidades",
-              );
-              return;
-            }
-            if (res.baseQuantity <= 0) return;
+            if (results == null || results.isEmpty) return;
+            for (final res in results) {
+              if (isRestrictStock &&
+                  res.product.tracksInventory &&
+                  res.baseQuantity > res.product.account.availableStock) {
+                if (!context.mounted) return;
+                await DialogManager.showErrorDialog(
+                  context,
+                  "No se puede agregar mas de ${res.product.account.availableStock} unidades",
+                );
+                return;
+              }
+              if (res.baseQuantity <= 0) continue;
 
-            final trackingError = viewController.validateTracking(res);
-            if (trackingError != null) {
-              if (!context.mounted) return;
-              await DialogManager.showErrorDialog(context, trackingError);
-              return;
-            }
+              final trackingError = viewController.validateTracking(res);
+              if (trackingError != null) {
+                if (!context.mounted) return;
+                await DialogManager.showErrorDialog(context, trackingError);
+                return;
+              }
 
-            viewController.addItem(res);
+              viewController.addItem(res);
+            }
           },
           label: const Text("Agregar Producto"),
           icon: const Icon(Icons.add),

@@ -11,6 +11,7 @@ import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:kardex_app_front/src/tools/uploaders/image_uploader.dart';
 import 'package:kardex_app_front/src/modules/product_catalog/product_list/cubit/write_product_cubit.dart';
+import 'package:kardex_app_front/src/modules/product_catalog/product_list/dialogs/variant_builder_section.dart';
 
 import 'package:kardex_app_front/widgets/widgets.dart';
 
@@ -115,11 +116,6 @@ class _CreateProductDialogState extends State<CreateProductDialog> {
           await DialogManager.showInfoDialog(context, "Se ha borrado el producto ${state.product.name}");
           if (!context.mounted) return;
           context.pop(state.product);
-        }
-
-        if (state is WriteProductError) {
-          LoadingDialogManager.closeLoadingDialog(context);
-          DialogManager.showErrorDialog(context, state.error);
         }
       },
       child: Form(

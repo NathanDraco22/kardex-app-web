@@ -11,6 +11,7 @@ import 'package:kardex_business/src/domain/models/app_setting/fiscal_settings.da
 import 'package:kardex_business/src/domain/models/app_setting/price_labels_settings.dart';
 import 'package:kardex_business/src/domain/models/app_setting/product_feature_scope.dart';
 import 'package:kardex_business/src/domain/models/app_setting/purchase_entry_settings.dart';
+import 'package:kardex_business/src/domain/models/app_setting/variant_attribute_definition.dart';
 import 'package:kardex_business/src/domain/models/client/client_model.dart';
 import 'package:kardex_business/src/domain/models/invoice/invoice_model.dart';
 import 'package:kardex_business/src/domain/models/product/product_model.dart';
@@ -104,6 +105,13 @@ final class AppSettingsPolicy {
   /// Etiqueta visual configurable del campo `name2` (máximo 16 caracteres).
   String get productName2Label =>
       AppSettingModel.normalizeProductName2Label(settings.productName2Label);
+
+  // ── Variantes de producto ───────────────────────────────────────────────
+
+  bool get useProductVariants => settings.useProductVariants;
+
+  List<VariantAttributeDefinition> get variantAttributes =>
+      settings.variantAttributes;
 
   /// Nivel máximo de precio activo: 6 con precios extra, 4 sin ellos.
   int get maxPriceLevel => useExtraPrices ? 6 : 4;

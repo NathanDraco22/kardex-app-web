@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/widgets/buttons/elevated_ctrl_button.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
@@ -203,41 +205,60 @@ class _ClientInvoiceTableState extends State<ClientInvoiceTable> {
                         label: "Agregar Producto",
                         hotKey: "1",
                         onPressed: () async {
-                          final res = await showSearchProductCommercialDialog(
-                            context,
-                            defaultPriceLevel: widget.controller.selectedPriceLevel,
-                            preferredUnitType: widget.controller.isWholesale ? 'max' : 'min',
-                            restrictStock: widget.restrictStock,
-                            hasClientPricePreference: widget.controller.hasClientPricePreference,
-                          );
+                          final results =
+                              await showSearchProductsCommercialDialog(
+                                context,
+                                defaultPriceLevel:
+                                    widget.controller.selectedPriceLevel,
+                                preferredUnitType: widget.controller.isWholesale
+                                    ? 'max'
+                                    : 'min',
+                                restrictStock: widget.restrictStock,
+                                hasClientPricePreference:
+                                    widget.controller.hasClientPricePreference,
+                              );
 
-                          if (res == null) return;
-                          if (res.quantity <= 0) return;
-                          if (widget.restrictStock &&
-                              res.product.tracksInventory &&
-                              (res.baseQuantity > res.product.account.availableStock ||
-                                  res.product.account.availableStock == 0)) {
-                            if (!context.mounted) return;
-                            await DialogManager.showErrorDialog(
-                              context,
-                              "No se puede agregar mas de ${res.product.account.availableStock} unidades",
-                            );
-                            return;
+                          if (results == null || results.isEmpty) return;
+                          final allowNegativeStock = getIt<AppSettingsCubit>()
+                              .policy
+                              .allowNegativeStock;
+                          var addedAny = false;
+                          for (final res in results) {
+                            if (res.quantity <= 0) continue;
+                            if (widget.restrictStock &&
+                                !allowNegativeStock &&
+                                res.product.tracksInventory &&
+                                (res.baseQuantity >
+                                        res.product.account.availableStock ||
+                                    res.product.account.availableStock == 0)) {
+                              if (!context.mounted) return;
+                              await DialogManager.showErrorDialog(
+                                context,
+                                "No se puede agregar mas de ${res.product.account.availableStock} unidades (${res.product.name})",
+                              );
+                              if (!context.mounted) return;
+                              continue;
+                            }
+
+                            final trackingError = widget.controller
+                                .validateTracking(res);
+                            if (trackingError != null) {
+                              if (!context.mounted) return;
+                              await DialogManager.showErrorDialog(
+                                context,
+                                trackingError,
+                              );
+                              if (!context.mounted) return;
+                              continue;
+                            }
+
+                            widget.controller.addItem(res);
+                            addedAny = true;
                           }
-
-                          final trackingError = widget.controller.validateTracking(res);
-                          if (trackingError != null) {
-                            if (!context.mounted) return;
-                            await DialogManager.showErrorDialog(
-                              context,
-                              trackingError,
-                            );
-                            return;
-                          }
-
-                          widget.controller.addItem(res);
-                          if (!context.mounted) return;
-                          ClientInvoiceWebMediator.of(context).viewController.refresh();
+                          if (!addedAny || !context.mounted) return;
+                          ClientInvoiceWebMediator.of(context)
+                              .viewController
+                              .refresh();
                         },
                       ),
                     ],
