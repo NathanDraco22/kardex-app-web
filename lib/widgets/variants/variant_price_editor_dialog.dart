@@ -602,68 +602,96 @@ class _VariantPriceEditorScreenState extends State<VariantPriceEditorScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SegmentedButton<bool>(
-              segments: [
-                ButtonSegment<bool>(
-                  value: true,
-                  label: Text('Todas las variantes ($totalCount)'),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SegmentedButton<bool>(
+                      segments: [
+                        ButtonSegment<bool>(
+                          value: true,
+                          label: Text('Todas las variantes ($totalCount)'),
+                        ),
+                        const ButtonSegment<bool>(
+                          value: false,
+                          label: Text('Por eje / selección'),
+                        ),
+                      ],
+                      selected: {_applyToAll},
+                      showSelectedIcon: false,
+                      onSelectionChanged: _isSaving
+                          ? null
+                          : (selection) {
+                              if (selection.isNotEmpty) {
+                                setState(() {
+                                  _applyToAll = selection.first;
+                                  _submitError = null;
+                                });
+                                _syncControllersFromSelection();
+                              }
+                            },
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Aplicando a $targetCount de $totalCount variantes',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: targetCount == 0
+                            ? Colors.red.shade700
+                            : Colors.grey.shade700,
+                      ),
+                    ),
+                    if (!_applyToAll) ...[
+                      const SizedBox(height: 12),
+                      _buildAxisChips(context),
+                      const SizedBox(height: 8),
+                      _buildVariantSelectionList(context),
+                    ],
+                  ],
                 ),
-                const ButtonSegment<bool>(
-                  value: false,
-                  label: Text('Por eje / selección'),
-                ),
-              ],
-              selected: {_applyToAll},
-              showSelectedIcon: false,
-              onSelectionChanged: _isSaving
-                  ? null
-                  : (selection) {
-                      if (selection.isNotEmpty) {
-                        setState(() {
-                          _applyToAll = selection.first;
-                          _submitError = null;
-                        });
-                        _syncControllersFromSelection();
-                      }
-                    },
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Aplicando a $targetCount de $totalCount variantes',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: targetCount == 0
-                    ? Colors.red.shade700
-                    : Colors.grey.shade700,
               ),
             ),
-            if (!_applyToAll) ...[
-              const SizedBox(height: 10),
-              _buildAxisChips(context),
-              const SizedBox(height: 8),
-              _buildVariantSelectionList(context),
-            ],
-            const SizedBox(height: 12),
-            _buildReferenceSummaryCard(
-              context,
-              currentPriceText: currentPriceText,
-              avgCostText: avgCostText,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Deja en blanco los niveles que no deseas modificar.',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-            ),
-            const SizedBox(height: 8),
-            _buildPriceFieldsGrid(maxLevel),
-            if (_submitError != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                _submitError!,
-                style: TextStyle(color: Colors.red.shade700, fontSize: 12),
+            const SizedBox(height: 14),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildReferenceSummaryCard(
+                      context,
+                      currentPriceText: currentPriceText,
+                      avgCostText: avgCostText,
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Deja en blanco los niveles que no deseas modificar.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade700,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildPriceFieldsGrid(maxLevel),
+                    if (_submitError != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _submitError!,
+                        style: TextStyle(
+                          color: Colors.red.shade700,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ],
+            ),
           ],
         ),
       ),
