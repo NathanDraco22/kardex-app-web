@@ -73,9 +73,14 @@ class _Body extends StatelessWidget {
                           if (!context.isMobileOrTablet()) {
                             selectedProduct = await showSearchProductInBranchDialog(
                               context,
+                              onlyRootProducts: useProductVariants,
                             );
                           } else {
-                            selectedProduct = await showSearchProductInBranchDelegate(context, false);
+                            selectedProduct = await showSearchProductInBranchDelegate(
+                              context,
+                              false,
+                              onlyRootProducts: useProductVariants,
+                            );
                           }
 
                           if (selectedProduct != null && context.mounted) {

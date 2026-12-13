@@ -6,7 +6,7 @@ import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Abre el diálogo de edición de precios para un producto padre con variantes.
+/// Abre la pantalla de edición de precios para un producto padre con variantes.
 ///
 /// Retorna la lista de variantes actualizadas o `null` si el usuario cancela.
 Future<List<ProductInDbInBranch>?> showVariantPriceEditor(
@@ -21,13 +21,14 @@ Future<List<ProductInDbInBranch>?> showVariantPriceEditor(
     parentProduct: parentProduct,
   );
 
-  return showDialog<List<ProductInDbInBranch>>(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => VariantPriceEditorDialog(
-      parentProduct: parentProduct,
-      productsRepository: repository,
-      branchId: resolvedBranchId,
+  return Navigator.push<List<ProductInDbInBranch>>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => VariantPriceEditorScreen(
+        parentProduct: parentProduct,
+        productsRepository: repository,
+        branchId: resolvedBranchId,
+      ),
     ),
   );
 }
@@ -53,10 +54,13 @@ String? _resolveActiveBranchId({
   return null;
 }
 
-/// Diálogo para actualizar precios por niveles de todas las variantes o de un
-/// subconjunto seleccionado por eje/atributo o manualmente.
-class VariantPriceEditorDialog extends StatefulWidget {
-  const VariantPriceEditorDialog({
+/// Alias de compatibilidad para [VariantPriceEditorScreen].
+typedef VariantPriceEditorDialog = VariantPriceEditorScreen;
+
+/// Pantalla completa para actualizar precios por niveles de todas las variantes
+/// o de un subconjunto seleccionado por eje/atributo o manualmente.
+class VariantPriceEditorScreen extends StatefulWidget {
+  const VariantPriceEditorScreen({
     super.key,
     required this.parentProduct,
     required this.productsRepository,
@@ -70,11 +74,11 @@ class VariantPriceEditorDialog extends StatefulWidget {
   final AppSettingsPolicy? policy;
 
   @override
-  State<VariantPriceEditorDialog> createState() =>
-      _VariantPriceEditorDialogState();
+  State<VariantPriceEditorScreen> createState() =>
+      _VariantPriceEditorScreenState();
 }
 
-class _VariantPriceEditorDialogState extends State<VariantPriceEditorDialog> {
+class _VariantPriceEditorScreenState extends State<VariantPriceEditorScreen> {
   final _formKey = GlobalKey<FormState>();
   final List<TextEditingController> _priceControllers = List.generate(
     6,
@@ -344,63 +348,120 @@ class _VariantPriceEditorDialogState extends State<VariantPriceEditorDialog> {
   @override
   Widget build(BuildContext context) {
     final maxLevel = _policy.maxPriceLevel.clamp(1, 6);
+    final axes = _effectiveAxes();
+    final hasCode = widget.parentProduct.displayCode.isNotEmpty;
 
-    return AlertDialog(
-      title: Row(
-        children: [
-          const Icon(Icons.sell_outlined, size: 22),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Editar precios: ${widget.parentProduct.name}',
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (widget.parentProduct.displayCode.isNotEmpty)
-                  Text(
-                    widget.parentProduct.displayCode,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey.shade600,
-                      fontWeight: FontWeight.normal,
-                    ),
-                  ),
-              ],
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Precios de variantes: ${widget.parentProduct.name}',
+              overflow: TextOverflow.ellipsis,
             ),
+            if (hasCode || axes.isNotEmpty)
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (hasCode)
+                    Text(
+                      'Código: ${widget.parentProduct.displayCode}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                        fontWeight: FontWeight.normal,
+                      ),
+                    ),
+                  if (axes.isNotEmpty)
+                    Text(
+                      'Ejes: ${axes.join(', ')}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                        fontWeight: FontWeight.normal,
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            onPressed: _isSaving ? null : _loadVariants,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Actualizar variantes',
           ),
+          const SizedBox(width: 8),
         ],
       ),
-      content: SizedBox(
-        width: 580,
-        child: _buildBody(context, maxLevel),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: _buildBody(context, maxLevel),
+            ),
+          ),
+        ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancelar'),
+      bottomNavigationBar: _buildBottomBar(context),
+    );
+  }
+
+  Widget _buildBottomBar(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        border: Border(
+          top: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+          ),
         ),
-        FilledButton.icon(
-          onPressed: (_isLoading ||
-                  _loadError != null ||
-                  _variants.isEmpty ||
-                  _isSaving)
-              ? null
-              : _save,
-          icon: _isSaving
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.save_outlined, size: 18),
-          label: Text(_isSaving ? 'Guardando...' : 'Guardar precios'),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed:
+                        _isSaving ? null : () => Navigator.of(context).pop(),
+                    child: const Text('Cancelar'),
+                  ),
+                  const SizedBox(width: 12),
+                  FilledButton.icon(
+                    onPressed: (_isLoading ||
+                            _loadError != null ||
+                            _variants.isEmpty ||
+                            _isSaving)
+                        ? null
+                        : _save,
+                    icon: _isSaving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.save_outlined, size: 18),
+                    label: Text(_isSaving ? 'Guardando...' : 'Guardar precios'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-      ],
+      ),
     );
   }
 
@@ -599,7 +660,7 @@ class _VariantPriceEditorDialogState extends State<VariantPriceEditorDialog> {
 
   Widget _buildVariantSelectionList(BuildContext context) {
     return Container(
-      constraints: const BoxConstraints(maxHeight: 180),
+      constraints: const BoxConstraints(maxHeight: 260),
       decoration: BoxDecoration(
         border: Border.all(color: Colors.grey.shade300),
         borderRadius: BorderRadius.circular(8),

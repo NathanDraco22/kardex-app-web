@@ -40,6 +40,9 @@ class ReadProductInBranchCubit extends Cubit<ReadProductInBranchState> {
         offset: _params.offset + products.length,
         limit: _params.limit,
         branchId: _params.branchId,
+        onlyRootProducts: _params.onlyRootProducts,
+        includeChildren: _params.includeChildren,
+        excludeVariantParents: _params.excludeVariantParents,
       );
 
       emit(ReadProductInBranchSuccess(products: products, editedProducts: []));
@@ -73,6 +76,9 @@ class ReadProductInBranchCubit extends Cubit<ReadProductInBranchState> {
         offset: _params.offset + products.length,
         limit: _params.limit,
         branchId: branchId,
+        onlyRootProducts: _params.onlyRootProducts,
+        includeChildren: _params.includeChildren,
+        excludeVariantParents: _params.excludeVariantParents,
       );
 
       emit(
