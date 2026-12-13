@@ -187,23 +187,29 @@ class _ContentSection extends StatelessWidget {
               ),
 
               BasicTableCell(
-                content: Column(
-                  children: [
-                    Text(
-                      averageCost,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.green.shade900,
-                        fontWeight: FontWeight.bold,
+                content: currentProduct.isVariantParent
+                    ? Text(
+                        '—',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.grey.shade500),
+                      )
+                    : Column(
+                        children: [
+                          Text(
+                            averageCost,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.green.shade900,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            lastCost,
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      lastCost,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
               ),
               BasicTableCell(
                 content: TextButton(
@@ -242,7 +248,7 @@ class _ContentSection extends StatelessWidget {
                     }
                   },
                   child: Text(
-                    price,
+                    currentProduct.isVariantParent ? 'Editar precios' : price,
                     textAlign: TextAlign.center,
                   ),
                 ),
