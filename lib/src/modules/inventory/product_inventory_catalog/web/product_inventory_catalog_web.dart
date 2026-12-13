@@ -73,7 +73,6 @@ class _Body extends StatelessWidget {
                           if (!context.isMobileOrTablet()) {
                             selectedProduct = await showSearchProductInBranchDialog(
                               context,
-                              excludeVariantParents: useProductVariants,
                             );
                           } else {
                             selectedProduct = await showSearchProductInBranchDelegate(context, false);
@@ -81,10 +80,16 @@ class _Body extends StatelessWidget {
 
                           if (selectedProduct != null && context.mounted) {
                             if (selectedProduct.isVariantParent && useProductVariants) {
-                              await DialogManager.showInfoDialog(
+                              final updatedVariants = await showVariantPriceEditor(
                                 context,
-                                'Selecciona una variante individual para editar su inventario y precio.',
+                                selectedProduct,
                               );
+                              if (updatedVariants != null && context.mounted) {
+                                final cubit = context.read<ReadProductInBranchCubit>();
+                                for (final variant in updatedVariants) {
+                                  cubit.markProductAsEdited(variant);
+                                }
+                              }
                               return;
                             }
                             final updatedProduct = await showProductInventoryEditor(context, selectedProduct);

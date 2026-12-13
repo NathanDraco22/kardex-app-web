@@ -97,12 +97,7 @@ class _ContentSection extends StatelessWidget {
 
           return BasicTableRow(
             color: color,
-            onTap: () async {
-              final updatedProduct = await showProductInventoryEditor(context, currentProduct);
-              if (updatedProduct != null && context.mounted) {
-                context.read<ReadProductInBranchCubit>().markProductAsEdited(updatedProduct);
-              }
-            },
+            onTap: () => _openProductEditor(context, currentProduct),
 
             cells: [
               BasicTableCell(
@@ -134,6 +129,31 @@ class _ContentSection extends StatelessWidget {
                                 ProductTypeBadge(
                                   productType: currentProduct.productType,
                                   compact: true,
+                                ),
+                              ],
+                              if (currentProduct.isVariantParent) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primaryContainer,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    'Variantes',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onPrimaryContainer,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ],
@@ -207,10 +227,15 @@ class _ContentSection extends StatelessWidget {
                 ),
               ),
               BasicTableCell(
-                content: Text(
-                  price,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                content: TextButton(
+                  style: TextButton.styleFrom(
+                    textStyle: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  onPressed: () => _openProductEditor(context, currentProduct),
+                  child: Text(
+                    price,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
             ],
@@ -218,5 +243,30 @@ class _ContentSection extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Future<void> _openProductEditor(
+    BuildContext context,
+    ProductInDbInBranch currentProduct,
+  ) async {
+    final useProductVariants = getIt<AppSettingsCubit>().policy.useProductVariants;
+    if (currentProduct.isVariantParent && useProductVariants) {
+      final updatedVariants = await showVariantPriceEditor(
+        context,
+        currentProduct,
+      );
+      if (updatedVariants != null && context.mounted) {
+        final cubit = context.read<ReadProductInBranchCubit>();
+        for (final variant in updatedVariants) {
+          cubit.markProductAsEdited(variant);
+        }
+      }
+      return;
+    }
+
+    final updatedProduct = await showProductInventoryEditor(context, currentProduct);
+    if (updatedProduct != null && context.mounted) {
+      context.read<ReadProductInBranchCubit>().markProductAsEdited(updatedProduct);
+    }
   }
 }
