@@ -93,6 +93,7 @@ class _VariantPriceEditorScreenState extends State<VariantPriceEditorScreen> {
   List<ProductInDbInBranch> _variants = const [];
   bool _applyToAll = true;
   final Set<String> _selectedVariantIds = <String>{};
+  final Set<int> _dirtyLevels = <int>{};
 
   @override
   void initState() {
@@ -141,8 +142,10 @@ class _VariantPriceEditorScreenState extends State<VariantPriceEditorScreen> {
       setState(() {
         _variants = variants;
         _selectedVariantIds.removeWhere((id) => !validIds.contains(id));
+        _dirtyLevels.clear();
         _isLoading = false;
       });
+      _syncControllersFromSelection();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -226,6 +229,7 @@ class _VariantPriceEditorScreenState extends State<VariantPriceEditorScreen> {
         _selectedVariantIds.addAll(ids);
       }
     });
+    _syncControllersFromSelection();
   }
 
   void _toggleVariant(String variantId, bool selected) {
@@ -237,6 +241,58 @@ class _VariantPriceEditorScreenState extends State<VariantPriceEditorScreen> {
         _selectedVariantIds.remove(variantId);
       }
     });
+    _syncControllersFromSelection();
+  }
+
+  int _priceForLevel(ProductInDbInBranch variant, int level) {
+    final profile = variant.saleProfile;
+    return switch (level) {
+      1 => profile.salePrice,
+      2 => profile.salePrice2,
+      3 => profile.salePrice3,
+      4 => profile.salePrice4,
+      5 => profile.salePrice5,
+      6 => profile.salePrice6,
+      _ => 0,
+    };
+  }
+
+  void _syncControllersFromSelection() {
+    final maxLevel = _policy.maxPriceLevel.clamp(1, 6);
+    final targets = _targetVariants;
+    for (var level = 1; level <= maxLevel; level++) {
+      if (_dirtyLevels.contains(level)) continue;
+      final controller = _priceControllers[level - 1];
+      if (targets.isEmpty) {
+        controller.text = '';
+        continue;
+      }
+      final first = _priceForLevel(targets.first, level);
+      final allSame = targets.every((v) => _priceForLevel(v, level) == first);
+      if (allSame && first > 0) {
+        controller.text =
+            NumberFormatter.convertFromCentsToDouble(first).toStringAsFixed(2);
+      } else {
+        controller.text = '';
+      }
+    }
+  }
+
+  String _hintForLevel(int level) {
+    final targets = _targetVariants;
+    if (targets.isEmpty) return 'Sin cambio';
+    final values = targets
+        .map((v) => _priceForLevel(v, level))
+        .toList(growable: false);
+    final first = values.first;
+    final allSame = values.every((v) => v == first);
+    if (!allSame) {
+      return 'Varía: ${_formatCentsRange(values)}';
+    }
+    if (first == 0) {
+      return 'Sin definir';
+    }
+    return 'Sin cambio';
   }
 
   int? _parsePositiveCents(int index, int maxLevel) {
@@ -567,6 +623,7 @@ class _VariantPriceEditorScreenState extends State<VariantPriceEditorScreen> {
                           _applyToAll = selection.first;
                           _submitError = null;
                         });
+                        _syncControllersFromSelection();
                       }
                     },
             ),
@@ -784,14 +841,16 @@ class _VariantPriceEditorScreenState extends State<VariantPriceEditorScreen> {
   }
 
   Widget _buildPriceField(int index) {
+    final level = index + 1;
     return TextFormField(
       controller: _priceControllers[index],
       enabled: !_isSaving,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: const [DecimalTextInputFormatter()],
+      onChanged: (_) => _dirtyLevels.add(level),
       decoration: InputDecoration(
-        labelText: 'Precio ${index + 1}',
-        hintText: 'Sin cambio',
+        labelText: 'Precio $level',
+        hintText: _hintForLevel(level),
         border: const OutlineInputBorder(),
         isDense: true,
       ),
