@@ -122,6 +122,11 @@ ProductInDbInBranch _makeVariant({
   required Map<String, String> attributes,
   required int stock,
   required int salePrice,
+  int salePrice2 = 0,
+  int salePrice3 = 0,
+  int salePrice4 = 0,
+  int salePrice5 = 0,
+  int salePrice6 = 0,
   int averageCost = 500,
 }) {
   final now = DateTime(2026, 12, 1);
@@ -149,9 +154,11 @@ ProductInDbInBranch _makeVariant({
       branchId: 'branch-1',
       productId: id,
       salePrice: salePrice,
-      salePrice2: 0,
-      salePrice3: 0,
-      salePrice4: 0,
+      salePrice2: salePrice2,
+      salePrice3: salePrice3,
+      salePrice4: salePrice4,
+      salePrice5: salePrice5,
+      salePrice6: salePrice6,
     ),
   );
 }
@@ -468,6 +475,159 @@ void main() {
           find.widgetWithText(FilledButton, 'Guardar precios'),
         );
         expect(saveButton.onPressed, isNull);
+      },
+    );
+
+    testWidgets(
+      'precarga todos los niveles compartidos en Precio 1..4 y Precio 1..6 con useExtraPrices',
+      (tester) async {
+        final sharedVariants = [
+          _makeVariant(
+            id: 'v1',
+            code: 'CAM-M-ROJO',
+            attributes: const {'Talla': 'M', 'Color': 'Rojo'},
+            stock: 10,
+            salePrice: 1500,
+            salePrice2: 1400,
+            salePrice3: 1300,
+            salePrice4: 1200,
+            salePrice5: 1100,
+            salePrice6: 1000,
+          ),
+          _makeVariant(
+            id: 'v2',
+            code: 'CAM-L-AZUL',
+            attributes: const {'Talla': 'L', 'Color': 'Azul'},
+            stock: 5,
+            salePrice: 1500,
+            salePrice2: 1400,
+            salePrice3: 1300,
+            salePrice4: 1200,
+            salePrice5: 1100,
+            salePrice6: 1000,
+          ),
+        ];
+
+        final settings6 = AppSettingsCubit(
+          _FakeAppSettingsRepository(
+            AppSettingModel.fromJson({
+              'id': 'Default',
+              'createdAt': 1000,
+              'useExtraPrices': true,
+            }),
+          ),
+        );
+        await settings6.loadSettings();
+        getIt.registerSingleton<AppSettingsCubit>(settings6);
+
+        final repo = _FakeVariantsProductsRepository(initial: sharedVariants);
+        await tester.pumpWidget(
+          _wrapDialog(
+            VariantPriceEditorDialog(
+              parentProduct: _makeParent(),
+              productsRepository: repo,
+              branchId: 'branch-1',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        String fieldText(String label) {
+          final field = tester.widget<TextFormField>(
+            find.widgetWithText(TextFormField, label),
+          );
+          return field.controller!.text;
+        }
+
+        expect(fieldText('Precio 1'), '15.00');
+        expect(fieldText('Precio 2'), '14.00');
+        expect(fieldText('Precio 3'), '13.00');
+        expect(fieldText('Precio 4'), '12.00');
+        expect(fieldText('Precio 5'), '11.00');
+        expect(fieldText('Precio 6'), '10.00');
+
+        await tester.tap(find.text('Guardar precios'));
+        await tester.pumpAndSettle();
+
+        expect(repo.lastBulkRequest, isNotNull);
+        expect(repo.lastBulkRequest!.salePrice1, 1500);
+        expect(repo.lastBulkRequest!.salePrice2, 1400);
+        expect(repo.lastBulkRequest!.salePrice3, 1300);
+        expect(repo.lastBulkRequest!.salePrice4, 1200);
+        expect(repo.lastBulkRequest!.salePrice5, 1100);
+        expect(repo.lastBulkRequest!.salePrice6, 1000);
+      },
+    );
+
+    testWidgets(
+      'deja vacío el nivel con precios distintos mostrando el rango y lo envía como null si no se edita',
+      (tester) async {
+        final mixedVariants = [
+          _makeVariant(
+            id: 'v1',
+            code: 'CAM-M-ROJO',
+            attributes: const {'Talla': 'M', 'Color': 'Rojo'},
+            stock: 10,
+            salePrice: 1500,
+            salePrice2: 10000,
+            salePrice3: 0,
+            salePrice4: 900,
+          ),
+          _makeVariant(
+            id: 'v2',
+            code: 'CAM-M-AZUL',
+            attributes: const {'Talla': 'M', 'Color': 'Azul'},
+            stock: 8,
+            salePrice: 1500,
+            salePrice2: 12000,
+            salePrice3: 0,
+            salePrice4: 900,
+          ),
+        ];
+
+        final repo = _FakeVariantsProductsRepository(initial: mixedVariants);
+        await tester.pumpWidget(
+          _wrapDialog(
+            VariantPriceEditorDialog(
+              parentProduct: _makeParent(),
+              productsRepository: repo,
+              branchId: 'branch-1',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final p1Field = tester.widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Precio 1'),
+        );
+        final p2Field = tester.widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Precio 2'),
+        );
+        final p3Field = tester.widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Precio 3'),
+        );
+        final p4Field = tester.widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Precio 4'),
+        );
+
+        expect(p1Field.controller!.text, '15.00');
+        expect(p2Field.controller!.text, isEmpty);
+        expect(p3Field.controller!.text, isEmpty);
+        expect(p4Field.controller!.text, '9.00');
+
+        final expectedRange =
+            'Varía: ${NumberFormatter.convertToMoneyLike(10000)} – ${NumberFormatter.convertToMoneyLike(12000)}';
+        expect(find.text(expectedRange), findsOneWidget);
+        expect(find.text('Sin definir'), findsOneWidget);
+
+        await tester.tap(find.text('Guardar precios'));
+        await tester.pumpAndSettle();
+
+        expect(repo.lastBulkRequest, isNotNull);
+        expect(repo.lastBulkRequest!.salePrice1, 1500);
+        expect(repo.lastBulkRequest!.salePrice2, isNull);
+        expect(repo.lastBulkRequest!.salePrice3, isNull);
+        expect(repo.lastBulkRequest!.salePrice4, 900);
       },
     );
   });
