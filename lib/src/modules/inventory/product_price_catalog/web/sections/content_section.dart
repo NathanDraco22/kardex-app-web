@@ -130,6 +130,31 @@ class _ContentSection extends StatelessWidget {
                                   compact: true,
                                 ),
                               ],
+                              if (currentProduct.isVariantParent) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primaryContainer,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    'Variantes',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onPrimaryContainer,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                           Row(
@@ -186,6 +211,21 @@ class _ContentSection extends StatelessWidget {
                     textStyle: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   onPressed: () async {
+                    final useProductVariants =
+                        getIt<AppSettingsCubit>().policy.useProductVariants;
+                    if (currentProduct.isVariantParent && useProductVariants) {
+                      final updatedVariants = await showVariantPriceEditor(
+                        context,
+                        currentProduct,
+                      );
+                      if (updatedVariants != null && context.mounted) {
+                        final cubit = context.read<ReadProductInBranchCubit>();
+                        for (final variant in updatedVariants) {
+                          cubit.markProductAsEdited(variant);
+                        }
+                      }
+                      return;
+                    }
                     final newProfile = await showProductPriceEditor(context, currentProduct);
                     if (newProfile != null && context.mounted) {
                       var updatedProduct = currentProduct.copyWith(saleProfile: newProfile);
