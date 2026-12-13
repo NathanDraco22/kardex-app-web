@@ -21,6 +21,7 @@ class _FormContentState extends State<_FormContent> {
   late TextEditingController _altCodeController;
   late TextEditingController _name2Controller;
   late TextEditingController _unitController;
+  late TextEditingController _initialQuantityController;
   late TextEditingController _initialPriceController;
   late TextEditingController _initialCostController;
   late TextEditingController _customTaxRateController;
@@ -53,6 +54,7 @@ class _FormContentState extends State<_FormContent> {
       text: widget.currentProduct?.name2 ??
           (widget.creationMap['name2'] as String? ?? ''),
     );
+    _initialQuantityController = TextEditingController();
     _initialPriceController = TextEditingController();
     _initialCostController = TextEditingController();
     final initialTaxRate = widget.currentProduct?.customTaxRate ??
@@ -87,6 +89,7 @@ class _FormContentState extends State<_FormContent> {
     _altCodeController.dispose();
     _name2Controller.dispose();
     _unitController.dispose();
+    _initialQuantityController.dispose();
     _initialPriceController.dispose();
     _initialCostController.dispose();
     _customTaxRateController.dispose();
@@ -110,6 +113,7 @@ class _FormContentState extends State<_FormContent> {
       if (!nextType.tracksInventory) {
         widget.creationMap['trackExpirationAndBatchInInvoice'] = false;
         widget.creationMap['trackUniqueIdInSale'] = false;
+        _initialQuantityController.clear();
       }
       if (nextType != ProductType.item) {
         _hasVariants = false;
@@ -226,15 +230,18 @@ class _FormContentState extends State<_FormContent> {
         widget.creationMap['isVariantParent'] = false;
         widget.creationMap['variantAxes'] = const <String>[];
         final createProduct = CreateProduct.fromJson(widget.creationMap);
+        final quantityInt = _selectedType.tracksInventory
+            ? (int.tryParse(_initialQuantityController.text.trim()) ?? 0)
+            : 0;
         final priceDouble = double.tryParse(_initialPriceController.text.trim().replaceAll(',', '')) ?? 0.0;
         final costDouble = double.tryParse(_initialCostController.text.trim().replaceAll(',', '')) ?? 0.0;
 
-        if (!_selectedType.tracksInventory && activeBranchId.isNotEmpty && (priceDouble > 0 || costDouble > 0)) {
+        if (activeBranchId.isNotEmpty && (quantityInt > 0 || priceDouble > 0 || costDouble > 0)) {
           final data = CreateProductWithData(
             createProduct: createProduct,
             branchId: activeBranchId,
             inventoryInfo: InventoryInfo(
-              quantity: 0,
+              quantity: quantityInt,
               cost: NumberFormatter.convertFromDoubleToCents(costDouble),
               price: NumberFormatter.convertFromDoubleToCents(priceDouble),
             ),
@@ -320,6 +327,7 @@ class _FormContentState extends State<_FormContent> {
               altCodeController: _altCodeController,
               name2Controller: _name2Controller,
               unitController: _unitController,
+              initialQuantityController: _initialQuantityController,
               initialPriceController: _initialPriceController,
               initialCostController: _initialCostController,
               customTaxRateController: _customTaxRateController,
@@ -401,6 +409,7 @@ class _FormContentState extends State<_FormContent> {
               altCodeController: _altCodeController,
               name2Controller: _name2Controller,
               unitController: _unitController,
+              initialQuantityController: _initialQuantityController,
               initialPriceController: _initialPriceController,
               initialCostController: _initialCostController,
               customTaxRateController: _customTaxRateController,
@@ -438,6 +447,7 @@ class _InnerContent extends StatelessWidget {
     required this.altCodeController,
     required this.name2Controller,
     required this.unitController,
+    required this.initialQuantityController,
     required this.initialPriceController,
     required this.initialCostController,
     required this.customTaxRateController,
@@ -459,6 +469,7 @@ class _InnerContent extends StatelessWidget {
   final TextEditingController altCodeController;
   final TextEditingController name2Controller;
   final TextEditingController unitController;
+  final TextEditingController initialQuantityController;
   final TextEditingController initialPriceController;
   final TextEditingController initialCostController;
   final TextEditingController customTaxRateController;
@@ -728,7 +739,7 @@ class _InnerContent extends StatelessWidget {
             },
           ),
 
-          if (widget.currentProduct == null && !selectedType.tracksInventory) ...[
+          if (widget.currentProduct == null && !hasVariants) ...[
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(12),
@@ -746,7 +757,9 @@ class _InnerContent extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          "Precio y Costo Inicial ($branchName)",
+                          selectedType.tracksInventory
+                              ? "Inventario, Costo y Precio Inicial ($branchName)"
+                              : "Precio y Costo Inicial ($branchName)",
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 12.5,
@@ -759,6 +772,19 @@ class _InnerContent extends StatelessWidget {
                   const SizedBox(height: 8),
                   Row(
                     children: [
+                      if (selectedType.tracksInventory) ...[
+                        Flexible(
+                          child: TitleTextField(
+                            key: const ValueKey("product_initial_quantity"),
+                            title: "Cantidad",
+                            decoration: const InputDecoration(hintText: "0"),
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                            controller: initialQuantityController,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
                       Flexible(
                         child: TitleTextField(
                           key: const ValueKey("service_initial_price"),
@@ -773,7 +799,9 @@ class _InnerContent extends StatelessWidget {
                       Flexible(
                         child: TitleTextField(
                           key: const ValueKey("service_initial_cost"),
-                          title: "Costo Ref. (${NumberFormatter.currencySymbol})",
+                          title: selectedType.tracksInventory
+                              ? "Costo (${NumberFormatter.currencySymbol})"
+                              : "Costo Ref. (${NumberFormatter.currencySymbol})",
                           decoration: const InputDecoration(hintText: "0.00"),
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           inputFormatters: [const DecimalTextInputFormatter()],

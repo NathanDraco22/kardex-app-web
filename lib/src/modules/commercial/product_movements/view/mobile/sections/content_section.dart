@@ -203,7 +203,9 @@ class MovementMobileRow extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         hoverColor: Colors.amber.shade100,
-        onTap: () => showDocumentViewer(context, currentTransaction),
+        onTap: currentTransaction.canOpenDocument
+            ? () => showDocumentViewer(context, currentTransaction)
+            : null,
         child: Ink(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
@@ -248,11 +250,8 @@ class MovementMobileRow extends StatelessWidget {
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                        Text(
-                          "#${currentTransaction.docNumber}",
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w500,
-                          ),
+                        ProductTransactionDocLabel(
+                          transaction: currentTransaction,
                         ),
                       ],
                     ),
