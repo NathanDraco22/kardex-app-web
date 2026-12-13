@@ -188,43 +188,49 @@ class _ContentSection extends StatelessWidget {
               ),
 
               BasicTableCell(
-                content: Column(
-                  children: [
-                    if (currentProduct.tracksInventory)
-                      StockQuantityLabel(
-                        baseStock: currentProduct.account.currentStock,
-                        baseUnitName: currentProduct.unitName,
-                        displayUnitName: currentProduct.defaultUnitName,
-                        displayUnitFactor: currentProduct.defaultUnitFactor,
-                        color: currentProduct.account.currentStock > 0
-                            ? Colors.green.shade900
-                            : Colors.red.shade900,
+                content: currentProduct.isVariantParent
+                    ? Text(
+                        '—',
                         textAlign: TextAlign.center,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        showBase: false,
+                        style: TextStyle(color: Colors.grey.shade500),
                       )
-                    else
-                      Text(
-                        "Ilimitado",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.teal.shade700,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    const SizedBox(height: 12),
+                    : Column(
+                        children: [
+                          if (currentProduct.tracksInventory)
+                            StockQuantityLabel(
+                              baseStock: currentProduct.account.currentStock,
+                              baseUnitName: currentProduct.unitName,
+                              displayUnitName: currentProduct.defaultUnitName,
+                              displayUnitFactor: currentProduct.defaultUnitFactor,
+                              color: currentProduct.account.currentStock > 0
+                                  ? Colors.green.shade900
+                                  : Colors.red.shade900,
+                              textAlign: TextAlign.center,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              showBase: false,
+                            )
+                          else
+                            Text(
+                              "Ilimitado",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.teal.shade700,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          const SizedBox(height: 12),
 
-                    Text(
-                      averageCost,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.green.shade900,
-                        fontWeight: FontWeight.bold,
+                          Text(
+                            averageCost,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.green.shade900,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
               ),
               BasicTableCell(
                 content: TextButton(
@@ -233,7 +239,7 @@ class _ContentSection extends StatelessWidget {
                   ),
                   onPressed: () => _openProductEditor(context, currentProduct),
                   child: Text(
-                    price,
+                    currentProduct.isVariantParent ? 'Editar precios' : price,
                     textAlign: TextAlign.center,
                   ),
                 ),
