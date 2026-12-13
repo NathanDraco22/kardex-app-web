@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/src/cubits/read_product_in_branch/read_product_in_branch_cubit.dart';
 import 'package:kardex_business/kardex_business.dart';
@@ -18,9 +19,20 @@ class ProductPriceCatalogScreen extends StatelessWidget {
       providers: [
         BlocProvider(
           create: (context) {
+            final branchId = getIt<AuthCubit>().currentBranchId;
+            final useProductVariants =
+                getIt<AppSettingsCubit>().policy.useProductVariants;
             return ReadProductInBranchCubit(
               productsRepository: productsRepo,
-            )..getProducts(getIt<AuthCubit>().currentBranchId);
+            )..getProducts(
+                branchId,
+                params: ProductQueryParams(
+                  offset: 0,
+                  limit: 50,
+                  branchId: branchId,
+                  onlyRootProducts: useProductVariants,
+                ),
+              );
           },
         ),
         BlocProvider(
