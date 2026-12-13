@@ -61,6 +61,20 @@ class ImportsCubit extends Cubit<ImportsState> {
     }
   }
 
+  Future<Uint8List?> exportInventoryJson(String branchId) async {
+    emit(const ImportsExportLoading());
+
+    try {
+      final bytes = await importsRepository.exportInventoryJson(branchId);
+      final fileName = "inventory_$branchId.json";
+      emit(ImportsExportSuccess(bytes: bytes, fileName: fileName));
+      return bytes;
+    } catch (error) {
+      emit(ImportsExportError(message: _friendlyMessage(error)));
+      return null;
+    }
+  }
+
   void reset() {
     emit(const ImportsInitial());
   }
@@ -78,6 +92,7 @@ class ImportsCubit extends Cubit<ImportsState> {
         case ImportType.initialInventory:
         case ImportType.inventory:
         case ImportType.branchInventory:
+        case ImportType.jsonInventory:
           break;
       }
     } catch (_) {

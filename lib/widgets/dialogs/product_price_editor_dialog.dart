@@ -211,6 +211,11 @@ class _RootScaffoldState extends State<_RootScaffold> {
               if (!context.mounted) return;
               Navigator.pop(context, state.profile);
             }
+
+            if (state is WriteProductSaleProfileError) {
+              LoadingDialogManager.closeLoadingDialog(context);
+              await DialogManager.showErrorDialog(context, state.error);
+            }
           },
           child: Scaffold(
             appBar: AppBar(

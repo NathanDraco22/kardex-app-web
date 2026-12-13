@@ -60,7 +60,8 @@ class ImportPreviewDialog extends StatelessWidget {
     final hasErrors = !preview.isValid || preview.errors.isNotEmpty;
     final isInventory = preview.importType == "initialInventory" ||
         preview.importType == "inventory" ||
-        preview.importType == "branchInventory";
+        preview.importType == "branchInventory" ||
+        preview.importType == "jsonInventory";
     final isClients = preview.importType == "clients";
     final isAccountsPayable = preview.importType == "accountsPayable";
 
@@ -459,7 +460,9 @@ class ImportPreviewDialog extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            "Corrige los errores indicados en tu archivo CSV antes de importar.",
+            preview.importType == "jsonInventory"
+                ? "Corrige los errores indicados en tu archivo JSON antes de importar."
+                : "Corrige los errores indicados en tu archivo CSV antes de importar.",
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,

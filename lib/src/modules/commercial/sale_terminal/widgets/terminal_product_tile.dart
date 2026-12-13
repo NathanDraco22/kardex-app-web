@@ -48,23 +48,48 @@ class TerminalProductTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stock = product.account.availableStock;
+    final isVariantParent = product.isVariantParent;
+    final activeChildren = isVariantParent
+        ? product.children
+            .where((v) => v.isActive && !v.isDeleted)
+            .toList(growable: false)
+        : const <ProductInDbInBranch>[];
+    final stock = isVariantParent
+        ? ProductVariantPolicy.computeParentTotalStock(product.children)
+        : product.account.availableStock;
     final hasStock = stock > 0;
-    final canSell = !product.tracksInventory || hasStock;
+    final canSell = isVariantParent || !product.tracksInventory || hasStock;
 
     return ListenableBuilder(
       listenable: priceLevelListenable,
       builder: (context, _) {
         final isWholesale = priceLevelListenable.isWholesale;
         final unitFactor = _unitFactor(isWholesale);
-        final price = UnitConversionTool.toDisplayPriceOrCost(
-          _priceForLevel(priceLevelListenable.selectedPriceLevel),
-          unitFactor,
-          priceUnitFactor: product.priceUnitFactor,
-        );
-        final convertedStock = unitFactor > 1 ? stock ~/ unitFactor : stock;
-        final cartItem = priceLevelListenable.items.where((i) => i.product.id == product.id).firstOrNull;
-        final inCartQuantity = cartItem?.quantity ?? 0;
+        final price = isVariantParent
+            ? 0
+            : UnitConversionTool.toDisplayPriceOrCost(
+                _priceForLevel(priceLevelListenable.selectedPriceLevel),
+                unitFactor,
+                priceUnitFactor: product.priceUnitFactor,
+              );
+        final priceRange = isVariantParent
+            ? ProductVariantPolicy.computeParentPriceRange(
+                product.children,
+                priceLevel: priceLevelListenable.selectedPriceLevel,
+              )
+            : null;
+        final convertedStock = isVariantParent
+            ? stock
+            : (unitFactor > 1 ? stock ~/ unitFactor : stock);
+        final inCartQuantity = isVariantParent
+            ? priceLevelListenable.items
+                .where((i) => i.product.parentId == product.id)
+                .fold<double>(0, (sum, i) => sum + i.quantity)
+            : (priceLevelListenable.items
+                    .where((i) => i.product.id == product.id)
+                    .firstOrNull
+                    ?.quantity ??
+                0);
         final isInCart = inCartQuantity > 0;
 
         return Card(
@@ -156,37 +181,106 @@ class TerminalProductTile extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  Flexible(
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                                      textBaseline: TextBaseline.alphabetic,
-                                      children: [
-                                        Text(
-                                          NumberFormatter.convertToMoneyLike(price),
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 15,
-                                            color: Colors.green.shade700,
-                                          ),
+                                  if (isVariantParent)
+                                    Flexible(
+                                      child: Text(
+                                        priceRange == null
+                                            ? 'Por variante'
+                                            : priceRange.isSinglePrice
+                                                ? NumberFormatter.convertToMoneyLike(
+                                                    priceRange.minPrice,
+                                                  )
+                                                : '${NumberFormatter.convertToMoneyLike(priceRange.minPrice)}–${NumberFormatter.convertToMoneyLike(priceRange.maxPrice)}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: priceRange == null ? 12 : 14,
+                                          color: Colors.green.shade700,
                                         ),
-                                        const SizedBox(width: 4),
-                                        Flexible(
-                                          child: UnitDisplayer(
-                                            unitName: _unitName(isWholesale),
-                                            conversionFactor: unitFactor,
-                                            fallbackUnitName: product.unitName,
+                                      ),
+                                    )
+                                  else
+                                    Flexible(
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                                        textBaseline: TextBaseline.alphabetic,
+                                        children: [
+                                          Text(
+                                            NumberFormatter.convertToMoneyLike(price),
                                             style: TextStyle(
-                                              fontSize: 11,
-                                              color: Colors.grey.shade600,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 15,
+                                              color: Colors.green.shade700,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: UnitDisplayer(
+                                              unitName: _unitName(isWholesale),
+                                              conversionFactor: unitFactor,
+                                              fallbackUnitName: product.unitName,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: Colors.grey.shade600,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  const SizedBox(width: 4),
+                                  if (isVariantParent)
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                          decoration: BoxDecoration(
+                                            color: Colors.purple.shade50,
+                                            borderRadius: BorderRadius.circular(4),
+                                            border: Border.all(
+                                              color: Colors.purple.shade200,
+                                              width: 0.5,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            product.children.isNotEmpty
+                                                ? '${activeChildren.length} var.'
+                                                : 'Variantes',
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.purple.shade800,
                                             ),
                                           ),
                                         ),
+                                        if (product.children.isNotEmpty) ...[
+                                          const SizedBox(width: 4),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                            decoration: BoxDecoration(
+                                              color: hasStock ? Colors.blue.shade50 : Colors.red.shade50,
+                                              borderRadius: BorderRadius.circular(4),
+                                              border: Border.all(
+                                                color: hasStock ? Colors.blue.shade200 : Colors.red.shade200,
+                                                width: 0.5,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              NumberFormatter.formatDisplayStock(convertedStock, 1),
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.bold,
+                                                color: hasStock ? Colors.blue.shade800 : Colors.red.shade700,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  if (!product.tracksInventory)
+                                    )
+                                  else if (!product.tracksInventory)
                                     ProductTypeBadge(
                                       productType: product.productType,
                                       compact: true,

@@ -6,8 +6,11 @@ import 'package:kardex_app_front/widgets/dialogs/search_products/widgets/display
 import 'package:kardex_app_front/widgets/dialogs/search_products/commercial/commercial_product_modal.dart';
 import 'package:kardex_app_front/widgets/dialogs/models/commercial_product_result.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/widgets/dialogs/product_in_branch_info_dialog.dart';
+import 'package:kardex_app_front/widgets/dialogs/search_products/commercial/search_product_commercial_dialog.dart';
+import 'package:kardex_app_front/widgets/variants/variant_quantity_matrix_dialog.dart';
 
 Future<CommercialProductResult?> showCommercialProductSearchDelegate(
   BuildContext context, {
@@ -16,18 +19,58 @@ Future<CommercialProductResult?> showCommercialProductSearchDelegate(
   bool restrictStock = true,
   bool hasClientPricePreference = false,
 }) async {
-  return await Navigator.push<CommercialProductResult?>(
+  final results = await showCommercialProductsSearchDelegate(
+    context,
+    defaultPriceLevel: defaultPriceLevel,
+    preferredUnitType: preferredUnitType,
+    restrictStock: restrictStock,
+    hasClientPricePreference: hasClientPricePreference,
+  );
+  if (results == null || results.isEmpty) return null;
+  return results.first;
+}
+
+Future<List<CommercialProductResult>?> showCommercialProductsSearchDelegate(
+  BuildContext context, {
+  int defaultPriceLevel = 1,
+  String preferredUnitType = 'min',
+  bool restrictStock = true,
+  bool hasClientPricePreference = false,
+}) async {
+  return await Navigator.push<List<CommercialProductResult>?>(
     context,
     MaterialPageRoute(
-      builder: (context) => CustomProductSearchDelegate<CommercialProductResult>(
-        onSelect: (ctx, product) => showCommercialProductModal(
-          ctx,
-          product: product,
-          defaultPriceLevel: defaultPriceLevel,
-          preferredUnitType: preferredUnitType,
-          restrictStock: restrictStock,
-          hasClientPricePreference: hasClientPricePreference,
-        ),
+      builder: (context) =>
+          CustomProductSearchDelegate<List<CommercialProductResult>>(
+        defaultPriceLevel: defaultPriceLevel,
+        onSelect: (ctx, product) async {
+          final policy = getIt.isRegistered<AppSettingsCubit>()
+              ? getIt<AppSettingsCubit>().policy
+              : null;
+          final useVariants = policy?.useProductVariants ?? false;
+          if (product.isVariantParent && useVariants) {
+            final selections = await showVariantQuantityMatrixDialog(
+              ctx,
+              parentProduct: product,
+              priceLevel: defaultPriceLevel,
+              restrictStock: restrictStock,
+              allowNegativeStock: policy?.allowNegativeStock ?? false,
+            );
+            if (selections == null || selections.isEmpty) return null;
+            return buildCommercialResultsFromVariantSelections(selections);
+          }
+
+          final single = await showCommercialProductModal(
+            ctx,
+            product: product,
+            defaultPriceLevel: defaultPriceLevel,
+            preferredUnitType: preferredUnitType,
+            restrictStock: restrictStock,
+            hasClientPricePreference: hasClientPricePreference,
+          );
+          if (single == null) return null;
+          return [single];
+        },
       ),
     ),
   );
@@ -50,9 +93,11 @@ class CustomProductSearchDelegate<T> extends StatefulWidget {
   const CustomProductSearchDelegate({
     super.key,
     required this.onSelect,
+    this.defaultPriceLevel = 1,
   });
 
   final Future<T?> Function(BuildContext, ProductInDbInBranch) onSelect;
+  final int defaultPriceLevel;
 
   @override
   State<CustomProductSearchDelegate<T>> createState() => _CustomProductSearchDelegateState<T>();
@@ -84,7 +129,19 @@ class _CustomProductSearchDelegateState<T> extends State<CustomProductSearchDele
                         isSearching = true;
                         setState(() {});
                         final branchId = getIt<AuthCubit>().currentBranchId;
-                        products = await context.read<ProductsRepository>().searchProductInBranch(value, branchId);
+                        final useVariants =
+                            getIt.isRegistered<AppSettingsCubit>() &&
+                            getIt<AppSettingsCubit>().policy.useProductVariants;
+                        products = await context
+                            .read<ProductsRepository>()
+                            .searchProductInBranch(
+                              value,
+                              branchId,
+                              onlyRootProducts: useVariants,
+                              includeChildren: useVariants,
+                              excludeVariantParents: !useVariants,
+                            );
+                        if (!mounted) return;
                         isSearching = false;
                         setState(() {});
                       },
@@ -109,6 +166,7 @@ class _CustomProductSearchDelegateState<T> extends State<CustomProductSearchDele
 
           return _ProductInBranchResultRow(
             product: product,
+            defaultPriceLevel: widget.defaultPriceLevel,
             color: Colors.white,
             onTap: () async {
               final res = await widget.onSelect(context, product);
@@ -126,23 +184,43 @@ class _CustomProductSearchDelegateState<T> extends State<CustomProductSearchDele
 class _ProductInBranchResultRow extends StatelessWidget {
   const _ProductInBranchResultRow({
     required this.product,
+    this.defaultPriceLevel = 1,
     this.color,
     this.onTap,
   });
 
   final ProductInDbInBranch product;
+  final int defaultPriceLevel;
   final Color? color;
   final void Function()? onTap;
 
   @override
   Widget build(BuildContext context) {
-    int value = UnitConversionTool.toDisplayPriceOrCost(
-      product.saleProfile.salePrice,
-      product.defaultUnitFactor,
-      priceUnitFactor: product.priceUnitFactor,
-    );
+    final activeChildren = product.isVariantParent
+        ? product.children
+            .where((v) => v.isActive && !v.isDeleted)
+            .toList(growable: false)
+        : const <ProductInDbInBranch>[];
 
-    String valueToDisplay = NumberFormatter.convertToMoneyLike(value);
+    final String valueToDisplay;
+    if (product.isVariantParent) {
+      final range = ProductVariantPolicy.computeParentPriceRange(
+        activeChildren,
+        priceLevel: defaultPriceLevel,
+      );
+      valueToDisplay = range == null
+          ? '-'
+          : range.isSinglePrice
+              ? NumberFormatter.convertToMoneyLike(range.minPrice)
+              : '${NumberFormatter.convertToMoneyLike(range.minPrice)} – ${NumberFormatter.convertToMoneyLike(range.maxPrice)}';
+    } else {
+      final value = UnitConversionTool.toDisplayPriceOrCost(
+        product.saleProfile.salePrice,
+        product.defaultUnitFactor,
+        priceUnitFactor: product.priceUnitFactor,
+      );
+      valueToDisplay = NumberFormatter.convertToMoneyLike(value);
+    }
 
     return SizedBox(
       height: 110,
@@ -201,7 +279,41 @@ class _ProductInBranchResultRow extends StatelessWidget {
                           ),
                           Flexible(
                             fit: FlexFit.tight,
-                            child: !product.tracksInventory
+                            child: product.isVariantParent
+                                ? Builder(
+                                    builder: (context) {
+                                      final totalStock =
+                                          ProductVariantPolicy.computeParentTotalStock(
+                                            activeChildren,
+                                          );
+                                      return Row(
+                                        children: [
+                                          Text(
+                                            '$totalStock',
+                                            style: TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w600,
+                                              color: totalStock <= 0
+                                                  ? Colors.red
+                                                  : Colors.blue,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            '${activeChildren.length} var.',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  )
+                                : !product.tracksInventory
                                 ? Align(
                                     alignment: Alignment.centerLeft,
                                     child: ProductTypeBadge(

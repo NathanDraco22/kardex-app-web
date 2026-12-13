@@ -51,6 +51,29 @@ class ImportsDataSource with HttpService {
     );
   }
 
+  Future<Map<String, dynamic>> importJsonInventory({
+    required Uint8List bytes,
+    required String fileName,
+    required String branchId,
+  }) {
+    return _importFile(
+      "/json-inventory",
+      bytes: bytes,
+      fileName: fileName,
+      branchId: branchId,
+      mediaType: "application/json",
+    );
+  }
+
+  Future<Uint8List> exportInventoryJson(String branchId) {
+    final uri = HttpTools.generateUri("/exports/inventory-json/$branchId");
+    final headers = HttpTools.generateAuthHeaders();
+    headers["X-Branch"] = branchId;
+    headers["branch-id"] = branchId;
+
+    return getBytesQuery(uri, headers: headers);
+  }
+
   Future<Map<String, dynamic>> importClients({
     required Uint8List bytes,
     required String fileName,
@@ -105,7 +128,7 @@ class ImportsDataSource with HttpService {
       uri,
       bytes,
       fileName: fileName,
-      mediaType: "text/csv",
+      mediaType: type == "jsonInventory" ? "application/json" : "text/csv",
       headers: headers,
       fieldName: "file",
     );
@@ -116,6 +139,7 @@ class ImportsDataSource with HttpService {
     required Uint8List bytes,
     required String fileName,
     String? branchId,
+    String mediaType = "text/csv",
   }) async {
     final uri = HttpTools.generateUri("$_endpoint$path");
     final headers = HttpTools.generateAuthHeaders();
@@ -129,7 +153,7 @@ class ImportsDataSource with HttpService {
       uri,
       bytes,
       fileName: fileName,
-      mediaType: "text/csv",
+      mediaType: mediaType,
       headers: headers,
       fieldName: "file",
     );

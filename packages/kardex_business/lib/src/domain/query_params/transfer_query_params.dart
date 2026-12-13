@@ -4,6 +4,7 @@ class TransferQueryParams {
   final String? status;
   final String? origin;
   final String? destination;
+  final String? branchId;
 
   const TransferQueryParams({
     this.offset = 0,
@@ -11,6 +12,7 @@ class TransferQueryParams {
     this.status,
     this.origin,
     this.destination,
+    this.branchId,
   });
 
   Map<String, String> toQueryMap() {
@@ -20,6 +22,7 @@ class TransferQueryParams {
       'status': ?status,
       'origin': ?origin,
       'destination': ?destination,
+      'branchId': ?branchId,
     };
   }
 }

@@ -9,6 +9,8 @@ import 'package:kardex_app_front/widgets/dialogs/viewers/invoice_viewer.dart';
 import 'package:kardex_app_front/widgets/dialogs/viewers/transfer_viewer.dart';
 
 Future<void> showDocumentViewer(BuildContext context, ProductTransactionInDb currentTransaction) async {
+  if (!currentTransaction.canOpenDocument) return;
+
   switch (currentTransaction.subtype) {
     case TransactionSubType.entry:
       break;
@@ -43,5 +45,45 @@ Future<void> showDocumentViewer(BuildContext context, ProductTransactionInDb cur
         currentTransaction.documentId,
       );
       break;
+  }
+}
+
+/// Muestra el número de documento de una transacción o una etiqueta sutil cuando no tiene documento adjunto.
+class ProductTransactionDocLabel extends StatelessWidget {
+  const ProductTransactionDocLabel({
+    super.key,
+    required this.transaction,
+  });
+
+  final ProductTransactionInDb transaction;
+
+  @override
+  Widget build(BuildContext context) {
+    if (transaction.canOpenDocument) {
+      return Text(
+        "#${transaction.docNumber}",
+        style: const TextStyle(
+          fontWeight: FontWeight.w500,
+        ),
+        textAlign: TextAlign.start,
+      );
+    }
+
+    final label = transaction.docNumber == '0000'
+        ? "Sin documento"
+        : "#${transaction.docNumber} · Sin documento";
+
+    return Tooltip(
+      message: "Movimiento inicial sin documento adjunto",
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+        textAlign: TextAlign.start,
+      ),
+    );
   }
 }

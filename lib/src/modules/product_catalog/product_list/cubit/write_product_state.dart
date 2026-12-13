@@ -11,6 +11,11 @@ final class WriteProductSuccess extends WriteProductState {
   WriteProductSuccess(this.product);
 }
 
+final class BulkUpdateVariantPricesSuccess extends WriteProductState {
+  final List<ProductInDbInBranch> variants;
+  BulkUpdateVariantPricesSuccess(this.variants);
+}
+
 final class DeleteProductSuccess extends WriteProductState {
   final ProductInDb product;
   DeleteProductSuccess(this.product);

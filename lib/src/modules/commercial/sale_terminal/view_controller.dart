@@ -8,6 +8,7 @@ import 'package:kardex_app_front/src/core/terminal_draft_manager.dart';
 import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
 import 'package:kardex_app_front/src/modules/commercial/shared/invoice_totals_recalculator.dart';
 import 'package:kardex_app_front/widgets/dialogs/models/commercial_product_result.dart';
+import 'package:kardex_app_front/widgets/variants/variant_quantity_selection.dart';
 import 'package:kardex_business/kardex_business.dart';
 
 class SaleTerminalViewController extends ChangeNotifier with InvoiceTotalsRecalculator {
@@ -266,6 +267,15 @@ class SaleTerminalViewController extends ChangeNotifier with InvoiceTotalsRecalc
   }
 
   bool quickAddProduct(BuildContext context, ProductInDbInBranch product) {
+    if (product.isVariantParent) {
+      DialogManager.showInfoDialog(
+        context,
+        ProductVariantPolicy.parentVariantOperationMessage,
+      );
+      requestSearchFocus();
+      return false;
+    }
+
     final result = CommercialProductResult(
       product: product,
       defaultPriceLevel: selectedPriceLevel,
@@ -295,6 +305,52 @@ class SaleTerminalViewController extends ChangeNotifier with InvoiceTotalsRecalc
     quickAddItem(result);
     requestSearchFocus();
     return true;
+  }
+
+  void addVariantSelections(
+    List<VariantQuantitySelection> selections, {
+    bool allowNegativeStock = false,
+  }) {
+    if (selections.isEmpty) return;
+    for (final selection in selections) {
+      final variant = selection.product;
+      final addedQty = selection.quantity.toDouble();
+      if (addedQty <= 0) continue;
+
+      final existingIndex = items.indexWhere((i) => i.product.id == variant.id);
+      if (existingIndex != -1) {
+        final existing = items[existingIndex];
+        final deltaInExistingUnit = existing.conversionFactor > 1
+            ? addedQty / existing.conversionFactor
+            : addedQty;
+        final targetQty = existing.quantity + deltaInExistingUnit;
+        if (!allowNegativeStock && variant.tracksInventory) {
+          final maxQty = variant.account.availableStock / existing.conversionFactor;
+          existing.quantity = targetQty > maxQty ? maxQty : targetQty;
+        } else {
+          existing.quantity = targetQty;
+        }
+        existing.roundUpLineTotals = true;
+        _applyPriceConditionsToItem(existing);
+      } else {
+        final result = CommercialProductResult(
+          product: variant,
+          defaultPriceLevel: selection.priceLevel,
+          preferredUnitType: 'min',
+        )
+          ..selectedUnitIndex = 0
+          ..selectedUnitName = variant.unitName
+          ..conversionFactor = 1
+          ..quantity = addedQty
+          ..selectedPriceLevel = selection.priceLevel
+          ..newPrice = selection.unitPrice
+          ..roundUpLineTotals = true;
+        _applyPriceConditionsToItem(result);
+        items = [...items, result];
+      }
+    }
+    recalculateInvoiceTotals();
+    notifyListeners();
   }
 
   void updateItem(CommercialProductResult oldItem, CommercialProductResult newItem) {

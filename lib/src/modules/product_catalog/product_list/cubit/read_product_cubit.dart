@@ -2,6 +2,7 @@ import 'dart:developer';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_business/kardex_business.dart';
 
@@ -32,6 +33,10 @@ class ReadProductCubit extends Cubit<ReadProductState> {
     _productsCache = [..._productsCache, ...uniqueNew];
   }
 
+  bool get _onlyRootProducts =>
+      getIt.isRegistered<AppSettingsCubit>() &&
+      getIt<AppSettingsCubit>().policy.useProductVariants;
+
   String? get _activeBranchId {
     if (branchId != null && branchId!.isNotEmpty) return branchId;
     if (getIt.isRegistered<AuthCubit>()) {
@@ -56,6 +61,7 @@ class ReadProductCubit extends Cubit<ReadProductState> {
         _productsCache.length,
         branchId: _activeBranchId,
         productType: selectedTypeFilter,
+        onlyRootProducts: _onlyRootProducts,
       );
       if (isClosed || generation != _requestGeneration) return;
       if (products.length < paginationItems) isLastPage = true;
@@ -85,6 +91,7 @@ class ReadProductCubit extends Cubit<ReadProductState> {
         _productsCache.length,
         branchId: _activeBranchId,
         productType: selectedTypeFilter,
+        onlyRootProducts: _onlyRootProducts,
       );
       if (isClosed || generation != _requestGeneration) return;
       if (products.length < paginationItems) isLastPage = true;
@@ -116,6 +123,7 @@ class ReadProductCubit extends Cubit<ReadProductState> {
         _lastKeyword,
         branchId: _activeBranchId,
         productType: selectedTypeFilter,
+        onlyRootProducts: _onlyRootProducts,
       );
       if (isClosed || generation != _requestGeneration) return;
       emit(ReadProductSuccess(products));

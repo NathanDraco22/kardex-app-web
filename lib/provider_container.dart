@@ -267,6 +267,7 @@ class ProviderContainer extends StatelessWidget {
           create: (context) => TransfersRepository(
             transferDataSource,
           ),
+          dispose: (repo) => repo.disposeReactiveRepo(),
         ),
         RepositoryProvider(
           create: (context) => AdjustEntriesRepository(

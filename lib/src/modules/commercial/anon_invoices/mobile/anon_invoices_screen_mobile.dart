@@ -49,17 +49,19 @@ class _RootScaffold extends StatelessWidget {
         visible: MediaQuery.viewInsetsOf(context).bottom == 0.0,
         child: FloatingActionButton.extended(
           onPressed: () async {
-            final res = await showCommercialProductSearchDelegate(context);
-            if (res == null) return;
+            final results = await showCommercialProductsSearchDelegate(context);
+            if (results == null || results.isEmpty) return;
 
-            final trackingError = viewController.validateTracking(res);
-            if (trackingError != null) {
-              if (!context.mounted) return;
-              await DialogManager.showErrorDialog(context, trackingError);
-              return;
+            for (final res in results) {
+              final trackingError = viewController.validateTracking(res);
+              if (trackingError != null) {
+                if (!context.mounted) return;
+                await DialogManager.showErrorDialog(context, trackingError);
+                return;
+              }
+
+              viewController.addItemIfNotExists(res);
             }
-
-            viewController.addItemIfNotExists(res);
           },
           label: const Text("Agregar Producto"),
           icon: const Icon(Icons.add),

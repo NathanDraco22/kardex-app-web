@@ -13,6 +13,9 @@ Future<ProductInDbInBranch?> showSearchProductInBranchDialog(
   ProductInDbInBranch? product,
   bool useAverageCost = false,
   bool onlyInventory = false,
+  bool onlyRootProducts = false,
+  bool excludeVariantParents = false,
+  bool includeChildren = false,
 }) async {
   final res = await showDialog<ProductInDbInBranch?>(
     context: context,
@@ -20,6 +23,9 @@ Future<ProductInDbInBranch?> showSearchProductInBranchDialog(
       product: product,
       useAverageCost: useAverageCost,
       onlyInventory: onlyInventory,
+      onlyRootProducts: onlyRootProducts,
+      excludeVariantParents: excludeVariantParents,
+      includeChildren: includeChildren,
     ),
   );
   return res;
@@ -31,11 +37,17 @@ class SearchProductInBranchDialog extends StatefulWidget {
     this.product,
     this.useAverageCost = false,
     this.onlyInventory = false,
+    this.onlyRootProducts = false,
+    this.excludeVariantParents = false,
+    this.includeChildren = false,
   });
 
   final ProductInDbInBranch? product;
   final bool useAverageCost;
   final bool onlyInventory;
+  final bool onlyRootProducts;
+  final bool excludeVariantParents;
+  final bool includeChildren;
 
   @override
   State<SearchProductInBranchDialog> createState() => _SearchProductInBranchDialogState();
@@ -118,6 +130,9 @@ class _SearchProductInBranchDialogState extends State<SearchProductInBranchDialo
                         value,
                         branchId,
                         onlyInventory: widget.onlyInventory ? true : null,
+                        onlyRootProducts: widget.onlyRootProducts,
+                        excludeVariantParents: widget.excludeVariantParents,
+                        includeChildren: widget.includeChildren,
                       );
                       if (!mounted) return;
                       isSearching = false;
@@ -226,6 +241,11 @@ class ProductInBranchResultRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final parentWidget = context.findAncestorWidgetOfExactType<SearchProductInBranchDialog>()!;
+    final isVariantParent = product.isVariantParent;
+    final displayStock = isVariantParent
+        ? ProductVariantPolicy.computeParentTotalStock(product.children)
+        : product.account.availableStock;
+
     int value = UnitConversionTool.toDisplayPriceOrCost(
       product.saleProfile.salePrice,
       product.defaultUnitFactor,
@@ -240,9 +260,11 @@ class ProductInBranchResultRow extends StatelessWidget {
       );
     }
 
-    String valueToDisplay = NumberFormatter.convertToMoneyLike(value);
+    String valueToDisplay = isVariantParent
+        ? 'Por variante'
+        : NumberFormatter.convertToMoneyLike(value);
 
-    if (parentWidget.useAverageCost == true) {
+    if (!isVariantParent && parentWidget.useAverageCost == true) {
       valueToDisplay = NumberFormatter.convertFromCentsToDouble(value).toString();
     }
 
@@ -282,6 +304,26 @@ class ProductInBranchResultRow extends StatelessWidget {
                           fit: FlexFit.tight,
                           child: Text(product.defaultUnitName),
                         ),
+                        if (isVariantParent)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.indigo.shade50,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: Colors.indigo.shade200),
+                            ),
+                            child: Text(
+                              'Variantes (${product.children.length})',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.indigo.shade800,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ],
@@ -292,7 +334,7 @@ class ProductInBranchResultRow extends StatelessWidget {
                 fit: FlexFit.tight,
                 child: Text(
                   NumberFormatter.formatDisplayStock(
-                    product.account.availableStock,
+                    displayStock,
                     product.defaultUnitFactor,
                     selectedUnitName: product.defaultUnitName,
                     standardUnitName: product.defaultUnitName,

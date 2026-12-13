@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/src/modules/product_catalog/product_list/cubit/read_product_cubit.dart';
 import 'package:kardex_app_front/src/modules/product_catalog/product_list/dialogs/create_product_dialog.dart';
+import 'package:kardex_app_front/src/modules/product_catalog/product_list/dialogs/manage_product_variants_dialog.dart';
 import 'package:kardex_app_front/widgets/no_item.dart';
 import 'package:kardex_app_front/widgets/product_type_badge.dart';
 import 'package:kardex_app_front/widgets/super_widgets/image_viewer_widget.dart';
@@ -167,6 +168,16 @@ class _RowWidget extends StatelessWidget {
     await context.read<ReadProductCubit>().markProductUpdated(res);
   }
 
+  Future<void> _openVariants(BuildContext context) async {
+    final changed = await showManageProductVariantsDialog(
+      context,
+      parent: product,
+    );
+    if (changed != true || !context.mounted) return;
+    final readCubit = context.read<ReadProductCubit>();
+    await readCubit.setTypeFilter(readCubit.selectedTypeFilter);
+  }
+
   @override
   Widget build(BuildContext context) {
     final brand = product.brandName.trim();
@@ -242,6 +253,18 @@ class _RowWidget extends StatelessWidget {
                                 ProductTypeBadge(
                                   productType: product.productType,
                                   compact: true,
+                                ),
+                              if (product.isVariantParent)
+                                ActionChip(
+                                  avatar: const Icon(
+                                    Icons.style_outlined,
+                                    size: 15,
+                                  ),
+                                  label: const Text("Variantes"),
+                                  visualDensity: VisualDensity.compact,
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  onPressed: () => _openVariants(context),
                                 ),
                             ],
                           ),

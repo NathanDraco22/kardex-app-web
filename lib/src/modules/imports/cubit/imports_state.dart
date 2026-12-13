@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:kardex_business/kardex_business.dart';
 
 sealed class ImportsState {
@@ -31,5 +33,27 @@ class ImportsError extends ImportsState {
   });
 
   final ImportType type;
+  final String message;
+}
+
+class ImportsExportLoading extends ImportsState {
+  const ImportsExportLoading();
+}
+
+class ImportsExportSuccess extends ImportsState {
+  const ImportsExportSuccess({
+    required this.bytes,
+    required this.fileName,
+  });
+
+  final Uint8List bytes;
+  final String fileName;
+}
+
+class ImportsExportError extends ImportsState {
+  const ImportsExportError({
+    required this.message,
+  });
+
   final String message;
 }

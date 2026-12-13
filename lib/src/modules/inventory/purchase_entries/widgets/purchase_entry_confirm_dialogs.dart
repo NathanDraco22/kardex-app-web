@@ -77,12 +77,13 @@ class _ApprovePurchaseEntryDialogState
                 style: const TextStyle(fontSize: 13.5, height: 1.4),
               ),
               const SizedBox(height: 12),
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
+              Material(
+                color: Colors.grey.shade50,
+                shape: RoundedRectangleBorder(
                   borderRadius: AppThemeTokens.borderRadiusMd,
-                  border: Border.all(color: Colors.grey.shade200),
+                  side: BorderSide(color: Colors.grey.shade200),
                 ),
+                clipBehavior: Clip.antiAlias,
                 child: SwitchListTile(
                   title: const Text(
                     'Registrar en Gastos / CxP',

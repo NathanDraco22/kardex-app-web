@@ -12,6 +12,10 @@ class ImportOptionCard extends StatelessWidget {
     required this.badgeLabel,
     required this.onImport,
     required this.onDownloadTemplate,
+    this.onShowGuide,
+    this.guideButtonLabel = "Guía y muestra",
+    this.structureLabel = "Columnas del CSV",
+    this.importButtonLabel = "Importar CSV",
     this.warning,
     this.isBusy = false,
   });
@@ -24,6 +28,10 @@ class ImportOptionCard extends StatelessWidget {
   final String badgeLabel;
   final VoidCallback onImport;
   final VoidCallback onDownloadTemplate;
+  final VoidCallback? onShowGuide;
+  final String guideButtonLabel;
+  final String structureLabel;
+  final String importButtonLabel;
   final String? warning;
   final bool isBusy;
 
@@ -145,7 +153,7 @@ class ImportOptionCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Columnas del CSV",
+                    structureLabel,
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -182,7 +190,7 @@ class ImportOptionCard extends StatelessWidget {
                           ),
                         )
                       : const Icon(Icons.upload_file_rounded, size: 18),
-                  label: Text(isBusy ? "Procesando..." : "Importar CSV"),
+                  label: Text(isBusy ? "Procesando..." : importButtonLabel),
                   style: FilledButton.styleFrom(
                     backgroundColor: accentColor,
                     foregroundColor: Colors.white,
@@ -207,6 +215,22 @@ class ImportOptionCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (onShowGuide != null)
+                  OutlinedButton.icon(
+                    onPressed: isBusy ? null : onShowGuide,
+                    icon: const Icon(Icons.menu_book_rounded, size: 18),
+                    label: Text(guideButtonLabel),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: accentColor,
+                      side: BorderSide(
+                        color: accentColor.withValues(alpha: 0.35),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ],

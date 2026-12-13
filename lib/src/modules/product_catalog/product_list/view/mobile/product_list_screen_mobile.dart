@@ -279,6 +279,26 @@ class _ProductMobileRow extends StatelessWidget {
                             productType: product.productType,
                             compact: true,
                           ),
+                        if (product.isVariantParent)
+                          ActionChip(
+                            avatar: const Icon(Icons.style_outlined, size: 14),
+                            label: const Text("Variantes"),
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            onPressed: () async {
+                              final changed =
+                                  await showManageProductVariantsDialog(
+                                context,
+                                parent: product,
+                              );
+                              if (changed != true || !context.mounted) return;
+                              final readCubit = context.read<ReadProductCubit>();
+                              await readCubit.setTypeFilter(
+                                readCubit.selectedTypeFilter,
+                              );
+                            },
+                          ),
                       ],
                     ),
                   ],

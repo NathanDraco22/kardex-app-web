@@ -14,10 +14,86 @@ import 'package:kardex_app_front/src/modules/commercial/sale_terminal/widgets/ho
 import 'package:kardex_app_front/src/modules/commercial/pending_invoice/web/pending_invoice_web_screen.dart';
 import 'package:kardex_app_front/src/modules/commercial/shifts/dialogs/cash_movements_list_dialog.dart';
 import 'package:kardex_app_front/src/tools/printers/print_manager.dart';
+import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/widgets/dialogs/dialog_manager.dart';
 import 'package:kardex_app_front/widgets/dialogs/pending_clients_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/recent_invoices_dialog.dart';
+import 'package:kardex_app_front/widgets/variants/variant_quantity_matrix_dialog.dart';
 import 'package:kardex_business/kardex_business.dart';
+
+/// Abre la matriz de cantidades de variantes para un [parentProduct] y agrega
+/// las variantes confirmadas al carrito de la terminal.
+Future<bool> openVariantMatrixForParent(
+  BuildContext context, {
+  required ProductInDbInBranch parentProduct,
+  required SaleTerminalViewController viewController,
+}) async {
+  final authState = getIt<AuthCubit>().state;
+  if (authState is! Authenticated) return false;
+
+  final settingsPolicy = getIt.isRegistered<AppSettingsCubit>()
+      ? getIt<AppSettingsCubit>().policy
+      : null;
+  final allowNegativeStock = settingsPolicy?.allowNegativeStock ?? false;
+
+  var variants = parentProduct.children;
+  if (variants.isEmpty) {
+    final productsRepo = context.read<ProductsRepository>();
+    var loadingOpen = true;
+    LoadingDialogManager.showLoadingDialog(context);
+    try {
+      variants = await productsRepo.getProductVariants(
+        parentProduct.id,
+        branchId: authState.branch.id,
+      );
+      if (context.mounted) {
+        LoadingDialogManager.closeLoadingDialog(context);
+        loadingOpen = false;
+      }
+    } catch (error) {
+      if (context.mounted && loadingOpen) {
+        LoadingDialogManager.closeLoadingDialog(context);
+        loadingOpen = false;
+      }
+      if (context.mounted) {
+        await DialogManager.showErrorDialog(
+          context,
+          'No se pudieron cargar las variantes: $error',
+        );
+      }
+      return false;
+    } finally {
+      if (context.mounted && loadingOpen) {
+        LoadingDialogManager.closeLoadingDialog(context);
+      }
+    }
+  }
+
+  if (!context.mounted) return false;
+
+  final selections = await showVariantQuantityMatrixDialog(
+    context,
+    parentProduct: parentProduct,
+    variants: variants,
+    priceLevel: viewController.selectedPriceLevel,
+    restrictStock: !allowNegativeStock,
+    allowNegativeStock: allowNegativeStock,
+    confirmLabel: 'Agregar',
+  );
+
+  if (!context.mounted) return false;
+  if (selections == null || selections.isEmpty) {
+    viewController.requestSearchFocus();
+    return false;
+  }
+
+  viewController.addVariantSelections(
+    selections,
+    allowNegativeStock: allowNegativeStock,
+  );
+  viewController.requestSearchFocus();
+  return true;
+}
 
 /// Procesa la búsqueda en la terminal de venta con soporte para escáner
 /// de código de barras y auto-agregado por coincidencia exacta de código.
@@ -59,18 +135,34 @@ Future<void> processTerminalSearch({
   }
 
   if (exactMatch != null) {
-    final added = viewController.quickAddProduct(context, exactMatch);
+    final added = exactMatch.isVariantParent
+        ? await openVariantMatrixForParent(
+            context,
+            parentProduct: exactMatch,
+            viewController: viewController,
+          )
+        : viewController.quickAddProduct(context, exactMatch);
     if (added) {
       searchController.clear();
-      context.read<ReadTerminalProductCubit>().searchProducts('');
+      if (context.mounted) {
+        context.read<ReadTerminalProductCubit>().searchProducts('');
+      }
       onCleared?.call();
     }
   } else if (isSubmitted && results.length == 1) {
     final singleProduct = results.first;
-    final added = viewController.quickAddProduct(context, singleProduct);
+    final added = singleProduct.isVariantParent
+        ? await openVariantMatrixForParent(
+            context,
+            parentProduct: singleProduct,
+            viewController: viewController,
+          )
+        : viewController.quickAddProduct(context, singleProduct);
     if (added) {
       searchController.clear();
-      context.read<ReadTerminalProductCubit>().searchProducts('');
+      if (context.mounted) {
+        context.read<ReadTerminalProductCubit>().searchProducts('');
+      }
       onCleared?.call();
     }
   }

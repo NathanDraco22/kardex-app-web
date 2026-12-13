@@ -8,9 +8,9 @@ import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/src/modules/inventory/inventory_entry/cubit/write_entry_doc_cubit.dart';
 import 'package:kardex_app_front/src/modules/inventory/purchase_entries/widgets/purchase_entries_inventory_entry_warning.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
-import 'package:kardex_app_front/widgets/dialogs/inventory_unit_picker.dart';
 
 import '../view_controller.dart';
+import 'inventory_entry_product_actions.dart';
 import 'mediator.dart';
 import 'mobile/widgets/appbar_menu.dart';
 

@@ -80,9 +80,15 @@ class BaseProduct {
   final ProductTaxCategory taxCategory;
   final double? customTaxRate;
   final Map<String, dynamic> fiscalProps;
+  final bool isVariantParent;
+  final String? parentId;
+  final List<String> variantAxes;
+  final Map<String, String> variantAttributes;
 
   bool get tracksInventory => productType.tracksInventory;
   bool get isService => productType.isService;
+  bool get isVariantChild => parentId != null && parentId!.isNotEmpty;
+  bool get isSimpleProduct => !isVariantParent && !isVariantChild;
 
   String get displayCode => code.isEmpty ? "-" : code;
 
@@ -140,6 +146,10 @@ class BaseProduct {
     this.taxCategory = ProductTaxCategory.taxed,
     this.customTaxRate,
     this.fiscalProps = const {},
+    this.isVariantParent = false,
+    this.parentId,
+    this.variantAxes = const [],
+    this.variantAttributes = const {},
   });
 
   factory BaseProduct.fromJson(Map<String, dynamic> json) {
@@ -179,6 +189,10 @@ class BaseProduct {
       fiscalProps: json['fiscalProps'] is Map
           ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
           : const {},
+      isVariantParent: json['isVariantParent'] as bool? ?? false,
+      parentId: json['parentId'] as String?,
+      variantAxes: _parseVariantAxes(json['variantAxes']),
+      variantAttributes: _parseVariantAttributes(json['variantAttributes']),
     );
   }
 
@@ -209,6 +223,10 @@ class BaseProduct {
       'taxCategory': taxCategory.apiValue,
       if (customTaxRate != null) 'customTaxRate': customTaxRate,
       if (fiscalProps.isNotEmpty) 'fiscalProps': fiscalProps,
+      if (isVariantParent) 'isVariantParent': isVariantParent,
+      if (parentId != null) 'parentId': parentId,
+      if (variantAxes.isNotEmpty) 'variantAxes': variantAxes,
+      if (variantAttributes.isNotEmpty) 'variantAttributes': variantAttributes,
     };
   }
 }
@@ -240,6 +258,10 @@ class CreateProduct extends BaseProduct {
     super.taxCategory,
     super.customTaxRate,
     super.fiscalProps,
+    super.isVariantParent,
+    super.parentId,
+    super.variantAxes,
+    super.variantAttributes,
   });
 
   factory CreateProduct.fromJson(Map json) {
@@ -279,6 +301,10 @@ class CreateProduct extends BaseProduct {
       fiscalProps: json['fiscalProps'] is Map
           ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
           : const {},
+      isVariantParent: json['isVariantParent'] as bool? ?? false,
+      parentId: json['parentId'] as String?,
+      variantAxes: _parseVariantAxes(json['variantAxes']),
+      variantAttributes: _parseVariantAttributes(json['variantAttributes']),
     );
   }
 
@@ -309,6 +335,10 @@ class CreateProduct extends BaseProduct {
       taxCategory: taxCategory,
       customTaxRate: customTaxRate,
       fiscalProps: fiscalProps,
+      isVariantParent: isVariantParent,
+      parentId: parentId,
+      variantAxes: variantAxes,
+      variantAttributes: variantAttributes,
     );
   }
 }
@@ -340,6 +370,8 @@ class UpdateProduct {
   final ProductTaxCategory? taxCategory;
   final double? customTaxRate;
   final Map<String, dynamic>? fiscalProps;
+  final List<String>? variantAxes;
+  final Map<String, String>? variantAttributes;
 
   UpdateProduct({
     this.name,
@@ -367,6 +399,8 @@ class UpdateProduct {
     this.taxCategory,
     this.customTaxRate,
     this.fiscalProps,
+    this.variantAxes,
+    this.variantAttributes,
   });
 
   factory UpdateProduct.fromJson(Map json) {
@@ -409,6 +443,12 @@ class UpdateProduct {
       fiscalProps: json['fiscalProps'] is Map
           ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
           : null,
+      variantAxes: json['variantAxes'] is List
+          ? _parseVariantAxes(json['variantAxes'])
+          : null,
+      variantAttributes: json['variantAttributes'] is Map
+          ? _parseVariantAttributes(json['variantAttributes'])
+          : null,
     );
   }
 
@@ -439,6 +479,8 @@ class UpdateProduct {
       'taxCategory': taxCategory?.apiValue,
       'customTaxRate': customTaxRate,
       'fiscalProps': fiscalProps,
+      'variantAxes': variantAxes,
+      'variantAttributes': variantAttributes,
     };
     data.removeWhere((key, value) => value == null);
     return data;
@@ -478,6 +520,10 @@ class ProductInDb extends BaseProduct {
     super.taxCategory,
     super.customTaxRate,
     super.fiscalProps,
+    super.isVariantParent,
+    super.parentId,
+    super.variantAxes,
+    super.variantAttributes,
     this.isDeleted = false,
     required this.createdAt,
     this.updatedAt,
@@ -521,6 +567,10 @@ class ProductInDb extends BaseProduct {
       fiscalProps: json['fiscalProps'] is Map
           ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
           : const {},
+      isVariantParent: json['isVariantParent'] as bool? ?? false,
+      parentId: json['parentId'] as String?,
+      variantAxes: _parseVariantAxes(json['variantAxes']),
+      variantAttributes: _parseVariantAttributes(json['variantAttributes']),
       isDeleted: json['isDeleted'] as bool? ?? false,
       createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt'] as int),
       updatedAt: json['updatedAt'] != null ? DateTime.fromMillisecondsSinceEpoch(json['updatedAt'] as int) : null,
@@ -543,6 +593,7 @@ class ProductInDb extends BaseProduct {
 class ProductInDbInBranch extends ProductInDb {
   final ProductAccountInDb account;
   final ProductSaleProfileInDb saleProfile;
+  final List<ProductInDbInBranch> children;
 
   ProductInDbInBranch({
     required super.id,
@@ -571,11 +622,16 @@ class ProductInDbInBranch extends ProductInDb {
     super.taxCategory,
     super.customTaxRate,
     super.fiscalProps,
+    super.isVariantParent,
+    super.parentId,
+    super.variantAxes,
+    super.variantAttributes,
     super.isDeleted,
     required super.createdAt,
     super.updatedAt,
     required this.account,
     required this.saleProfile,
+    this.children = const [],
   });
 
   factory ProductInDbInBranch.fromJson(Map<String, dynamic> json) {
@@ -616,11 +672,25 @@ class ProductInDbInBranch extends ProductInDb {
       fiscalProps: json['fiscalProps'] is Map
           ? Map<String, dynamic>.from(json['fiscalProps'] as Map)
           : const {},
+      isVariantParent: json['isVariantParent'] as bool? ?? false,
+      parentId: json['parentId'] as String?,
+      variantAxes: _parseVariantAxes(json['variantAxes']),
+      variantAttributes: _parseVariantAttributes(json['variantAttributes']),
       isDeleted: json['isDeleted'] ?? false,
       createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt']),
       updatedAt: json['updatedAt'] != null ? DateTime.fromMillisecondsSinceEpoch(json['updatedAt']) : null,
       account: ProductAccountInDb.fromJson(json['account']),
       saleProfile: ProductSaleProfileInDb.fromJson(json['saleProfile']),
+      children: json['children'] is List
+          ? (json['children'] as List)
+                .whereType<Map>()
+                .map(
+                  (e) => ProductInDbInBranch.fromJson(
+                    Map<String, dynamic>.from(e),
+                  ),
+                )
+                .toList(growable: false)
+          : const [],
     );
   }
 
@@ -629,6 +699,9 @@ class ProductInDbInBranch extends ProductInDb {
     final data = super.toJson();
     data['account'] = account.toJson();
     data['saleProfile'] = saleProfile.toJson();
+    if (children.isNotEmpty) {
+      data['children'] = children.map((e) => e.toJson()).toList();
+    }
     return data;
   }
 
@@ -664,6 +737,11 @@ class ProductInDbInBranch extends ProductInDb {
     ProductTaxCategory? taxCategory,
     double? customTaxRate,
     Map<String, dynamic>? fiscalProps,
+    bool? isVariantParent,
+    String? parentId,
+    List<String>? variantAxes,
+    Map<String, String>? variantAttributes,
+    List<ProductInDbInBranch>? children,
   }) {
     return ProductInDbInBranch(
       id: id ?? this.id,
@@ -700,6 +778,11 @@ class ProductInDbInBranch extends ProductInDb {
       taxCategory: taxCategory ?? this.taxCategory,
       customTaxRate: customTaxRate ?? this.customTaxRate,
       fiscalProps: fiscalProps ?? this.fiscalProps,
+      isVariantParent: isVariantParent ?? this.isVariantParent,
+      parentId: parentId ?? this.parentId,
+      variantAxes: variantAxes ?? this.variantAxes,
+      variantAttributes: variantAttributes ?? this.variantAttributes,
+      children: children ?? this.children,
     );
   }
 }
@@ -778,5 +861,133 @@ class CreateProductWithData {
       inventoryInfo: inventoryInfo,
     );
   }
+}
+
+class VariantChildInput {
+  final String code;
+  final String altCode;
+  final Map<String, String> variantAttributes;
+  final String image;
+  final bool isActive;
+  final int initialQuantity;
+  final int initialCost;
+  final int initialPrice;
+
+  const VariantChildInput({
+    this.code = '',
+    this.altCode = '',
+    required this.variantAttributes,
+    this.image = '',
+    this.isActive = true,
+    this.initialQuantity = 0,
+    this.initialCost = 0,
+    this.initialPrice = 0,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'code': code,
+        'altCode': altCode,
+        'variantAttributes': variantAttributes,
+        'image': image,
+        'isActive': isActive,
+        'initialQuantity': initialQuantity,
+        'initialCost': initialCost,
+        'initialPrice': initialPrice,
+      };
+}
+
+class CreateProductWithVariantsRequest {
+  final CreateProduct parent;
+  final List<VariantChildInput> variants;
+  final String? branchId;
+  final int? defaultSalePrice1;
+
+  const CreateProductWithVariantsRequest({
+    required this.parent,
+    required this.variants,
+    this.branchId,
+    this.defaultSalePrice1,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'parent': parent.toJson(),
+        'variants': variants.map((e) => e.toJson()).toList(),
+        if (branchId != null) 'branchId': branchId,
+        if (defaultSalePrice1 != null) 'defaultSalePrice1': defaultSalePrice1,
+      };
+}
+
+class AddVariantsToParentRequest {
+  final List<VariantChildInput> variants;
+  final String? branchId;
+  final String? copyPricesFromSiblingId;
+
+  const AddVariantsToParentRequest({
+    required this.variants,
+    this.branchId,
+    this.copyPricesFromSiblingId,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'variants': variants.map((e) => e.toJson()).toList(),
+        if (branchId != null) 'branchId': branchId,
+        if (copyPricesFromSiblingId != null)
+          'copyPricesFromSiblingId': copyPricesFromSiblingId,
+      };
+}
+
+class BulkUpdateVariantPricesRequest {
+  final String branchId;
+  final int? salePrice1;
+  final int? salePrice2;
+  final int? salePrice3;
+  final int? salePrice4;
+  final int? salePrice5;
+  final int? salePrice6;
+  final List<String>? onlyVariantIds;
+
+  const BulkUpdateVariantPricesRequest({
+    required this.branchId,
+    this.salePrice1,
+    this.salePrice2,
+    this.salePrice3,
+    this.salePrice4,
+    this.salePrice5,
+    this.salePrice6,
+    this.onlyVariantIds,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'branchId': branchId,
+        if (salePrice1 != null) 'salePrice1': salePrice1,
+        if (salePrice2 != null) 'salePrice2': salePrice2,
+        if (salePrice3 != null) 'salePrice3': salePrice3,
+        if (salePrice4 != null) 'salePrice4': salePrice4,
+        if (salePrice5 != null) 'salePrice5': salePrice5,
+        if (salePrice6 != null) 'salePrice6': salePrice6,
+        if (onlyVariantIds != null) 'onlyVariantIds': onlyVariantIds,
+      };
+}
+
+List<String> _parseVariantAxes(Object? raw) {
+  if (raw is! List) return const [];
+  return raw
+      .whereType<String>()
+      .map((e) => e.trim())
+      .where((e) => e.isNotEmpty)
+      .toList(growable: false);
+}
+
+Map<String, String> _parseVariantAttributes(Object? raw) {
+  if (raw is! Map) return const {};
+  final result = <String, String>{};
+  for (final entry in raw.entries) {
+    final key = entry.key?.toString().trim() ?? '';
+    final value = entry.value?.toString().trim() ?? '';
+    if (key.isNotEmpty && value.isNotEmpty) {
+      result[key] = value;
+    }
+  }
+  return Map<String, String>.unmodifiable(result);
 }
 

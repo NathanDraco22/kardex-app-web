@@ -31,6 +31,14 @@ class _MobileProductsSectionState extends State<_MobileProductsSection> {
 
   void _quickAdd(BuildContext context, ProductInDbInBranch product) {
     final viewController = SaleTerminalMobileMediator.of(context).viewController;
+    if (product.isVariantParent) {
+      openVariantMatrixForParent(
+        context,
+        parentProduct: product,
+        viewController: viewController,
+      );
+      return;
+    }
     final result = CommercialProductResult(
       product: product,
       defaultPriceLevel: viewController.selectedPriceLevel,
@@ -52,6 +60,14 @@ class _MobileProductsSectionState extends State<_MobileProductsSection> {
 
   Future<void> _openProduct(BuildContext context, ProductInDbInBranch product) async {
     final viewController = SaleTerminalMobileMediator.of(context).viewController;
+    if (product.isVariantParent) {
+      await openVariantMatrixForParent(
+        context,
+        parentProduct: product,
+        viewController: viewController,
+      );
+      return;
+    }
     final res = await showCommercialProductModal(
       context,
       product: product,

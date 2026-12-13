@@ -19,6 +19,7 @@ enum TransactionSubType {
 class BaseProductTransaction {
   final String documentId;
   final String docNumber;
+  final bool hasDocument;
   final TransactionType type;
   final TransactionSubType subtype;
   final String productId;
@@ -30,6 +31,7 @@ class BaseProductTransaction {
   BaseProductTransaction({
     required this.documentId,
     required this.docNumber,
+    this.hasDocument = true,
     required this.type,
     required this.subtype,
     required this.productId,
@@ -39,9 +41,14 @@ class BaseProductTransaction {
     required this.resultStock,
   });
 
+  /// Indica si el movimiento tiene un documento consultable en el visor.
+  /// Incluye compatibilidad retroactiva con movimientos históricos con `documentId == '0000'`.
+  bool get canOpenDocument => hasDocument && documentId != '0000';
+
   factory BaseProductTransaction.fromJson(Map<String, dynamic> json) => BaseProductTransaction(
     documentId: json['documentId'],
     docNumber: json['docNumber'],
+    hasDocument: json['hasDocument'] as bool? ?? true,
     type: TransactionType.values.byName(json['type']),
     subtype: switch (json['subtype']) {
       'credit_note' => TransactionSubType.creditNote,
@@ -58,6 +65,7 @@ class BaseProductTransaction {
   Map<String, dynamic> toJson() => {
     'documentId': documentId,
     'docNumber': docNumber,
+    'hasDocument': hasDocument,
     'type': type.name,
     'subtype': switch (subtype) {
       TransactionSubType.creditNote => 'credit_note',
@@ -81,6 +89,7 @@ class ProductTransactionInDb extends BaseProductTransaction {
     required this.createdAt,
     required super.documentId,
     required super.docNumber,
+    super.hasDocument = true,
     required super.type,
     required super.subtype,
     required super.productId,
@@ -95,6 +104,7 @@ class ProductTransactionInDb extends BaseProductTransaction {
     createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt']),
     documentId: json['documentId'],
     docNumber: json['docNumber'],
+    hasDocument: json['hasDocument'] as bool? ?? true,
     type: TransactionType.values.byName(json['type']),
     subtype: switch (json['subtype']) {
       'credit_note' => TransactionSubType.creditNote,

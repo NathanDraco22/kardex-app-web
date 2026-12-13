@@ -1,6 +1,8 @@
 import 'dart:developer';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_business/kardex_business.dart';
 
 part 'read_terminal_product_state.dart';
@@ -9,10 +11,19 @@ class ReadTerminalProductCubit extends Cubit<ReadTerminalProductState> {
   ReadTerminalProductCubit({
     required this.productsRepository,
     required this.branchId,
-  }) : super(ReadTerminalProductInitial());
+    bool Function()? useProductVariantsProvider,
+  })  : _useProductVariantsProvider =
+            useProductVariantsProvider ?? _defaultUseProductVariants,
+        super(ReadTerminalProductInitial());
 
   final ProductsRepository productsRepository;
   final String branchId;
+  final bool Function() _useProductVariantsProvider;
+
+  static bool _defaultUseProductVariants() =>
+      getIt.isRegistered<AppSettingsCubit>()
+          ? getIt<AppSettingsCubit>().policy.useProductVariants
+          : false;
 
   bool isLastPage = false;
   bool _isSearchMode = false;
@@ -26,8 +37,14 @@ class ReadTerminalProductCubit extends Cubit<ReadTerminalProductState> {
     _isSearchMode = false;
     emit(ReadTerminalProductLoading());
     try {
+      final useProductVariants = _useProductVariantsProvider();
       final products = await productsRepository.getAllProductsInBranch(
-        ProductQueryParams(offset: 0, limit: paginationItems),
+        ProductQueryParams(
+          offset: 0,
+          limit: paginationItems,
+          onlyRootProducts: useProductVariants,
+          includeChildren: useProductVariants,
+        ),
         branchId,
       );
       if (isClosed) return;
@@ -44,8 +61,14 @@ class ReadTerminalProductCubit extends Cubit<ReadTerminalProductState> {
     if (isLastPage || _isSearchMode || _isLoadingNextPage) return;
     _isLoadingNextPage = true;
     try {
+      final useProductVariants = _useProductVariantsProvider();
       final products = await productsRepository.getAllProductsInBranch(
-        ProductQueryParams(offset: _productsCache.length, limit: paginationItems),
+        ProductQueryParams(
+          offset: _productsCache.length,
+          limit: paginationItems,
+          onlyRootProducts: useProductVariants,
+          includeChildren: useProductVariants,
+        ),
         branchId,
       );
       if (isClosed) return;
@@ -75,7 +98,13 @@ class ReadTerminalProductCubit extends Cubit<ReadTerminalProductState> {
 
     _isSearchMode = true;
     try {
-      final results = await productsRepository.searchProductInBranch(trimmed, branchId);
+      final useProductVariants = _useProductVariantsProvider();
+      final results = await productsRepository.searchProductInBranch(
+        trimmed,
+        branchId,
+        onlyRootProducts: useProductVariants,
+        includeChildren: useProductVariants,
+      );
       if (isClosed || generation != _searchGeneration) return [];
       emit(ReadTerminalProductSuccess(results));
       return results;

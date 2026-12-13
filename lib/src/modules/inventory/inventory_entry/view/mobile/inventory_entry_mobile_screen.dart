@@ -19,34 +19,11 @@ class _MobileScaffold extends StatelessWidget {
       floatingActionButton: Visibility(
         visible: MediaQuery.viewInsetsOf(context).bottom == 0.0,
         child: FloatingActionButton.extended(
-          onPressed: () async {
-            final res = await showProductSearchDelegate(context, onlyInventory: true);
-            if (res == null) return;
-            if (viewController.tableController.rows.length > 99) {
-              if (!context.mounted) return;
-              await DialogManager.showErrorDialog(context, "No se pueden agregar mas de 100 productos");
-              return;
-            }
-            if (!context.mounted) return;
-            final unit = await showInventoryUnitPicker(context, res);
-            if (unit == null) return;
-            final newRow = ProductRow(
-              product: res,
-              quantity: 0,
-              unitaryCost: (res is ProductInDbInBranch)
-                  ? UnitConversionTool.toDisplayPriceOrCost(
-                      res.account.averageCost,
-                      unit.conversionFactor,
-                      priceUnitFactor: res.priceUnitFactor,
-                    )
-                  : 0,
-              editableCost: true,
-              selectedUnitIndex: unit.unitIndex,
-              conversionFactor: unit.conversionFactor,
-              selectedUnitName: unit.unitName,
-            );
-            viewController.tableController.addRow(newRow);
-          },
+          onPressed: () => addInventoryEntryProductAction(
+            context,
+            viewController.tableController,
+            isMobile: true,
+          ),
           label: const Text("Agregar Producto"),
           icon: const Icon(Icons.add),
         ),
