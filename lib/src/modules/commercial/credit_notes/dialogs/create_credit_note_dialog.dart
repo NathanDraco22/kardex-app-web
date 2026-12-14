@@ -87,6 +87,8 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
       ? getIt<AppSettingsCubit>().policy.fiscalPolicy
       : const FiscalPolicy();
 
+  bool get _isFiscalEnabled => _fiscalPolicy.isFiscalEnabled;
+
   bool get _isHondurasSar => _fiscalPolicy.regime == FiscalRegime.hondurasSar;
 
   @override
@@ -123,7 +125,7 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
         return;
       }
 
-      if (invoice.paymentType != PaymentType.credit) {
+      if (!_isFiscalEnabled && invoice.paymentType != PaymentType.credit) {
         DialogManager.showErrorDialog(
           context,
           "La factura \"$docNumber\" es de contado. Las devoluciones de ventas de contado deben realizarse desde el módulo de Devoluciones.",
@@ -134,6 +136,37 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
           _returnedQuantities.clear();
         });
         return;
+      }
+
+      if (_isFiscalEnabled) {
+        final fiscalData = invoice.fiscalData;
+        if (fiscalData == null ||
+            fiscalData.fiscalStatus != FiscalStatus.issued ||
+            fiscalData.fiscalNumber.trim().isEmpty) {
+          DialogManager.showErrorDialog(
+            context,
+            "La factura \"$docNumber\" no cuenta con un comprobante fiscal emitido válido y no puede usarse como documento origen.",
+          );
+          setState(() {
+            _searchedInvoice = null;
+            _previouslyReturnedBase.clear();
+            _returnedQuantities.clear();
+          });
+          return;
+        }
+        if (_selectedType == CreditNoteType.amount &&
+            invoice.clientId == "SALE_CLIENT") {
+          DialogManager.showErrorDialog(
+            context,
+            "Las notas de crédito por monto requieren un cliente registrado. Para facturas a Consumidor Final, utiliza la opción \"Por Devolución\".",
+          );
+          setState(() {
+            _searchedInvoice = null;
+            _previouslyReturnedBase.clear();
+            _returnedQuantities.clear();
+          });
+          return;
+        }
       }
 
       setState(() {
@@ -156,7 +189,9 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
         _buyerIdController.text = prefilledId;
       });
 
-      await _loadPreviousCreditNotes(invoice);
+      if (_selectedType == CreditNoteType.devolution) {
+        await _loadPreviousCreditNotes(invoice);
+      }
     } catch (e) {
       if (mounted) {
         DialogManager.showErrorDialog(context, "No se encontró la factura \"$docNumber\"");
@@ -319,12 +354,18 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
   }
 
   InvoiceFiscalData _buildHondurasAmountFiscalData(
-    ClientInDb client,
-    String reason,
-  ) {
-    final clientProps = HondurasClientFiscalProps.fromMap(client.fiscalProps);
+    ClientInDb? client,
+    String reason, {
+    InvoiceInDb? sourceInvoice,
+  }) {
+    if (sourceInvoice != null) {
+      return _buildHondurasDevolutionFiscalData(sourceInvoice, reason);
+    }
+    final clientProps = HondurasClientFiscalProps.fromMap(
+      client?.fiscalProps ?? const {},
+    );
     final buyerId = _buyerIdController.text.trim();
-    final buyerType = client.fiscalProps.isNotEmpty
+    final buyerType = (client?.fiscalProps.isNotEmpty ?? false)
         ? clientProps.buyerType
         : (RegExp(r'^\d{14}$').hasMatch(buyerId)
             ? HondurasBuyerType.taxpayer
@@ -469,7 +510,15 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
       }
     } else {
       // Tipo Monto
-      if (_selectedClient == null) {
+      if (_isFiscalEnabled) {
+        if (_searchedInvoice == null) {
+          DialogManager.showErrorDialog(
+            context,
+            "Debes buscar y seleccionar la factura fiscal de origen",
+          );
+          return;
+        }
+      } else if (_selectedClient == null) {
         DialogManager.showErrorDialog(context, "Debes seleccionar un cliente");
         return;
       }
@@ -488,19 +537,28 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
       if (!await ShiftGuard.ensureShiftReady(context)) return;
       if (!mounted) return;
 
+      final clientId = _isFiscalEnabled
+          ? _searchedInvoice!.clientId
+          : _selectedClient!.id;
+      final clientInfo = _isFiscalEnabled
+          ? _searchedInvoice!.clientInfo
+          : ClientInfo(
+              name: _selectedClient!.name,
+              group: _selectedClient!.group,
+              phone: _selectedClient!.phone ?? "",
+              address: _selectedClient!.address ?? "",
+              email: _selectedClient!.email,
+              location: _selectedClient!.location,
+              cardId: _selectedClient!.cardId,
+            );
+
       final createDoc = CreateCreditNote(
         branchId: currentBranch.id,
-        clientId: _selectedClient!.id,
-        clientInfo: ClientInfo(
-          name: _selectedClient!.name,
-          group: _selectedClient!.group,
-          phone: _selectedClient!.phone ?? "",
-          address: _selectedClient!.address ?? "",
-          email: _selectedClient!.email,
-          location: _selectedClient!.location,
-          cardId: _selectedClient!.cardId,
-        ),
+        clientId: clientId,
+        clientInfo: clientInfo,
         type: CreditNoteType.amount,
+        originalInvoiceId: _isFiscalEnabled ? _searchedInvoice!.id : "",
+        originalInvoiceDocNumber: _isFiscalEnabled ? _searchedInvoice!.docNumber : "",
         amount: amount,
         description: reason,
         status: CreditNoteStatus.confirmed,
@@ -508,7 +566,11 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
         idempotencyKey: _idempotencyKey,
         shiftId: getIt.isRegistered<ShiftCubit>() ? getIt<ShiftCubit>().activeShiftId : null,
         fiscalData: _isHondurasSar
-            ? _buildHondurasAmountFiscalData(_selectedClient!, reason)
+            ? _buildHondurasAmountFiscalData(
+                _selectedClient,
+                reason,
+                sourceInvoice: _searchedInvoice,
+              )
             : null,
       );
 
@@ -601,6 +663,12 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
                                         _idempotencyKey = generateCreditNoteIdempotencyKey();
                                       }
                                       _selectedType = CreditNoteType.amount;
+                                      if (_isFiscalEnabled &&
+                                          _searchedInvoice?.clientId == "SALE_CLIENT") {
+                                        _searchedInvoice = null;
+                                        _previouslyReturnedBase.clear();
+                                        _returnedQuantities.clear();
+                                      }
                                     }),
                                   ),
                                 ),
@@ -695,9 +763,20 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      "Cliente: ${_searchedInvoice!.clientInfo.name}",
+                                      const SizedBox(height: 8),
+                                      if ((_searchedInvoice!.fiscalData?.fiscalNumber ?? '').trim().isNotEmpty) ...[
+                                        Text(
+                                          "Comprobante Fiscal: ${_searchedInvoice!.fiscalData!.fiscalNumber}",
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppThemeTokens.indigo,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                      ],
+                                      Text(
+                                        "Cliente: ${_searchedInvoice!.clientInfo.name}",
                                       style: const TextStyle(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w600,
@@ -880,6 +959,116 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
                               const SizedBox(height: 16),
                             ],
                           ] else ...[
+                            if (_isFiscalEnabled) ...[
+                              // --- BÚSQUEDA DE FACTURA ORIGEN FISCAL (POR MONTO) ---
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _invoiceSearchController,
+                                      decoration: InputDecoration(
+                                        labelText: "Factura Fiscal de Origen*",
+                                        hintText: "Ej. 000123",
+                                        prefixIcon: const Icon(Icons.receipt_long_rounded),
+                                        filled: true,
+                                        fillColor: const Color(0xFFF8FAFC),
+                                        border: OutlineInputBorder(
+                                          borderRadius: AppThemeTokens.borderRadiusMd,
+                                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: AppThemeTokens.borderRadiusMd,
+                                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius: AppThemeTokens.borderRadiusMd,
+                                          borderSide: const BorderSide(color: AppThemeTokens.teal, width: 1.5),
+                                        ),
+                                        isDense: true,
+                                      ),
+                                      keyboardType: TextInputType.text,
+                                      onSubmitted: (_) => _searchInvoice(),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  SizedBox(
+                                    height: 48,
+                                    child: PrimaryMenuButton(
+                                      onPressed: _isSearchingInvoice ? null : _searchInvoice,
+                                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                                      icon: _isSearchingInvoice
+                                          ? const SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                            )
+                                          : const Icon(Icons.search_rounded, size: 20),
+                                      label: const Text("Buscar", style: TextStyle(fontWeight: FontWeight.w600)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              if (_searchedInvoice != null) ...[
+                                Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF8FAFC),
+                                    borderRadius: AppThemeTokens.borderRadiusMd,
+                                    border: Border.all(color: AppThemeTokens.teal.withValues(alpha: 0.4)),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              const Icon(Icons.receipt_rounded, size: 18, color: AppThemeTokens.teal),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                "Factura #${_searchedInvoice!.docNumber}",
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 14.5,
+                                                  color: Color(0xFF0F172A),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          AppStatusBadge.info(
+                                            label: DateTimeTool.formatddMMyy(_searchedInvoice!.createdAt),
+                                            icon: Icons.calendar_today_rounded,
+                                          ),
+                                        ],
+                                      ),
+                                      if ((_searchedInvoice!.fiscalData?.fiscalNumber ?? '').trim().isNotEmpty) ...[
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          "Comprobante Modificado: ${_searchedInvoice!.fiscalData!.fiscalNumber}",
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppThemeTokens.teal,
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        "Cliente: ${_searchedInvoice!.clientInfo.name}",
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF334155),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                              ],
+                            ] else ...[
                             // --- SELECTOR DE CLIENTE (POR MONTO) ---
                             InkWell(
                               onTap: () async {
@@ -947,6 +1136,7 @@ class _CreateCreditNoteDialogState extends State<_CreateCreditNoteDialog> {
                               ),
                             ),
                             const SizedBox(height: 14),
+                            ],
 
                             TextField(
                               controller: _amountController,

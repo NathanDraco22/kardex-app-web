@@ -44,10 +44,18 @@ class _WriteClientDialogState extends State<WriteClientDialog> {
 
   bool usePreferredPrice = false;
   int defaultPriceLevel = 1;
+  Map<String, dynamic> _fiscalProps = const {};
 
   bool get _useClientPreferredPrices {
     if (!getIt.isRegistered<AppSettingsCubit>()) return false;
     return getIt<AppSettingsCubit>().policy.useClientPreferredPrices;
+  }
+
+  bool get _isHondurasSarEnabled {
+    if (!getIt.isRegistered<AppSettingsCubit>()) return false;
+    final fiscalPolicy = getIt<AppSettingsCubit>().policy.fiscalPolicy;
+    return fiscalPolicy.isFiscalEnabled &&
+        fiscalPolicy.regime == FiscalRegime.hondurasSar;
   }
 
   @override
@@ -66,6 +74,7 @@ class _WriteClientDialogState extends State<WriteClientDialog> {
     );
     usePreferredPrice = selection.usePreferredPrice;
     defaultPriceLevel = selection.defaultPriceLevel;
+    _fiscalProps = Map<String, dynamic>.from(client.fiscalProps);
   }
 
   void _onPriceLevelChanged({
@@ -142,6 +151,12 @@ class _WriteClientDialogState extends State<WriteClientDialog> {
                   onPressed: () {
                     if (!formKey.currentState!.validate()) return;
 
+                    if (_isHondurasSarEnabled &&
+                        (_fiscalProps.isNotEmpty ||
+                            (widget.client?.fiscalProps.isNotEmpty ?? false))) {
+                      creationMap['fiscalProps'] = _fiscalProps;
+                    }
+
                     if (widget.client == null) {
                       final createClient = CreateClient.fromJson(creationMap);
                       writeCubit.createNewClient(createClient);
@@ -155,9 +170,10 @@ class _WriteClientDialogState extends State<WriteClientDialog> {
               ],
               content: SizedBox(
                 width: 350,
-
-                child: Column(
-                  children: [
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                     TitleTextField(
                       key: const ValueKey("name_field"),
                       autofocus: true,
@@ -245,6 +261,17 @@ class _WriteClientDialogState extends State<WriteClientDialog> {
                       ),
                     ],
 
+                    if (_isHondurasSarEnabled) ...[
+                      const SizedBox(height: 12),
+                      HondurasSarClientFiscalSection(
+                        initialFiscalProps: widget.client?.fiscalProps,
+                        initialCardId: widget.client?.cardId,
+                        onChanged: (props) {
+                          _fiscalProps = props;
+                        },
+                      ),
+                    ],
+
                     const SizedBox(height: 12),
 
                     StatefulBuilder(
@@ -305,6 +332,7 @@ class _WriteClientDialogState extends State<WriteClientDialog> {
                       ),
                     ],
                   ],
+                ),
                 ),
               ),
             ),

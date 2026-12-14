@@ -10,6 +10,8 @@ Future<bool?> showCurrencySettingsDialog(
   required AppCurrency primaryCurrency,
   required AppCurrency secondaryCurrency,
   required double exchangeRate,
+  bool allowsCurrencyChange = true,
+  String? lockedCurrencyCode,
 }) {
   return showDialog<bool>(
     context: context,
@@ -18,6 +20,8 @@ Future<bool?> showCurrencySettingsDialog(
       initialPrimaryCurrency: primaryCurrency,
       initialSecondaryCurrency: secondaryCurrency,
       initialExchangeRate: exchangeRate,
+      allowsCurrencyChange: allowsCurrencyChange,
+      lockedCurrencyCode: lockedCurrencyCode,
     ),
   );
 }
@@ -27,11 +31,15 @@ class _CurrencySettingsDialog extends StatefulWidget {
     required this.initialPrimaryCurrency,
     required this.initialSecondaryCurrency,
     required this.initialExchangeRate,
+    this.allowsCurrencyChange = true,
+    this.lockedCurrencyCode,
   });
 
   final AppCurrency initialPrimaryCurrency;
   final AppCurrency initialSecondaryCurrency;
   final double initialExchangeRate;
+  final bool allowsCurrencyChange;
+  final String? lockedCurrencyCode;
 
   @override
   State<_CurrencySettingsDialog> createState() => _CurrencySettingsDialogState();
@@ -87,7 +95,10 @@ class _CurrencySettingsDialogState extends State<_CurrencySettingsDialog> {
     return NumberFormat('#,##0.####', 'en_US').format(rate);
   }
 
+  bool get _isPrimaryCurrencyLocked => !widget.allowsCurrencyChange;
+
   void _onPrimaryChanged(AppCurrency? value) {
+    if (_isPrimaryCurrencyLocked) return;
     if (value == null || value == _primaryCurrency) return;
     setState(() {
       _primaryCurrency = value;
@@ -115,6 +126,20 @@ class _CurrencySettingsDialogState extends State<_CurrencySettingsDialog> {
       return;
     }
 
+    final effectivePrimaryCurrency = _isPrimaryCurrencyLocked
+        ? widget.initialPrimaryCurrency
+        : _primaryCurrency;
+
+    if (_isPrimaryCurrencyLocked &&
+        widget.lockedCurrencyCode != null &&
+        effectivePrimaryCurrency.code != widget.lockedCurrencyCode) {
+      setState(
+        () => _error =
+            'En Honduras SAR la moneda está fijada a Lempiras (HNL).',
+      );
+      return;
+    }
+
     setState(() {
       _isSaving = true;
       _error = null;
@@ -122,7 +147,7 @@ class _CurrencySettingsDialogState extends State<_CurrencySettingsDialog> {
 
     final success = await getIt<AppSettingsCubit>().updateSettings(
       UpdateAppSetting(
-        currency: _primaryCurrency,
+        currency: _isPrimaryCurrencyLocked ? null : effectivePrimaryCurrency,
         secondaryCurrency: _secondaryCurrency,
         exchangeRate: rate,
       ),
@@ -192,8 +217,40 @@ class _CurrencySettingsDialogState extends State<_CurrencySettingsDialog> {
                         ),
                       )
                       .toList(),
-                  onChanged: _isSaving ? null : _onPrimaryChanged,
+                  onChanged: (_isSaving || _isPrimaryCurrencyLocked)
+                      ? null
+                      : _onPrimaryChanged,
                 ),
+                if (_isPrimaryCurrencyLocked) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.amber.shade200),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          size: 18,
+                          color: Colors.amber.shade900,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            "En Honduras SAR la moneda está fijada a Lempiras (HNL).",
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Colors.amber.shade900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 DropdownButtonFormField<AppCurrency>(
                   key: ValueKey("secondary_${_secondaryCurrency.code}"),

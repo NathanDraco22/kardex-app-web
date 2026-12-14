@@ -29,4 +29,16 @@ class ReportsDataSource with HttpService {
     final res = await getQuery(uri, headers: headers);
     return res;
   }
+
+  Future<Map<String, dynamic>> getFiscalSalesReport(
+    Map<String, String> params,
+  ) async {
+    final uri = HttpTools.generateUri(
+      "$_endpoint/fiscal-sales-report",
+      queryParameters: params,
+    );
+    final headers = HttpTools.generateAuthHeaders();
+    final res = await getQuery(uri, headers: headers);
+    return res;
+  }
 }

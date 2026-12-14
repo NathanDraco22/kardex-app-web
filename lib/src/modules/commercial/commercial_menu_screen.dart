@@ -490,10 +490,14 @@ class _Body extends StatelessWidget {
             ),
           ),
 
-          const MenuSectionDivider(title: "Devoluciones"),
+          const Gate(
+            filters: [DevolutionsGateFilter()],
+            child: MenuSectionDivider(title: "Devoluciones"),
+          ),
 
           Gate(
             filters: const [
+              DevolutionsGateFilter(),
               RolePermissionGateFilter(
                 permissions: [CommercialSubModules.processDevolution],
               ),
@@ -511,6 +515,7 @@ class _Body extends StatelessWidget {
           ),
           Gate(
             filters: const [
+              DevolutionsGateFilter(),
               RolePermissionGateFilter(
                 permissions: [CommercialSubModules.createInvoice],
               ),
@@ -528,6 +533,7 @@ class _Body extends StatelessWidget {
           ),
           Gate(
             filters: const [
+              DevolutionsGateFilter(),
               RolePermissionGateFilter(
                 permissions: [CommercialSubModules.createDevolution],
               ),
@@ -545,6 +551,7 @@ class _Body extends StatelessWidget {
           ),
           Gate(
             filters: const [
+              DevolutionsGateFilter(),
               RolePermissionGateFilter(
                 permissions: [CommercialSubModules.createDevolution],
               ),

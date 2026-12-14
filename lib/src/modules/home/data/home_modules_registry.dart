@@ -15,6 +15,7 @@ import 'package:kardex_app_front/src/tools/loading_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/client_full_details_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/search_products/basic_search/simple_search_dialog.dart';
 import 'package:kardex_app_front/widgets/dialogs/search_products/commercial/search_product_commercial_delegate.dart';
+import 'package:kardex_app_front/widgets/gates/filters/fiscal_gate_filter.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
 import 'package:kardex_business/kardex_business.dart';
 
@@ -584,6 +585,7 @@ List<HomeModuleCategory> getHomeModuleCategories(
             accentColor: Color(0xFFEA580C),
             routeName: "current-devolution",
             gates: [
+              DevolutionsGateFilter(),
               RolePermissionGateFilter(
                 permissions: [CommercialSubModules.processDevolution],
               ),
@@ -597,6 +599,7 @@ List<HomeModuleCategory> getHomeModuleCategories(
             accentColor: Color(0xFF475569),
             routeName: "devolutions",
             gates: [
+              DevolutionsGateFilter(),
               RolePermissionGateFilter(
                 permissions: [CommercialSubModules.createInvoice],
               ),
@@ -610,6 +613,7 @@ List<HomeModuleCategory> getHomeModuleCategories(
             accentColor: Color(0xFF2563EB),
             routeName: "client-devolution",
             gates: [
+              DevolutionsGateFilter(),
               RolePermissionGateFilter(
                 permissions: [CommercialSubModules.createDevolution],
               ),
@@ -623,6 +627,7 @@ List<HomeModuleCategory> getHomeModuleCategories(
             accentColor: Color(0xFFEA580C),
             routeName: "devolution-history",
             gates: [
+              DevolutionsGateFilter(),
               RolePermissionGateFilter(
                 permissions: [CommercialSubModules.createDevolution],
               ),
@@ -986,6 +991,16 @@ List<HomeModuleCategory> getHomeModuleCategories(
           icon: Icons.date_range_outlined,
           accentColor: Color(0xFF0D9488),
           routeName: "finance-range-report",
+        ),
+        HomeSubmoduleItem(
+          title: "Libro de Ventas Fiscal (SAR)",
+          subtitle: "Facturas, notas de crédito, ISV y exportación Excel/PDF",
+          icon: Icons.account_balance_outlined,
+          accentColor: Color(0xFF4338CA),
+          routeName: "fiscal-sales-report",
+          gates: [
+            FiscalGateFilter(),
+          ],
         ),
         HomeSubmoduleItem(
           title: "Estado de Cuenta de Clientes",

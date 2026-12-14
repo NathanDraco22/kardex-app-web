@@ -355,6 +355,7 @@ class _RootScaffold extends StatelessWidget {
                                 totalCents: invoiceTotal,
                                 exoneratedTotalCents: exoneratedTotalCents,
                                 initialClientInfo: order.clientInfo,
+                                clientId: order.clientId,
                               );
                               if (buyerResult == null || !context.mounted) {
                                 return;

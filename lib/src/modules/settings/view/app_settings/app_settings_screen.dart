@@ -449,11 +449,14 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   }
 
   Future<void> _openCurrencySettingsDialog() async {
+    final policy = getIt<AppSettingsCubit>().policy;
     final saved = await showCurrencySettingsDialog(
       context,
       primaryCurrency: _currency,
       secondaryCurrency: _secondaryCurrency,
       exchangeRate: _exchangeRate,
+      allowsCurrencyChange: policy.allowsCurrencyChange,
+      lockedCurrencyCode: policy.lockedCurrencyCode,
     );
 
     if (saved == true && mounted) {
@@ -788,6 +791,8 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
   }
 
   Widget _buildCurrencySummaryTile({required bool isSaving}) {
+    final policy = getIt<AppSettingsCubit>().policy;
+    final isCurrencyLocked = !policy.allowsCurrencyChange;
     final hasRate = _exchangeRate > 0;
     final rateLabel = hasRate
         ? '1 ${_secondaryCurrency.symbol} = ${_currency.symbol}${_formatExchangeRate(_exchangeRate)}'
@@ -865,6 +870,17 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                         color: hasRate ? Colors.teal.shade900 : Colors.orange.shade800,
                       ),
                     ),
+                    if (isCurrencyLocked) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        "En Honduras SAR la moneda está fijada a Lempiras (HNL).",
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.amber.shade900,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -2353,12 +2369,16 @@ class _AppSettingsViewState extends State<_AppSettingsView> {
                             "Pagos combinados en Terminal de Ventas",
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          subtitle: const Text(
-                            "Permite cobrar una venta combinando Efectivo, Tarjeta y Transferencia desde el Terminal POS.",
-                            style: TextStyle(fontSize: 13, color: Colors.black54),
+                          subtitle: Text(
+                            policy.useFiscal
+                                ? "No disponible mientras el régimen fiscal esté activo."
+                                : "Permite cobrar una venta combinando Efectivo, Tarjeta y Transferencia desde el Terminal POS.",
+                            style: const TextStyle(fontSize: 13, color: Colors.black54),
                           ),
-                          value: _useMixedPayments,
-                          onChanged: isSaving ? null : (val) => setState(() => _useMixedPayments = val),
+                          value: policy.useFiscal ? false : _useMixedPayments,
+                          onChanged: (isSaving || policy.useFiscal)
+                              ? null
+                              : (val) => setState(() => _useMixedPayments = val),
                         ),
                         const Divider(height: 1),
                         SwitchListTile(

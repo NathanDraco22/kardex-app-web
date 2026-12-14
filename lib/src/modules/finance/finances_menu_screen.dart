@@ -9,6 +9,7 @@ import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
 import 'package:kardex_app_front/src/cubits/finance/read_finance_charts_cubit.dart';
+import 'package:kardex_app_front/widgets/gates/filters/fiscal_gate_filter.dart';
 import 'package:kardex_app_front/widgets/widgets.dart';
 import 'package:kardex_app_front/widgets/menu_app_bar.dart';
 import 'package:kardex_app_front/constants/route_names.dart';
@@ -87,6 +88,20 @@ class _Body extends StatelessWidget {
                 title: "Reporte de Ventas y Flujos",
                 subtitle: "Ingresos y egresos en rango de fechas",
                 onTap: () => context.pushNamed("finance-range-report"),
+              ),
+            ),
+            Gate(
+              filters: const [FiscalGateFilter()],
+              child: ShortcutAddableListTile(
+                routeName: RouteNames.fiscalSalesReport,
+                child: MenuOptionCard(
+                  icon: Icons.account_balance_outlined,
+                  accentColor: Colors.indigo.shade700,
+                  title: "Libro de Ventas Fiscal (SAR)",
+                  subtitle:
+                      "Facturas, notas de crédito, ISV y exportación Excel/PDF",
+                  onTap: () => context.pushNamed(RouteNames.fiscalSalesReport),
+                ),
               ),
             ),
             ShortcutAddableListTile(
