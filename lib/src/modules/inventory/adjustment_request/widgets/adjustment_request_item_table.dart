@@ -315,7 +315,11 @@ class _ItemTableRow extends StatelessWidget {
                       factor,
                       priceUnitFactor: item.priceUnitFactor,
                     ),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: item.cost <= 0 ? Colors.red.shade700 : null,
+                    ),
                   ),
                   if (factor != item.priceUnitFactor) ...[
                     const SizedBox(height: 2),
@@ -323,7 +327,9 @@ class _ItemTableRow extends StatelessWidget {
                       'Base: ${NumberFormatter.convertToMoneyLike(item.cost)}',
                       style: TextStyle(
                         fontSize: 10,
-                        color: Colors.grey.shade600,
+                        color: item.cost <= 0
+                            ? Colors.red.shade700
+                            : Colors.grey.shade600,
                       ),
                     ),
                   ],

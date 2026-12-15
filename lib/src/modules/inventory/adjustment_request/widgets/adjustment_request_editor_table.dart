@@ -146,7 +146,7 @@ class _TableFooter extends StatelessWidget {
   }
 }
 
-class _InnerRows extends StatelessWidget {
+class _InnerRows extends StatefulWidget {
   const _InnerRows({
     required this.viewController,
     required this.onAddProduct,
@@ -156,31 +156,50 @@ class _InnerRows extends StatelessWidget {
   final Future<void> Function() onAddProduct;
 
   @override
-  Widget build(BuildContext context) {
-    final rows = viewController.rows;
+  State<_InnerRows> createState() => _InnerRowsState();
+}
 
-    return ListView(
-      children: [
-        for (var i = 0; i < rows.length; i++)
-          _EditorRow(
-            key: ValueKey(rows[i].product.id),
-            row: rows[i],
-            viewController: viewController,
-            color: RowColorTool.getRowColor(i),
-          ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            ElevatedCtrlButton(
-              hotKey: '1',
-              autofocus: rows.isEmpty,
-              onPressed: onAddProduct,
-              icon: Icons.add,
-              label: 'Agregar Producto',
+class _InnerRowsState extends State<_InnerRows> {
+  final FocusNode _addProductFocusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _addProductFocusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = widget.viewController.rows;
+
+    return FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: ListView(
+        children: [
+          for (var i = 0; i < rows.length; i++)
+            _EditorRow(
+              key: ValueKey(rows[i].product.id),
+              row: rows[i],
+              viewController: widget.viewController,
+              color: RowColorTool.getRowColor(i),
+              isLastRow: i == rows.length - 1,
+              addProductFocusNode: _addProductFocusNode,
             ),
-          ],
-        ),
-      ],
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              ElevatedCtrlButton(
+                hotKey: '1',
+                focusNode: _addProductFocusNode,
+                autofocus: rows.isEmpty,
+                onPressed: widget.onAddProduct,
+                icon: Icons.add,
+                label: 'Agregar Producto',
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -193,22 +212,29 @@ class _EditorRow extends StatefulWidget {
     required this.row,
     required this.viewController,
     required this.color,
+    required this.isLastRow,
+    required this.addProductFocusNode,
   });
 
   final AdjustmentRequestRow row;
   final AdjustmentRequestViewController viewController;
   final Color color;
+  final bool isLastRow;
+  final FocusNode addProductFocusNode;
 
   @override
   State<_EditorRow> createState() => _EditorRowState();
 }
 
-class _EditorRowState extends State<_EditorRow> {
+class _EditorRowState extends State<_EditorRow> with AutomaticKeepAliveClientMixin {
   late final TextEditingController _countController;
   final FocusNode _countFocusNode = FocusNode();
 
   double _lastCount = 0;
   int _lastFactor = 1;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -219,10 +245,12 @@ class _EditorRowState extends State<_EditorRow> {
       text: UnitConversionTool.formatQuantity(widget.row.countedQuantity),
     );
 
-    Future(() {
-      if (!mounted) return;
-      _countFocusNode.requestFocus();
-    });
+    if (widget.viewController.consumePendingFocus(widget.row.product.id)) {
+      Future(() {
+        if (!mounted) return;
+        _countFocusNode.requestFocus();
+      });
+    }
   }
 
   @override
@@ -257,6 +285,7 @@ class _EditorRowState extends State<_EditorRow> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final row = widget.row;
     final product = row.product;
     final factor = row.safeFactor;
@@ -378,7 +407,13 @@ class _EditorRowState extends State<_EditorRow> {
                     inputFormatters: const [DecimalTextInputFormatter(decimalDigits: 3)],
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                    onEditingComplete: () => FocusScope.of(context).nextFocus(),
+                    onEditingComplete: () {
+                      if (widget.isLastRow) {
+                        widget.addProductFocusNode.requestFocus();
+                      } else {
+                        FocusScope.of(context).nextFocus();
+                      }
+                    },
                     onChanged: (value) {
                       final parsed = double.tryParse(value) ?? 0;
                       if (parsed < 0) {
@@ -443,7 +478,11 @@ class _EditorRowState extends State<_EditorRow> {
                 children: [
                   Text(
                     NumberFormatter.convertToMoneyLike(row.unitaryCost),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: row.unitaryCost <= 0 ? Colors.red.shade700 : null,
+                    ),
                   ),
                   if (factor > 1) ...[
                     const SizedBox(height: 2),
@@ -451,7 +490,9 @@ class _EditorRowState extends State<_EditorRow> {
                       'Base: ${NumberFormatter.convertToMoneyLike(row.baseUnitCost)}',
                       style: TextStyle(
                         fontSize: 10,
-                        color: Colors.grey.shade600,
+                        color: row.baseUnitCost <= 0
+                            ? Colors.red.shade700
+                            : Colors.grey.shade600,
                       ),
                     ),
                   ],
