@@ -72,6 +72,7 @@ export 'receipt/receipt_total.dart';
 export 'receipt_cancellation_request/receipt_cancellation_request_model.dart';
 export 'reports/branch_totals_summary.dart';
 export 'reports/expense_totals.dart';
+export 'reports/fiscal_sales_report.dart';
 export 'reports/totals_result.dart';
 export 'servin/servin.dart';
 export 'shortcut/shortcut_model.dart';

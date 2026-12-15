@@ -101,10 +101,12 @@ class _EditorCardState extends State<_EditorCard> {
       text: UnitConversionTool.formatQuantity(widget.row.countedQuantity),
     );
 
-    Future(() {
-      if (!mounted) return;
-      _countFocusNode.requestFocus();
-    });
+    if (widget.viewController.consumePendingFocus(widget.row.product.id)) {
+      Future(() {
+        if (!mounted) return;
+        _countFocusNode.requestFocus();
+      });
+    }
   }
 
   @override
@@ -227,6 +229,7 @@ class _EditorCardState extends State<_EditorCard> {
                   label: 'Costo unitario',
                   value: NumberFormatter.convertToMoneyLike(row.unitaryCost),
                   subValue: factor > 1 ? 'Base: ${NumberFormatter.convertToMoneyLike(row.baseUnitCost)}' : null,
+                  color: row.unitaryCost <= 0 ? Colors.red.shade700 : null,
                 ),
               ),
             ],

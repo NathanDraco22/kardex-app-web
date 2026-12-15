@@ -68,7 +68,11 @@ class CreditNotesRepository with ReactiveRepository<CreditNoteInDb> {
   Future<CreditNoteInDb> deleteCreditNote(String creditNoteId) async {
     final result = await creditNotesDataSource.deleteCreditNote(creditNoteId);
     final deleted = CreditNoteInDb.fromJson(result);
-    notifyItemDeleted(deleted);
+    if (deleted.status == CreditNoteStatus.cancelled || deleted.fiscalData != null) {
+      notifyItemUpdated(deleted);
+    } else {
+      notifyItemDeleted(deleted);
+    }
     return deleted;
   }
 

@@ -140,6 +140,7 @@ class AdjustmentRequestItemCard extends StatelessWidget {
                   subValue: factor != item.priceUnitFactor
                       ? 'Base: ${NumberFormatter.convertToMoneyLike(item.cost)}'
                       : null,
+                  color: item.cost <= 0 ? Colors.red.shade700 : null,
                 ),
               ),
             ],

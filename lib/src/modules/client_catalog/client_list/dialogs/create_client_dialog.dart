@@ -53,10 +53,18 @@ class _WriteClientDialogState extends State<WriteClientDialog> {
   bool usePreferredPrice = false;
   int defaultPriceLevel = 1;
   String? _selectedGroupName;
+  Map<String, dynamic> _fiscalProps = const {};
 
   bool get _useClientPreferredPrices {
     if (!getIt.isRegistered<AppSettingsCubit>()) return false;
     return getIt<AppSettingsCubit>().policy.useClientPreferredPrices;
+  }
+
+  bool get _isHondurasSarEnabled {
+    if (!getIt.isRegistered<AppSettingsCubit>()) return false;
+    final fiscalPolicy = getIt<AppSettingsCubit>().policy.fiscalPolicy;
+    return fiscalPolicy.isFiscalEnabled &&
+        fiscalPolicy.regime == FiscalRegime.hondurasSar;
   }
 
   @override
@@ -75,6 +83,7 @@ class _WriteClientDialogState extends State<WriteClientDialog> {
       );
       usePreferredPrice = selection.usePreferredPrice;
       defaultPriceLevel = selection.defaultPriceLevel;
+      _fiscalProps = Map<String, dynamic>.from(widget.client!.fiscalProps);
     } else {
       creationMap['personalReferences'] = <PersonalReference>[];
       usePreferredPrice = false;
@@ -182,6 +191,12 @@ class _WriteClientDialogState extends State<WriteClientDialog> {
                       PrimaryMenuButton(
                         onPressed: () {
                           if (!formKey.currentState!.validate()) return;
+
+                          if (_isHondurasSarEnabled &&
+                              (_fiscalProps.isNotEmpty ||
+                                  (widget.client?.fiscalProps.isNotEmpty ?? false))) {
+                            creationMap['fiscalProps'] = _fiscalProps;
+                          }
 
                           if (widget.client == null) {
                             final createClient = CreateClient.fromJson(creationMap);
@@ -471,6 +486,17 @@ class _WriteClientDialogState extends State<WriteClientDialog> {
                         usePreferredPrice: usePreferredPrice,
                         defaultPriceLevel: defaultPriceLevel,
                         onChanged: _onPriceLevelChanged,
+                      ),
+                    ],
+
+                    if (_isHondurasSarEnabled) ...[
+                      const SizedBox(height: 12),
+                      HondurasSarClientFiscalSection(
+                        initialFiscalProps: widget.client?.fiscalProps,
+                        initialCardId: widget.client?.cardId,
+                        onChanged: (props) {
+                          _fiscalProps = props;
+                        },
                       ),
                     ],
 

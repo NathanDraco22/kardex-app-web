@@ -135,7 +135,11 @@ final class AppSettingsPolicy {
   bool get allowSecondaryCurrencyPayment =>
       settings.allowSecondaryCurrencyPayment;
   bool get useAbonoReceivedAmount => settings.useAbonoReceivedAmount;
-  bool get useMixedPayments => settings.useMixedPayments;
+  bool get useMixedPayments =>
+      fiscalPolicy.allowsMixedPayments && settings.useMixedPayments;
+  bool get allowsDevolutions => fiscalPolicy.allowsDevolutions;
+  String? get lockedCurrencyCode => fiscalPolicy.lockedCurrencyCode;
+  bool get allowsCurrencyChange => fiscalPolicy.allowsCurrencyChange;
   bool get useBankAccounts => settings.useBankAccounts;
   bool get useCashDrawerButton => settings.useCashDrawerButton;
   bool get confirmPaymentOnOrderConversion =>

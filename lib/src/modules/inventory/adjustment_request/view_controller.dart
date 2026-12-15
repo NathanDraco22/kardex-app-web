@@ -88,6 +88,7 @@ class AdjustmentRequestViewController extends ChangeNotifier {
   String _description = '';
   DateTime? _docDate = DateTime.now();
   int _sessionId = 0;
+  String? _pendingFocusProductId;
 
   DateTime? get docDate => _docDate;
   set docDate(DateTime? value) {
@@ -140,15 +141,26 @@ class AdjustmentRequestViewController extends ChangeNotifier {
 
   bool containsProduct(String productId) => _rows.any((row) => row.product.id == productId);
 
+  /// Consume el foco pendiente para [productId] si fue recién agregado.
+  bool consumePendingFocus(String productId) {
+    if (_pendingFocusProductId != productId) return false;
+    _pendingFocusProductId = null;
+    return true;
+  }
+
   bool addRow(AdjustmentRequestRow row) {
     if (containsProduct(row.product.id)) return false;
     _rows.add(row);
+    _pendingFocusProductId = row.product.id;
     notifyListeners();
     return true;
   }
 
   void removeRow(AdjustmentRequestRow row) {
     if (!_rows.remove(row)) return;
+    if (_pendingFocusProductId == row.product.id) {
+      _pendingFocusProductId = null;
+    }
     notifyListeners();
   }
 
@@ -180,6 +192,7 @@ class AdjustmentRequestViewController extends ChangeNotifier {
     required List<ProductInDbInBranch> products,
   }) {
     _rows.clear();
+    _pendingFocusProductId = null;
     _description = request.description;
     _docDate = DateTime.fromMillisecondsSinceEpoch(request.createdAt);
 
@@ -284,6 +297,7 @@ class AdjustmentRequestViewController extends ChangeNotifier {
 
   void clear() {
     _rows.clear();
+    _pendingFocusProductId = null;
     _description = '';
     _docDate = DateTime.now();
     _sessionId++;

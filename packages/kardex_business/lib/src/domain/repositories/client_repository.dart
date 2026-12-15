@@ -113,7 +113,9 @@ class ClientsRepository {
     final updatedClient = ClientInDb.fromJson(result);
 
     final index = _clients.indexWhere((client) => client.id == clientId);
-    _clients[index] = updatedClient;
+    if (index != -1) {
+      _clients[index] = updatedClient;
+    }
     return updatedClient;
   }
 

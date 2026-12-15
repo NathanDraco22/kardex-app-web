@@ -1,10 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
+import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
 import 'package:kardex_app_front/cubits/auth/auth_cubit.dart';
+import 'package:kardex_app_front/src/tools/exports/pdf/pdf_template.dart';
+import 'package:kardex_app_front/src/tools/exports/pdf/templates/credit_notes/honduras_sar_credit_note_pdf_template.dart';
 import 'package:kardex_app_front/src/tools/exports/pdf/templates/single_credit_note_template.dart';
 import 'package:kardex_app_front/src/tools/exports/pdf_export_tool.dart';
 import 'package:kardex_app_front/src/tools/printers/credit_note_printer.dart';
+import 'package:kardex_app_front/src/tools/printers/credit_note_templates/honduras_sar_credit_note_ticket_template.dart';
+import 'package:kardex_app_front/src/tools/printers/paper_settings.dart';
 import 'package:kardex_app_front/src/tools/printers/print_manager.dart';
 import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/widgets/design_system/design_system.dart';
@@ -13,8 +18,89 @@ import 'package:kardex_app_front/widgets/custom_slider.dart';
 import 'package:kardex_app_front/widgets/dialogs/viewers/adaptive_viewer.dart';
 import 'package:kardex_business/kardex_business.dart';
 
+/// Indica si la nota de crédito corresponde al régimen Honduras SAR.
+bool isHondurasSarCreditNote(CreditNoteInDb creditNote) {
+  return creditNote.fiscalData?.regime == 'hondurasSar';
+}
+
+/// Resuelve la plantilla PDF A4 correspondiente a una nota de crédito.
+PdfTemplate buildCreditNotePdfTemplate(
+  CreditNoteInDb creditNote,
+  BranchInDb branch, {
+  FiscalPolicy? fiscalPolicy,
+}) {
+  if (isHondurasSarCreditNote(creditNote)) {
+    return HondurasSarCreditNotePdfTemplate(
+      creditNote: creditNote,
+      branch: branch,
+      fiscalPolicy: fiscalPolicy,
+    );
+  }
+  return SingleCreditNoteTemplate(creditNote: creditNote, branch: branch);
+}
+
+FiscalPolicy? _resolveCurrentFiscalPolicy() {
+  return getIt.isRegistered<AppSettingsCubit>()
+      ? getIt<AppSettingsCubit>().policy.fiscalPolicy
+      : null;
+}
+
+Future<void> _printCreditNoteDocument(
+  CreditNoteInDb creditNote,
+  BranchInDb branch, {
+  required PaperSize paperSize,
+  FiscalPolicy? fiscalPolicy,
+}) async {
+  if (isHondurasSarCreditNote(creditNote)) {
+    await printHondurasSarCreditNote(
+      creditNote,
+      branch,
+      paperSize: paperSize,
+      fiscalPolicy: fiscalPolicy,
+    );
+    return;
+  }
+  await printCreditNote(creditNote, branch, paperSize: paperSize);
+}
+
+Future<void> _shareCreditNoteDocument(
+  CreditNoteInDb creditNote,
+  BranchInDb branch, {
+  required PaperSize paperSize,
+  FiscalPolicy? fiscalPolicy,
+}) async {
+  if (isHondurasSarCreditNote(creditNote)) {
+    await shareHondurasSarCreditNote(
+      creditNote,
+      branch,
+      paperSize: paperSize,
+      fiscalPolicy: fiscalPolicy,
+    );
+    return;
+  }
+  await shareCreditNote(creditNote, branch, paperSize: paperSize);
+}
+
+Future<void> _exportCreditNotePdf(
+  CreditNoteInDb creditNote,
+  BranchInDb branch, {
+  FiscalPolicy? fiscalPolicy,
+}) async {
+  final template = buildCreditNotePdfTemplate(
+    creditNote,
+    branch,
+    fiscalPolicy: fiscalPolicy,
+  );
+  final fiscalNumber = creditNote.fiscalData?.fiscalNumber.trim() ?? '';
+  final fileLabel = isHondurasSarCreditNote(creditNote) && fiscalNumber.isNotEmpty
+      ? fiscalNumber
+      : creditNote.docNumber;
+  await PdfExportTool.export(template, fileName: "nota_credito_$fileLabel.pdf");
+}
+
 Future<void> showCreditNoteViewerDialog(BuildContext context, CreditNoteInDb creditNote) async {
   final currentBranch = (getIt<AuthCubit>().state as Authenticated).branch;
+  final fiscalPolicy = _resolveCurrentFiscalPolicy();
   final paperSize = await PrintManager.getLocalPaperSize();
   if (!context.mounted) return;
 
@@ -24,12 +110,23 @@ Future<void> showCreditNoteViewerDialog(BuildContext context, CreditNoteInDb cre
       return _CreditNoteViewer(
         creditNote: creditNote,
         branch: currentBranch,
-        onShare: () => shareCreditNote(creditNote, currentBranch, paperSize: paperSize),
-        onPrint: () => printCreditNote(creditNote, currentBranch, paperSize: paperSize),
-        onExportPdf: () async {
-          final template = SingleCreditNoteTemplate(creditNote: creditNote, branch: currentBranch);
-          await PdfExportTool.export(template, fileName: "nota_credito_${creditNote.docNumber}.pdf");
-        },
+        onShare: () => _shareCreditNoteDocument(
+          creditNote,
+          currentBranch,
+          paperSize: paperSize,
+          fiscalPolicy: fiscalPolicy,
+        ),
+        onPrint: () => _printCreditNoteDocument(
+          creditNote,
+          currentBranch,
+          paperSize: paperSize,
+          fiscalPolicy: fiscalPolicy,
+        ),
+        onExportPdf: () => _exportCreditNotePdf(
+          creditNote,
+          currentBranch,
+          fiscalPolicy: fiscalPolicy,
+        ),
       );
     },
   );
@@ -37,6 +134,7 @@ Future<void> showCreditNoteViewerDialog(BuildContext context, CreditNoteInDb cre
 
 Future<void> showCreditNoteViewerDialogFromId(BuildContext context, String creditNoteId) async {
   final currentBranch = (getIt<AuthCubit>().state as Authenticated).branch;
+  final fiscalPolicy = _resolveCurrentFiscalPolicy();
   final paperSize = await PrintManager.getLocalPaperSize();
   if (!context.mounted) return;
 
@@ -72,12 +170,23 @@ Future<void> showCreditNoteViewerDialogFromId(BuildContext context, String credi
           return _CreditNoteViewer(
             creditNote: creditNote,
             branch: currentBranch,
-            onShare: () => shareCreditNote(creditNote, currentBranch, paperSize: paperSize),
-            onPrint: () => printCreditNote(creditNote, currentBranch, paperSize: paperSize),
-            onExportPdf: () async {
-              final template = SingleCreditNoteTemplate(creditNote: creditNote, branch: currentBranch);
-              await PdfExportTool.export(template, fileName: "nota_credito_${creditNote.docNumber}.pdf");
-            },
+            onShare: () => _shareCreditNoteDocument(
+              creditNote,
+              currentBranch,
+              paperSize: paperSize,
+              fiscalPolicy: fiscalPolicy,
+            ),
+            onPrint: () => _printCreditNoteDocument(
+              creditNote,
+              currentBranch,
+              paperSize: paperSize,
+              fiscalPolicy: fiscalPolicy,
+            ),
+            onExportPdf: () => _exportCreditNotePdf(
+              creditNote,
+              currentBranch,
+              fiscalPolicy: fiscalPolicy,
+            ),
           );
         },
       );
@@ -704,6 +813,7 @@ class _CreditNoteViewer extends StatelessWidget {
     if (creditNote.status == CreditNoteStatus.approved ||
         creditNote.status == CreditNoteStatus.confirmed ||
         creditNote.status == CreditNoteStatus.open) {
+      final isFiscal = creditNote.fiscalData != null;
       return BottomAppBar(
         height: 68,
         color: Colors.white,
@@ -721,10 +831,13 @@ class _CreditNoteViewer extends StatelessWidget {
               ),
             ),
             onPressed: () => _handleDelete(context, totalFormatted),
-            icon: const Icon(Icons.delete_outline_rounded, size: 20),
-            label: const Text(
-              "Borrar Nota de Crédito",
-              style: TextStyle(
+            icon: Icon(
+              isFiscal ? Icons.cancel_outlined : Icons.delete_outline_rounded,
+              size: 20,
+            ),
+            label: Text(
+              isFiscal ? "Anular Nota de Crédito" : "Borrar Nota de Crédito",
+              style: const TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 14,
               ),
@@ -887,6 +1000,7 @@ class _CreditNoteViewer extends StatelessWidget {
 
   Future<void> _handleDelete(BuildContext context, String totalFormatted) async {
     final isDev = creditNote.type == CreditNoteType.devolution;
+    final isFiscal = creditNote.fiscalData != null;
     final warningMsg = isDev
         ? "Se anulará la nota de crédito #${creditNote.docNumber} y los artículos devueltos se descontarán del inventario físico para revertir la operación."
         : "Se anulará la nota de crédito #${creditNote.docNumber} por importe de $totalFormatted.";
@@ -905,11 +1019,19 @@ class _CreditNoteViewer extends StatelessWidget {
       if (!context.mounted) return;
       LoadingDialogManager.closeLoadingDialog(context);
       Navigator.pop(context);
-      await DialogManager.showInfoDialog(context, "Nota de crédito eliminada correctamente.");
+      await DialogManager.showInfoDialog(
+        context,
+        isFiscal
+            ? "Nota de crédito anulada correctamente"
+            : "Nota de crédito eliminada correctamente.",
+      );
     } catch (e) {
       if (!context.mounted) return;
       LoadingDialogManager.closeLoadingDialog(context);
-      await DialogManager.showErrorDialog(context, "Error al eliminar: $e");
+      await DialogManager.showErrorDialog(
+        context,
+        isFiscal ? "Error al anular: $e" : "Error al eliminar: $e",
+      );
     }
   }
 

@@ -9,6 +9,7 @@ import 'package:kardex_app_front/src/core/access_manager.dart';
 import 'package:kardex_app_front/src/modules/commercial/product_demand_vs_stock/product_demand_vs_stock_screen.dart';
 import 'package:kardex_app_front/src/modules/commercial/user_operations_results/user_operations_results_screen.dart';
 import 'package:kardex_app_front/src/modules/finance/daily_operations_results/daily_operations_results_screen.dart';
+import 'package:kardex_app_front/src/modules/finance/fiscal_sales_report/fiscal_sales_report_screen.dart';
 import 'package:kardex_app_front/src/modules/finance/range_finance_report/range_finance_report_screen.dart';
 import 'package:kardex_app_front/admin_panel/admin_modules/admin_reports/admin_reports_menu.dart';
 import 'package:kardex_app_front/admin_panel/admin_modules/admin_reports/daily_summary/daily_summary_screen.dart';
@@ -313,13 +314,28 @@ class AppRouter {
           GoRoute(
             path: "devolutions",
             name: "devolutions",
+            redirect: (context, state) {
+              if (!getIt.isRegistered<AppSettingsCubit>()) return null;
+              final cubit = getIt<AppSettingsCubit>();
+              if (cubit.currentSettings == null) return null;
+              if (cubit.policy.allowsDevolutions) return null;
+              return "/commercial";
+            },
             builder: (context, state) => const DevolutionsScreen(),
           ),
 
           GoRoute(
             path: "anon-devolution",
             name: "anon-devolution",
-            redirect: (context, state) => "/commercial/devolutions",
+            redirect: (context, state) {
+              if (getIt.isRegistered<AppSettingsCubit>()) {
+                final cubit = getIt<AppSettingsCubit>();
+                if (cubit.currentSettings != null && !cubit.policy.allowsDevolutions) {
+                  return "/commercial";
+                }
+              }
+              return "/commercial/devolutions";
+            },
           ),
 
           GoRoute(
@@ -410,18 +426,39 @@ class AppRouter {
           GoRoute(
             path: "current-devolution",
             name: "current-devolution",
+            redirect: (context, state) {
+              if (!getIt.isRegistered<AppSettingsCubit>()) return null;
+              final cubit = getIt<AppSettingsCubit>();
+              if (cubit.currentSettings == null) return null;
+              if (cubit.policy.allowsDevolutions) return null;
+              return "/commercial";
+            },
             builder: (context, state) => const CurrentDevolutionsScreen(),
           ),
 
           GoRoute(
             path: "client-devolution",
             name: "client-devolution",
+            redirect: (context, state) {
+              if (!getIt.isRegistered<AppSettingsCubit>()) return null;
+              final cubit = getIt<AppSettingsCubit>();
+              if (cubit.currentSettings == null) return null;
+              if (cubit.policy.allowsDevolutions) return null;
+              return "/commercial";
+            },
             builder: (context, state) => const ClientDevolutionScreen(),
           ),
 
           GoRoute(
             path: "devolution-history",
             name: "devolution-history",
+            redirect: (context, state) {
+              if (!getIt.isRegistered<AppSettingsCubit>()) return null;
+              final cubit = getIt<AppSettingsCubit>();
+              if (cubit.currentSettings == null) return null;
+              if (cubit.policy.allowsDevolutions) return null;
+              return "/commercial";
+            },
             builder: (context, state) => const DevolutionHistoryScreen(),
           ),
 
@@ -784,6 +821,20 @@ class AppRouter {
             path: "finance-range-report",
             name: "finance-range-report",
             builder: (context, state) => const FinanceRangeReportScreen(),
+          ),
+          GoRoute(
+            path: "fiscal-sales-report",
+            name: "fiscal-sales-report",
+            redirect: (context, state) {
+              if (!getIt<AppSettingsCubit>()
+                  .policy
+                  .fiscalPolicy
+                  .isFiscalEnabled) {
+                return '/finances';
+              }
+              return null;
+            },
+            builder: (context, state) => const FiscalSalesReportScreen(),
           ),
         ],
       ),

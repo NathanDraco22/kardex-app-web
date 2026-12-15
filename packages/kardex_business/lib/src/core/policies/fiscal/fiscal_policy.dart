@@ -49,6 +49,15 @@ class FiscalPolicy {
   bool get pricesIncludeTax => settings.pricesIncludeTax;
 
   bool get allowsRoundUpInvoiceTotals => !isFiscalEnabled;
+
+  bool get allowsMixedPayments => !isFiscalEnabled;
+
+  bool get allowsDevolutions => !isFiscalEnabled;
+
+  String? get lockedCurrencyCode =>
+      (isFiscalEnabled && regime == FiscalRegime.hondurasSar) ? 'HNL' : null;
+
+  bool get allowsCurrencyChange => lockedCurrencyCode == null;
 }
 
 /// Resuelve la plantilla de factura correspondiente según los metadatos fiscales

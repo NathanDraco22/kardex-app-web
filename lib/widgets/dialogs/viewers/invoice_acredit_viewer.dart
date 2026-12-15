@@ -412,9 +412,14 @@ class _InvoiceAcreditViewer extends StatelessWidget {
                   ? null
                   : canSettleZeroCash
                       ? () async {
+                          final allowsDevolutions = getIt.isRegistered<AppSettingsCubit>()
+                              ? getIt<AppSettingsCubit>().policy.allowsDevolutions
+                              : true;
                           final confirm = await DialogManager.slideToConfirmActionDialog(
                             context,
-                            "¿Deseas liquidar la factura #${invoice.docNumber} en \$0.00 aplicando las devoluciones/notas vinculadas?",
+                            allowsDevolutions
+                                ? "¿Deseas liquidar la factura #${invoice.docNumber} en \$0.00 aplicando las devoluciones/notas vinculadas?"
+                                : "¿Deseas liquidar la factura #${invoice.docNumber} en \$0.00 aplicando las notas de crédito vinculadas?",
                           );
                           if (confirm == true && context.mounted) {
                             Navigator.pop(
@@ -447,7 +452,11 @@ class _InvoiceAcreditViewer extends StatelessWidget {
                         : isCreditNotesExceeding
                             ? "Notas de Crédito Exceden Saldo"
                             : canSettleZeroCash
-                                ? "Liquidar con Devolución / Nota (\$0.00)"
+                                ? ((getIt.isRegistered<AppSettingsCubit>()
+                                        ? getIt<AppSettingsCubit>().policy.allowsDevolutions
+                                        : true)
+                                    ? "Liquidar con Devolución / Nota (\$0.00)"
+                                    : "Liquidar con Nota de Crédito (\$0.00)")
                                 : (isPaidOut ? "Factura Pagada" : "Abonar a esta Factura"),
                 style: const TextStyle(fontSize: 16),
               ),

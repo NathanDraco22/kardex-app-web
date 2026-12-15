@@ -1,5 +1,7 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
 import 'package:kardex_app_front/cubits/app_settings/app_settings_cubit.dart';
+import 'package:kardex_app_front/widgets/dialogs/fiscal/honduras_sar_client_fiscal_section.dart';
 import 'package:kardex_business/kardex_business.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +20,7 @@ Future<HondurasBuyerCaptureResult?> showHondurasSarBuyerDialog(
   required int totalCents,
   int? exoneratedTotalCents,
   required ClientInfo initialClientInfo,
+  String? clientId,
   String documentType = '01',
 }) {
   return showDialog<HondurasBuyerCaptureResult>(
@@ -27,6 +30,7 @@ Future<HondurasBuyerCaptureResult?> showHondurasSarBuyerDialog(
       totalCents: totalCents,
       exoneratedTotalCents: exoneratedTotalCents,
       initialClientInfo: initialClientInfo,
+      clientId: clientId,
       documentType: documentType,
     ),
   );
@@ -83,6 +87,7 @@ Future<CreateInvoice?> applyHondurasSarBuyerCaptureIfNeeded(
     totalCents: totalCents,
     exoneratedTotalCents: exoneratedTotalCents,
     initialClientInfo: invoice.clientInfo,
+    clientId: invoice.clientId,
     documentType: documentType,
   );
   if (result == null) return null;
@@ -96,12 +101,14 @@ class _HondurasSarBuyerDialog extends StatefulWidget {
   final int totalCents;
   final int? exoneratedTotalCents;
   final ClientInfo initialClientInfo;
+  final String? clientId;
   final String documentType;
 
   const _HondurasSarBuyerDialog({
     required this.totalCents,
     this.exoneratedTotalCents,
     required this.initialClientInfo,
+    this.clientId,
     required this.documentType,
   });
 
@@ -120,6 +127,7 @@ class _HondurasSarBuyerDialogState extends State<_HondurasSarBuyerDialog> {
 
   HondurasBuyerType _buyerType = HondurasBuyerType.finalConsumer;
   HondurasBuyerIdType _buyerIdType = HondurasBuyerIdType.dni;
+  bool _saveToClient = true;
 
   late final TextEditingController _nameController;
   late final TextEditingController _idNumberController;
@@ -128,6 +136,11 @@ class _HondurasSarBuyerDialogState extends State<_HondurasSarBuyerDialog> {
   late final TextEditingController _sagRegistryController;
 
   String? _errorMessage;
+
+  bool get _isRegisteredClient {
+    final id = widget.clientId?.trim() ?? '';
+    return id.isNotEmpty && id != 'SALE_CLIENT';
+  }
 
   int get _effectiveTotalCents =>
       _buyerType == HondurasBuyerType.exonerated &&
@@ -141,6 +154,16 @@ class _HondurasSarBuyerDialogState extends State<_HondurasSarBuyerDialog> {
   @override
   void initState() {
     super.initState();
+    final initialProps = HondurasSarProps.fromMap(
+      widget.initialClientInfo.fiscalProps,
+    );
+    _buyerType = initialProps.buyerType;
+    if (initialProps.buyerIdType != HondurasBuyerIdType.none) {
+      _buyerIdType = initialProps.buyerIdType;
+    } else if (_buyerType == HondurasBuyerType.taxpayer) {
+      _buyerIdType = HondurasBuyerIdType.rtn;
+    }
+
     final initialName = widget.initialClientInfo.name.trim();
     final resolvedInitialName =
         (_buyerType == HondurasBuyerType.finalConsumer &&
@@ -151,12 +174,21 @@ class _HondurasSarBuyerDialogState extends State<_HondurasSarBuyerDialog> {
     _nameController = TextEditingController(
       text: resolvedInitialName,
     );
+    final initialIdNumber = initialProps.buyerIdNumber.trim().isNotEmpty
+        ? initialProps.buyerIdNumber.trim()
+        : (widget.initialClientInfo.cardId ?? '');
     _idNumberController = TextEditingController(
-      text: widget.initialClientInfo.cardId ?? '',
+      text: initialIdNumber,
     );
-    _exemptOrderController = TextEditingController();
-    _exoneratedRegistryController = TextEditingController();
-    _sagRegistryController = TextEditingController();
+    _exemptOrderController = TextEditingController(
+      text: initialProps.exemptPurchaseOrderNumber,
+    );
+    _exoneratedRegistryController = TextEditingController(
+      text: initialProps.exoneratedRegistryNumber,
+    );
+    _sagRegistryController = TextEditingController(
+      text: initialProps.sagRegistryNumber,
+    );
   }
 
   @override
@@ -192,7 +224,7 @@ class _HondurasSarBuyerDialogState extends State<_HondurasSarBuyerDialog> {
     return _idNumberController.text.trim();
   }
 
-  void _onConfirm() {
+  Future<void> _onConfirm() async {
     final buyerName = _nameController.text.trim();
     final effectiveIdType = _effectiveBuyerIdType();
     final effectiveIdNumber = _effectiveBuyerIdNumber();
@@ -240,6 +272,15 @@ class _HondurasSarBuyerDialogState extends State<_HondurasSarBuyerDialog> {
       props: sarProps.toMap(),
     );
 
+    final clientFiscalProps = buildCleanHondurasSarClientFiscalProps(
+      buyerType: _buyerType,
+      buyerIdType: effectiveIdType,
+      buyerIdNumber: effectiveIdNumber,
+      exemptPurchaseOrderNumber: exemptOrder,
+      exoneratedRegistryNumber: exoneratedRegistry,
+      sagRegistryNumber: sagRegistry,
+    );
+
     final updatedClientInfo = ClientInfo(
       name: buyerName.isEmpty ? widget.initialClientInfo.name : buyerName,
       group: widget.initialClientInfo.group,
@@ -250,9 +291,21 @@ class _HondurasSarBuyerDialogState extends State<_HondurasSarBuyerDialog> {
       address: widget.initialClientInfo.address,
       location: widget.initialClientInfo.location,
       email: widget.initialClientInfo.email,
-      fiscalProps: widget.initialClientInfo.fiscalProps,
+      fiscalProps: clientFiscalProps,
     );
 
+    if (_isRegisteredClient && _saveToClient) {
+      try {
+        await context.read<ClientsRepository>().updateClientById(
+          widget.clientId!.trim(),
+          UpdateClient(fiscalProps: clientFiscalProps),
+        );
+      } catch (_) {
+        // Silencioso: no bloquea la facturación si falla la persistencia auxiliar.
+      }
+    }
+
+    if (!mounted) return;
     Navigator.of(context).pop(
       HondurasBuyerCaptureResult(
         fiscalData: fiscalData,
@@ -452,6 +505,20 @@ class _HondurasSarBuyerDialogState extends State<_HondurasSarBuyerDialog> {
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
+                ),
+              ],
+              if (_isRegisteredClient) ...[
+                const SizedBox(height: 12),
+                CheckboxListTile(
+                  key: const ValueKey('sar_save_to_client_checkbox'),
+                  value: _saveToClient,
+                  onChanged: (value) {
+                    setState(() => _saveToClient = value ?? true);
+                  },
+                  title: const Text('Guardar datos fiscales en el cliente'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  dense: true,
                 ),
               ],
               if (_errorMessage != null) ...[

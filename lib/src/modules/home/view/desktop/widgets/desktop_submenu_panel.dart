@@ -135,6 +135,11 @@ class _DesktopSubmenuPanelState extends State<DesktopSubmenuPanel> {
           filters: const [QuotationsGateFilter()],
           child: divider,
         );
+      } else if (sectionName == "Devoluciones") {
+        divider = Gate(
+          filters: const [DevolutionsGateFilter()],
+          child: divider,
+        );
       }
 
       sectionWidgets.add(divider);
