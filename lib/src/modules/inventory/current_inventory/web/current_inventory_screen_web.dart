@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kardex_business/kardex_business.dart';
 import 'package:kardex_app_front/src/modules/inventory/current_inventory/cubit/read_current_inventory_cubit.dart';
 import 'package:kardex_app_front/src/tools/tools.dart';
 import 'package:kardex_app_front/config/get_it_config.dart';
@@ -54,6 +55,7 @@ class _RootScaffold extends StatelessWidget {
                   branchName: getIt<AuthCubit>().currentBranchName,
                   items: state.inventories,
                   total: state.total,
+                  showWholesaleUnits: state.showWholesaleUnits,
                 );
                 await PdfExportTool.export(
                   template,
@@ -83,10 +85,7 @@ class _Body extends StatelessWidget {
           spacing: 8,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(
-              height: 100,
-              child: _HeaderSection(),
-            ),
+            const _HeaderSection(),
             Expanded(
               child: Card(
                 child: _ContentSection(state: state),

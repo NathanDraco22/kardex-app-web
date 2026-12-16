@@ -8,7 +8,12 @@ final class ReadCurrentInventoryLoading extends ReadCurrentInventoryState {}
 
 final class ReadCurrentInventorySuccess extends ReadCurrentInventoryState {
   final List<InventoryInDb> inventories;
-  ReadCurrentInventorySuccess(this.inventories);
+  final bool showWholesaleUnits;
+
+  ReadCurrentInventorySuccess(
+    this.inventories, {
+    this.showWholesaleUnits = false,
+  });
 
   int get total {
     if (inventories.isEmpty) return 0;

@@ -9,6 +9,8 @@ class ReadCurrentInventoryCubit extends Cubit<ReadCurrentInventoryState> {
   final InventoriesRepository inventoriesRepository;
 
   List<InventoryInDb> _currentInventories = [];
+  String _currentKeyword = '';
+  bool _showWholesaleUnits = false;
 
   Future<void> loadAllInventories(String branchId) async {
     emit(ReadCurrentInventoryLoading());
@@ -16,30 +18,59 @@ class ReadCurrentInventoryCubit extends Cubit<ReadCurrentInventoryState> {
       final inventories = await inventoriesRepository.getAllInventories(branchId);
       if (isClosed) return;
       _currentInventories = inventories;
-      emit(ReadCurrentInventorySuccess(inventories));
+      _currentKeyword = '';
+      emit(
+        ReadCurrentInventorySuccess(
+          inventories,
+          showWholesaleUnits: _showWholesaleUnits,
+        ),
+      );
     } catch (error) {
       if (isClosed) return;
       emit(ReadCurrentInventoryError(error.toString()));
     }
   }
 
+  void toggleWholesaleUnits([bool? value]) {
+    _showWholesaleUnits = value ?? !_showWholesaleUnits;
+    if (state is! ReadCurrentInventorySuccess) return;
+    emit(
+      ReadCurrentInventorySuccess(
+        _filteredInventories(),
+        showWholesaleUnits: _showWholesaleUnits,
+      ),
+    );
+  }
+
   Future<void> searchInventoryByKeyword(String keyword) async {
+    _currentKeyword = keyword;
     try {
-      if (keyword.isEmpty) {
-        emit(ReadCurrentInventorySuccess(_currentInventories));
-        return;
-      }
-      final filtered = _currentInventories
-          .where(
-            (inventory) => inventory.product.name.toLowerCase().contains(
-              keyword.toLowerCase(),
-            ),
-          )
-          .toList();
-      emit(ReadCurrentInventorySuccess(filtered));
+      emit(
+        ReadCurrentInventorySuccess(
+          _filteredInventories(),
+          showWholesaleUnits: _showWholesaleUnits,
+        ),
+      );
     } catch (error) {
       if (isClosed) return;
-      emit(ReadCurrentInventorySuccess(_currentInventories));
+      emit(
+        ReadCurrentInventorySuccess(
+          _currentInventories,
+          showWholesaleUnits: _showWholesaleUnits,
+        ),
+      );
     }
+  }
+
+  List<InventoryInDb> _filteredInventories() {
+    final lower = _currentKeyword.trim().toLowerCase();
+    if (lower.isEmpty) return _currentInventories;
+    return _currentInventories
+        .where(
+          (inventory) =>
+              inventory.product.name.toLowerCase().contains(lower) ||
+              (inventory.product.code ?? '').toLowerCase().contains(lower),
+        )
+        .toList();
   }
 }

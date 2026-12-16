@@ -42,16 +42,32 @@ class _HeaderSection extends StatelessWidget {
               ],
             ),
 
-            Row(
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 220, maxWidth: 420),
                   child: SearchFieldDebounced(
                     onSearch: (value) {
                       readCubit.searchInventoryByKeyword(value);
                     },
                   ),
                 ),
-                const Spacer(),
+                FilterChip(
+                  selected: state.showWholesaleUnits,
+                  onSelected: (selected) => readCubit.toggleWholesaleUnits(selected),
+                  label: const Text("Unidades mayoristas"),
+                  avatar: Icon(
+                    Icons.inventory_2_outlined,
+                    size: 18,
+                    color: state.showWholesaleUnits
+                        ? Theme.of(context).colorScheme.primary
+                        : null,
+                  ),
+                ),
               ],
             ),
           ],

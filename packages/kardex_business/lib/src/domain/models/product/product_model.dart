@@ -110,6 +110,36 @@ class BaseProduct {
     return 1;
   }
 
+  String get wholesaleUnitName {
+    if (wholesaleUnitIndex > 0 && extraUnits.isNotEmpty) {
+      final idx = wholesaleUnitIndex - 1;
+      if (idx >= 0 &&
+          idx < extraUnits.length &&
+          extraUnits[idx].conversionFactor > 1 &&
+          extraUnits[idx].name.trim().isNotEmpty) {
+        return extraUnits[idx].name;
+      }
+    }
+    final canFallbackToDefault =
+        defaultUnitFactor > 1 && (priceUnitFactor <= 1 || defaultUnitFactor > priceUnitFactor);
+    return canFallbackToDefault ? defaultUnitName : unitName;
+  }
+
+  int get wholesaleUnitFactor {
+    if (wholesaleUnitIndex > 0 && extraUnits.isNotEmpty) {
+      final idx = wholesaleUnitIndex - 1;
+      if (idx >= 0 &&
+          idx < extraUnits.length &&
+          extraUnits[idx].conversionFactor > 1 &&
+          extraUnits[idx].name.trim().isNotEmpty) {
+        return extraUnits[idx].conversionFactor;
+      }
+    }
+    final canFallbackToDefault =
+        defaultUnitFactor > 1 && (priceUnitFactor <= 1 || defaultUnitFactor > priceUnitFactor);
+    return canFallbackToDefault ? defaultUnitFactor : 1;
+  }
+
   String get priceUnitName {
     if (priceUnitFactor <= 1) return unitName;
     for (final extra in extraUnits) {

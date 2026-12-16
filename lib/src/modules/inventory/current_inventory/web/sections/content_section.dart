@@ -83,16 +83,7 @@ class _ContentSection extends StatelessWidget {
               ),
             ),
             BasicTableCell(
-              content: Text(
-                NumberFormatter.formatDisplayStock(
-                  inventory.currentStock,
-                  product.defaultUnitFactor,
-                  selectedUnitName: product.defaultUnitName,
-                  standardUnitName: product.defaultUnitName,
-                  standardUnitFactor: product.defaultUnitFactor,
-                ),
-                textAlign: TextAlign.center,
-              ),
+              content: _buildStockCell(inventory, state.showWholesaleUnits),
             ),
             BasicTableCell(
               content: Text(
@@ -115,6 +106,50 @@ class _ContentSection extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildStockCell(InventoryInDb inventory, bool showWholesaleUnits) {
+    final product = inventory.product;
+    if (showWholesaleUnits) {
+      final breakdown = UnitDisplayFormatter.formatWholesaleBreakdown(
+        baseQuantity: inventory.currentStock,
+        baseUnitName: product.unitName,
+        wholesaleUnitName: product.wholesaleUnitName,
+        wholesaleUnitFactor: product.wholesaleUnitFactor,
+        standardUnitName: product.defaultUnitName,
+        standardUnitFactor: product.defaultUnitFactor,
+      );
+      if (breakdown.hasBreakdown) {
+        final subtitle = breakdown.totalBaseText;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              breakdown.primaryText,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            if (subtitle != null)
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+              ),
+          ],
+        );
+      }
+    }
+
+    return Text(
+      NumberFormatter.formatDisplayStock(
+        inventory.currentStock,
+        product.defaultUnitFactor,
+        selectedUnitName: product.defaultUnitName,
+        standardUnitName: product.defaultUnitName,
+        standardUnitFactor: product.defaultUnitFactor,
+      ),
+      textAlign: TextAlign.center,
     );
   }
 }
