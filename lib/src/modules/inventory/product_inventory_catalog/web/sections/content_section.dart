@@ -1,7 +1,11 @@
 part of '../product_inventory_catalog_web.dart';
 
 class _ContentSection extends StatelessWidget {
-  const _ContentSection();
+  const _ContentSection({
+    required this.showWholesaleUnits,
+  });
+
+  final bool showWholesaleUnits;
 
   @override
   Widget build(BuildContext context) {
@@ -208,6 +212,9 @@ class _ContentSection extends StatelessWidget {
                               textAlign: TextAlign.center,
                               crossAxisAlignment: CrossAxisAlignment.center,
                               showBase: false,
+                              showWholesaleBreakdown: showWholesaleUnits,
+                              wholesaleUnitName: currentProduct.wholesaleUnitName,
+                              wholesaleUnitFactor: currentProduct.wholesaleUnitFactor,
                             )
                           else
                             Text(

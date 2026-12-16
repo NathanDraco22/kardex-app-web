@@ -33,8 +33,15 @@ class _RootScaffold extends StatelessWidget {
   }
 }
 
-class _Body extends StatelessWidget {
+class _Body extends StatefulWidget {
   const _Body();
+
+  @override
+  State<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends State<_Body> {
+  bool _showWholesaleUnits = false;
 
   @override
   Widget build(BuildContext context) {
@@ -55,16 +62,17 @@ class _Body extends StatelessWidget {
         child: Card(
           child: Column(
             children: [
-              SizedBox(
-                height: 100,
-                child: Row(
-                  children: [
-                    const SizedBox(
-                      width: 8,
-                    ),
-                    Flexible(
-                      flex: 2,
-                      child: SecondaryMenuButton(
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SecondaryMenuButton(
                         onPressed: () async {
                           final useProductVariants =
                               getIt<AppSettingsCubit>().policy.useProductVariants;
@@ -106,14 +114,27 @@ class _Body extends StatelessWidget {
                         icon: const Icon(Icons.search),
                         label: const Text("Buscar producto"),
                       ),
-                    ),
-                    const Spacer(),
-                  ],
+                      FilterChip(
+                        selected: _showWholesaleUnits,
+                        onSelected: (selected) {
+                          setState(() => _showWholesaleUnits = selected);
+                        },
+                        label: const Text("Unidades mayoristas"),
+                        avatar: Icon(
+                          Icons.inventory_2_outlined,
+                          size: 18,
+                          color: _showWholesaleUnits
+                              ? Theme.of(context).colorScheme.primary
+                              : null,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
 
-              const Expanded(
-                child: _ContentSection(),
+              Expanded(
+                child: _ContentSection(showWholesaleUnits: _showWholesaleUnits),
               ),
             ],
           ),
