@@ -54,6 +54,7 @@ class _RootScaffold extends StatelessWidget {
                   branchName: getIt<AuthCubit>().currentBranchName,
                   items: state.inventories,
                   total: state.total,
+                  showWholesaleUnits: state.showWholesaleUnits,
                 );
                 await PdfExportTool.export(
                   template,
@@ -84,77 +85,85 @@ class _Body extends StatelessWidget {
           spacing: 8,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              height: 100,
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                const TextSpan(
-                                  text: 'Productos: ',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                    color: Colors.grey,
-                                  ),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              const TextSpan(
+                                text: 'Productos: ',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  color: Colors.grey,
                                 ),
-                                TextSpan(
-                                  text: state.inventories.length.toString(),
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    color: Colors.black,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                              ),
+                              TextSpan(
+                                text: state.inventories.length.toString(),
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.black,
+                                  fontWeight: FontWeight.bold,
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 12),
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                const TextSpan(
-                                  text: 'Total: ',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                    color: Colors.grey,
-                                  ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              const TextSpan(
+                                text: 'Total: ',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  color: Colors.grey,
                                 ),
-                                TextSpan(
-                                  text: totalInventory,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    color: Colors.green.shade700,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                              ),
+                              TextSpan(
+                                text: totalInventory,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.green.shade700,
+                                  fontWeight: FontWeight.bold,
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: SearchFieldDebounced(
-                              onSearch: (value) {
-                                readCubit.searchInventoryByKeyword(value);
-                              },
-                            ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: 180, maxWidth: 320),
+                          child: SearchFieldDebounced(
+                            onSearch: (value) {
+                              readCubit.searchInventoryByKeyword(value);
+                            },
                           ),
-                          const Spacer(),
-                        ],
-                      ),
-                    ],
-                  ),
+                        ),
+                        FilterChip(
+                          selected: state.showWholesaleUnits,
+                          onSelected: (selected) => readCubit.toggleWholesaleUnits(selected),
+                          label: const Text("Mayorista"),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -167,19 +176,33 @@ class _Body extends StatelessWidget {
                     final inventory = state.inventories[index];
                     final product = inventory.product;
                     final rowColor = RowColorTool.getRowColor(index);
+                    final breakdown = state.showWholesaleUnits
+                        ? UnitDisplayFormatter.formatWholesaleBreakdown(
+                            baseQuantity: inventory.currentStock,
+                            baseUnitName: product.unitName,
+                            wholesaleUnitName: product.wholesaleUnitName,
+                            wholesaleUnitFactor: product.wholesaleUnitFactor,
+                            standardUnitName: product.defaultUnitName,
+                            standardUnitFactor: product.defaultUnitFactor,
+                          )
+                        : null;
+                    final useBreakdown = breakdown != null && breakdown.hasBreakdown;
                     return InventoryRow(
                       color: rowColor,
                       productName: product.name,
                       code: product.code ?? "--",
                       brandName: product.brandName,
                       unitName: product.defaultUnitName,
-                      stock: NumberFormatter.formatDisplayStock(
-                        inventory.currentStock,
-                        product.defaultUnitFactor,
-                        selectedUnitName: product.defaultUnitName,
-                        standardUnitName: product.defaultUnitName,
-                        standardUnitFactor: product.defaultUnitFactor,
-                      ),
+                      stock: useBreakdown
+                          ? breakdown.primaryText
+                          : NumberFormatter.formatDisplayStock(
+                              inventory.currentStock,
+                              product.defaultUnitFactor,
+                              selectedUnitName: product.defaultUnitName,
+                              standardUnitName: product.defaultUnitName,
+                              standardUnitFactor: product.defaultUnitFactor,
+                            ),
+                      stockSubtitle: useBreakdown ? breakdown.totalBaseText : null,
                       unitCost: NumberFormatter.convertToMoneyLike(
                         UnitConversionTool.toDisplayPriceOrCost(
                           inventory.averageCost,

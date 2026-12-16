@@ -7,6 +7,7 @@ class InventoryRow extends StatelessWidget {
   final String brandName;
   final String unitName;
   final String stock;
+  final String? stockSubtitle;
   final String unitCost;
   final String totalValue;
   final String? image;
@@ -20,6 +21,7 @@ class InventoryRow extends StatelessWidget {
     required this.brandName,
     required this.unitName,
     required this.stock,
+    this.stockSubtitle,
     required this.unitCost,
     required this.totalValue,
     this.image,
@@ -104,7 +106,10 @@ class InventoryRow extends StatelessWidget {
               const SizedBox(height: 8),
               const Row(
                 children: [
-                  Expanded(child: Text("Existen", style: TextStyle(fontSize: 16))),
+                  Expanded(
+                    flex: 2,
+                    child: Text("Existen", style: TextStyle(fontSize: 16)),
+                  ),
                   Expanded(
                     flex: 2,
                     child: Text("Costo Unit", textAlign: TextAlign.center, style: TextStyle(fontSize: 16)),
@@ -118,9 +123,20 @@ class InventoryRow extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      stock,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    flex: 2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          stock,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        ),
+                        if (stockSubtitle != null)
+                          Text(
+                            stockSubtitle!,
+                            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                          ),
+                      ],
                     ),
                   ),
                   Expanded(

@@ -8,12 +8,14 @@ class CurrentInventoryTemplate implements PdfTemplate {
   final String branchName;
   final List<InventoryInDb> items;
   final int total;
+  final bool showWholesaleUnits;
 
   CurrentInventoryTemplate({
     required this.title,
     required this.branchName,
     required this.items,
     required this.total,
+    this.showWholesaleUnits = false,
   });
 
   @override
@@ -88,11 +90,11 @@ class CurrentInventoryTemplate implements PdfTemplate {
           child: pw.Row(
             children: [
               pw.Expanded(
-                flex: 4,
+                flex: 3,
                 child: pw.Text("Producto", style: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
               ),
               pw.Expanded(
-                flex: 1,
+                flex: 2,
                 child: pw.Text(
                   "Stock",
                   textAlign: pw.TextAlign.center,
@@ -129,7 +131,7 @@ class CurrentInventoryTemplate implements PdfTemplate {
             child: pw.Row(
               children: [
                 pw.Expanded(
-                  flex: 4,
+                  flex: 3,
                   child: pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
@@ -150,15 +152,8 @@ class CurrentInventoryTemplate implements PdfTemplate {
                   ),
                 ),
                 pw.Expanded(
-                  flex: 1,
-                  child: pw.Text(
-                    UnitConversionTool.formatDisplayStock(
-                      item.currentStock,
-                      product.defaultUnitFactor,
-                    ),
-                    textAlign: pw.TextAlign.center,
-                    style: const pw.TextStyle(fontSize: 10),
-                  ),
+                  flex: 2,
+                  child: _buildStockCell(item, product),
                 ),
                 pw.Expanded(
                   flex: 2,
@@ -187,6 +182,50 @@ class CurrentInventoryTemplate implements PdfTemplate {
           );
         }),
       ],
+    );
+  }
+
+  pw.Widget _buildStockCell(InventoryInDb item, InventoryProduct product) {
+    if (showWholesaleUnits) {
+      final breakdown = UnitDisplayFormatter.formatWholesaleBreakdown(
+        baseQuantity: item.currentStock,
+        baseUnitName: product.unitName,
+        wholesaleUnitName: product.wholesaleUnitName,
+        wholesaleUnitFactor: product.wholesaleUnitFactor,
+        standardUnitName: product.defaultUnitName,
+        standardUnitFactor: product.defaultUnitFactor,
+      );
+      if (breakdown.hasBreakdown) {
+        final subtitle = breakdown.totalBaseText;
+        return pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.center,
+          children: [
+            pw.Text(
+              breakdown.primaryText,
+              textAlign: pw.TextAlign.center,
+              style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+            ),
+            if (subtitle != null)
+              pw.Text(
+                subtitle,
+                textAlign: pw.TextAlign.center,
+                style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700),
+              ),
+          ],
+        );
+      }
+    }
+
+    return pw.Text(
+      NumberFormatter.formatDisplayStock(
+        item.currentStock,
+        product.defaultUnitFactor,
+        selectedUnitName: product.defaultUnitName,
+        standardUnitName: product.defaultUnitName,
+        standardUnitFactor: product.defaultUnitFactor,
+      ),
+      textAlign: pw.TextAlign.center,
+      style: const pw.TextStyle(fontSize: 10),
     );
   }
 
